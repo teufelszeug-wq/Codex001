@@ -307,7 +307,7 @@ export async function forecastSpecialist({ agent, card, evidence, now, phase, re
         new Set(decision.horse_nos).size !== decision.horse_nos.length ||
         !decision.horse_nos.every(number => byNumber.has(number)) ||
         typeof decision.reason !== 'string' || !decision.reason.trim() ||
-        !decision.response_id || !decision.model) {
+        !(model.provider === 'local_llm' ? decision.local_run_id : decision.response_id) || !decision.model) {
       throw new Error(`invalid model forecast: ${agent.id}`);
     }
     ranked = decision.horse_nos.map(number => byNumber.get(number));
@@ -318,7 +318,8 @@ export async function forecastSpecialist({ agent, card, evidence, now, phase, re
       skipReason = decision.skip_reason ?? decision.reason;
     }
     reviewReason = review ? decision.reason : null;
-    modelTrace = { provider: 'openai', response_id: decision.response_id, model: decision.model,
+    modelTrace = { provider: model.provider === 'local_llm' ? 'local_llm' : 'openai',
+      ...(model.provider === 'local_llm' ? { local_run_id: decision.local_run_id } : { response_id: decision.response_id }), model: decision.model,
       ...(decision.contract ? { assessment_contract: decision.contract, attempts: decision.attempts,
         usage: decision.usage, score_scale: 'specialist_0_100' } : {}) };
   }
@@ -365,7 +366,7 @@ export async function forecastSpecialist({ agent, card, evidence, now, phase, re
     decision_status: picks.length ? 'PREDICTED' : 'PASSED_WITH_REASON',
     ticket_status: tickets.length ? '100_YEN_TICKETS' : 'NO_BET',
     mode: modelTrace ? 'independent_execution' : 'local_rule_calculation',
-    independent_execution: modelTrace !== null, execution_id: randomUUID(),
+    independent_execution: modelTrace !== null && modelTrace.provider === 'openai', execution_id: randomUUID(),
     execution: {
       method: agent.method, engine_version: 'prism-specialists/1', phase,
       started_at: startedAt, finished_at: now(), ...(modelTrace ?? { provider: 'local_rules' }),
