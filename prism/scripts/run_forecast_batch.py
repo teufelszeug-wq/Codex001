@@ -140,6 +140,12 @@ def validate_panel_output(value, race, card, expected_phase):
         raise ValueError('forecast output forecaster roster names mismatch')
 
 
+def verified_api_panel(forecasts):
+    # A backend label alone is not evidence of separate provider responses.
+    ids = [row.get('response_id') for row in forecasts]
+    return bool(forecasts) and all(row.get('provider') == 'openai' for row in forecasts) and all(isinstance(i, str) and i.strip() for i in ids) and len(set(ids)) == len(ids)
+
+
 def run(directory, urls, *, model='local'):
     errors, prepared = [], []
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -167,6 +173,7 @@ def run(directory, urls, *, model='local'):
                 'race_id': race, 'race_name': card['race_name'], 'off_at': card['off_at'],
                 'phase': value['phase'], 'publication_window': value['publication_window'],
                 'model_backend': value.get('model_backend') if isinstance(value.get('model_backend'), str) and value.get('model_backend').strip() else 'unverified',
+                'verified_api_panel': verified_api_panel(value['forecasts']),
                 'runners': value['runners'], 'forecasters': len(value['forecasts']),
                 'tickets': sum(len(row['tickets']) for row in value['forecasts']),
                 'roundtable': value['roundtable'], 'saved_at': value['saved_at'],
@@ -181,8 +188,10 @@ def run(directory, urls, *, model='local'):
         backend_counts[backend] = backend_counts.get(backend, 0) + 1
     return {'generated_at': datetime.now(timezone.utc).isoformat(), 'requested_urls': len(urls),
             'model_backend_counts': backend_counts,
-            'external_model_races': sum(row['model_backend'].startswith('openai:') for row in rows),
-            'local_or_unverified_races': sum(not row['model_backend'].startswith('openai:') for row in rows),
+            'external_model_races': sum(row['verified_api_panel'] for row in rows),
+            'local_or_unverified_races': sum(not row['verified_api_panel'] for row in rows),
+            'formal_api_finalized': sum(row['phase'] == 'FINAL' and row['verified_api_panel'] for row in rows),
+            'provisional_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),
             'finalized': sum(row['phase'] == 'FINAL' for row in rows),
             'declarations': sum(row['phase'] == 'DECLARATIONS' for row in rows), 'races': rows, 'errors': errors}
 
