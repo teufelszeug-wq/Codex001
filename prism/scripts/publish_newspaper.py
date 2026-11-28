@@ -103,7 +103,24 @@ def publish(args):
                 raise ValueError("missing pre-race originals after off; new forecasts must not be backdated")
             configured = bool(os.environ.get("OPENAI_API_KEY", "").strip() and os.environ.get("PRISM_OPENAI_MODEL", "").strip())
             model = ("openai" if configured else "local") if args.model == "auto" else args.model
-            result = run_panel(history, card_path, "local" if early else model)
+            try:
+                result = run_panel(history, card_path, "local" if early else model)
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                if args.model != "auto" or model != "openai" or early:
+                    raise
+                # Keep partial API originals intact. A separate history prevents
+                # backend conflicts when producing a provisional newspaper.
+                save(attempt / "api-failure.json", {"type": type(error).__name__, "message": str(error)})
+                history = attempt / "provisional-history"
+                provisional_folder = history / args.race_id
+                provisional_folder.mkdir(parents=True, exist_ok=True)
+                provisional_card = provisional_folder / card_path.name
+                provisional_card.write_bytes(card_path.read_bytes())
+                evidence = card_path.parent / "specialist-evidence.json"
+                if evidence.is_file():
+                    (provisional_folder / evidence.name).write_bytes(evidence.read_bytes())
+                result = run_panel(history, provisional_card, "local")
+                state["fallback_history"] = str(history)
             save(attempt / "forecast-run.json", result)
         state["checklist"][stage] = True
         stage = STAGES[2]
@@ -148,7 +165,7 @@ def publish(args):
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
         attempt_info["finished_at"] = state["updated_at"]
         state["resume_command"] = [sys.executable, str(Path(__file__).resolve()), "--race-id", args.race_id,
-              "--history", str(history), "--out", str(args.out.resolve()), "--resume", str(edition), "--model", args.model,
+              "--history", state["history"], "--out", str(args.out.resolve()), "--resume", str(edition), "--model", args.model,
               *(["--assets-manifest", str(args.assets_manifest.resolve())] if args.assets_manifest else []),
               *(["--official-url", args.official_url] if args.official_url else []), "--font", str(args.font)]
         save(attempt / "commands.json", log)
