@@ -1,14 +1,14 @@
 """Regression checks for staging unverified racecards (no official-origin claim)."""
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from official_racecard_ingest import stage_official_racecard
 
 URL = "https://example.org/racecard.json"
 RACE = "TEST_20261122_01"
 
 def sample(**changes):
-    data = {"race_id": RACE, "scheduled_start_at": "2026-11-22T10:00:00+09:00",
+    data = {"race_id": RACE, "scheduled_start_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
             "horses": [{"horse_id": "H1", "horse_name": "架空馬一"},
                        {"horse_id": "H2", "horse_name": "架空馬二"}]}
     data.update(changes)

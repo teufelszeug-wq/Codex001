@@ -16,7 +16,9 @@ class LivePublicationTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.source = Path(self.tmp.name) / "input.json"
         self.output = Path(self.tmp.name) / "releases"
-        self.now = datetime(2026, 11, 16, 6, 0, tzinfo=timezone.utc)
+        # The release boundary rechecks the real clock; a historical fixture
+        # cannot be the positive path for a live publication.
+        self.now = datetime.now(timezone.utc)
 
     def doc(self, saved=None, off=None):
         return {"race_id": "20261117_TEST_11R", "version": 1,
@@ -37,7 +39,8 @@ class LivePublicationTest(unittest.TestCase):
 
     def test_post_off_backdating_rejected(self):
         with self.assertRaisesRegex(ValueError, "already started"):
-            self.run_doc(self.doc(off=self.now - timedelta(minutes=1)))
+            self.run_doc(self.doc(saved=self.now - timedelta(minutes=2),
+                                  off=self.now - timedelta(minutes=1)))
 
     def test_future_saved_at_rejected(self):
         with self.assertRaisesRegex(ValueError, "saved_at is in the future"):

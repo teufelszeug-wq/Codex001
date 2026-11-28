@@ -7,6 +7,7 @@ import { verifyForecastRecord } from '../src/operations/forecast_history.mjs';
 import { verifyDeclarations, verifyRacecard } from '../src/operations/forecast_panel.mjs';
 import { loadForecastRoster } from '../src/operations/specialist_forecasts.mjs';
 import { validateRoundtable } from '../src/operations/roundtable.mjs';
+import { verifyLocalSpecialistRecord } from '../src/operations/local_program_provenance.mjs';
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const read = path => readFile(path, 'utf8').then(JSON.parse);
@@ -79,25 +80,37 @@ async function main() {
         (!record.picks.length && !record.skip_reason) || !Array.isArray(record.tickets) ||
         record.tickets.some(ticket => ticket.stake_yen !== 100)) throw new Error(`paper original incomplete: ${record.forecaster_id}`);
     const api = record.execution?.provider === 'openai' && typeof record.execution.response_id === 'string' && !!record.execution.response_id.trim();
+    const localProgram = record.execution?.provider === 'local_program' && verifyLocalSpecialistRecord(record, {
+      agent, card: normalized, evidence: forecast.metadata?.supplemental_evidence ?? [],
+    });
+    if (record.execution?.provider === 'local_program' && !localProgram) throw new Error('paper local specialist program evidence missing or mismatched');
     executionIds.add(record.execution_id);
     if (record.execution?.provider === 'openai' && (!api || responseIds.has(record.execution.response_id))) throw new Error('paper API execution proof missing or duplicated');
     if (api) responseIds.add(record.execution.response_id);
     executions.push({ forecaster_id: agent.id, name: agent.name, execution_id: record.execution_id,
       provider: record.execution?.provider ?? 'unknown', response_id: record.execution?.response_id ?? null,
       independent_ai_verified: api,
-      label: api ? '独立API実行記録あり' : record.execution?.provider === 'local_rules'
+      independent_local_program_verified: localProgram,
+      independent_specialist_verified: api || localProgram,
+      program_id: record.execution?.program_id ?? null,
+      program_version: record.execution?.program_version ?? null,
+      validation: record.execution?.validation ?? null,
+      label: api ? '外部APIによる個別実行' : localProgram ? '固有専門プログラム実行・予測精度未検証' : record.execution?.provider === 'local_rules'
         ? '独立AI未実行・担当別ルール計算' : '独立AI実行未確認',
       prediction_present: record.picks.length > 0, pass_reason: record.skip_reason ?? null });
   }
   const payload = { schema: 'prism.newspaper_inputs/v1', race_id: options.race,
     exported_at: new Date().toISOString(), card, forecast, roundtable, executions,
-    scope: early ? 'DECLARATIONS_PREVIEW' : executions.every(row => row.independent_ai_verified) ? 'RECORDED_API_FORECASTS' : 'EDITORIAL_PROVISIONAL',
+    scope: early ? 'DECLARATIONS_PREVIEW' : executions.every(row => row.independent_ai_verified) ? 'RECORDED_API_FORECASTS'
+      : executions.every(row => row.independent_local_program_verified) ? 'RECORDED_LOCAL_SPECIALISTS'
+        : executions.every(row => row.independent_specialist_verified) ? 'RECORDED_MIXED_SPECIALISTS' : 'EDITORIAL_PROVISIONAL',
     original_forecast_sha256: forecast.content_sha256,
     source_paths: { card: cardPath,
       forecast: join(directory, early ? 'declarations-v1.json' : `v${forecast.version}.json`),
       roundtable: join(directory, early ? 'declarations-roundtable-v1.json' : 'roundtable-v1.json') } };
   await writeFile(options.out, JSON.stringify(payload, null, 2) + '\n', { flag: 'wx' });
   console.log(JSON.stringify({ race_id: options.race, runners: runners.length, records: records.length,
-    independent_api: executions.filter(row => row.independent_ai_verified).length, topics: roundtable.topics.length }));
+    independent_api: executions.filter(row => row.independent_ai_verified).length,
+    independent_local_programs: executions.filter(row => row.independent_local_program_verified).length, topics: roundtable.topics.length }));
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

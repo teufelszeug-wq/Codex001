@@ -9,6 +9,18 @@ const TICKETS = {
   WIN: '単勝', PLACE: '複勝', QUINELLA: '馬連', EXACTA: '馬単',
   WIDE: 'ワイド', TRIO: '三連複', TRIFECTA: '三連単',
 };
+const CORE_TOPICS = ['DIAGNOSIS', 'COURSE', 'INFORMATION', 'CASE', 'BETS'];
+const EXTRA_TOPICS = {
+  PEDIGREE: { title: '血統と距離適性', methods: ['pedigree', 'course', 'ability'],
+    question: '血統の見立てと、実際にこの距離を走った記録は一致していますか？',
+    closing: '血統からの期待と実走で確かめた適性を分け、資料が薄い馬は保留のまま残します。' },
+  RIDER: { title: '騎手と位置取り', methods: ['jockey', 'position', 'pace'],
+    question: '騎手との実績と、今回取りたい位置をどう結び付けますか？',
+    closing: '過去の通過順は発馬そのものの計測ではありません。出遅れや乗り替わりの未確認事項は結論に混ぜません。' },
+  RISK: { title: '人気・穴馬と買い方', methods: ['value', 'longshot', 'statistics'],
+    question: '勝ちそうな馬と、今の価格で買いたい馬は分けて考えられますか？',
+    closing: '未校正の勝率や取得時点のオッズから利益を保証しません。見送りも買い方の結論として残します。' },
+};
 
 export function runnerKey(horse) {
   return horse?.horse_no ?? horse?.horse_id;
@@ -17,6 +29,7 @@ export function runnerKey(horse) {
 function statement(turns, speaker, text, { record, horse, reply, kind } = {}) {
   const turn = {
     turn_id: turns.length + 1, speaker_id: speaker.id, name: speaker.name, text,
+    character_id: speaker.id, generation_mode: 'PROGRAM_ASSEMBLED',
     ...(record ? { execution_id: record.execution_id } : {}),
     ...(horse?.horse_no ? { horse_no: horse.horse_no } : horse ? { horse_id: horse.horse_id } : {}),
     ...(reply ? { responds_to: reply.turn_id } : {}),
@@ -32,6 +45,11 @@ function describeHorse(horse) {
 
 function diagnosis(record, identity) {
   return record.diagnoses.find(row => runnerKey(row) === identity);
+}
+
+function readerReason(reason) {
+  return reason.replaceAll('同馬場', '同じ馬場種別').replaceAll('着順指数', '着順の参考評価')
+    .replaceAll('序盤位置指数', '序盤の位置取りの参考評価');
 }
 
 function ticketText(tickets, horses) {
@@ -52,7 +70,7 @@ function selectVoice(records, horse, home, used) {
     byUse(specialists) ?? home;
 }
 
-export function buildRoundtable({ initial, comparison, roster, now }) {
+export function buildRoundtable({ initial, comparison, roster, now, extraTopics }) {
   const openedAt = now();
   const editor = roster.facilitator;
   const reporter = roster.forecasters.find(person => person.id === REPORTER);
@@ -86,11 +104,11 @@ export function buildRoundtable({ initial, comparison, roster, now }) {
     const judgement = diagnosis(voice, identity);
     const label = horse.frame_no ? `${horse.frame_no}枠${describeHorse(horse)}` : describeHorse(horse);
     const question = statement(all, reporter, questions[index % questions.length](label), { horse });
-    const reply = speak(all, voice, judgement.reason, { horse, reply: question });
+    const reply = speak(all, voice, readerReason(judgement.reason), { horse, reply: question });
     const overall = diagnosis(paper, identity);
     if (voice !== paper && judgement.score !== null && !overall.mark &&
         voice.picks.some(pick => runnerKey(pick) === identity)) {
-      speak(all, paper, `本紙の一次印では無印です。${overall.reason}`, { horse, reply });
+      speak(all, paper, `本紙の一次印では無印です。${readerReason(overall.reason)}`, { horse, reply });
     }
   }
 
@@ -106,7 +124,7 @@ export function buildRoundtable({ initial, comparison, roster, now }) {
     const record = records.get(finding.forecaster_id);
     const horse = horses.get(runnerKey(finding.top_pick));
     const question = statement(shape, reporter, `${record.specialty}から見ると、今回はどうでしょうか？`, { horse });
-    speak(shape, record, horse ? `${describeHorse(horse)}を上位に見ました。${finding.reason}` : finding.reason,
+    speak(shape, record, horse ? `${describeHorse(horse)}を上位に見ました。${readerReason(finding.reason)}` : readerReason(finding.reason),
       { horse, reply: question });
   }
 
@@ -114,7 +132,7 @@ export function buildRoundtable({ initial, comparison, roster, now }) {
   for (const finding of comparison.topics.find(topic => topic.id === 'INFORMATION').findings) {
     const record = records.get(finding.forecaster_id);
     const horse = horses.get(runnerKey(finding.top_pick));
-    speak(info, record, horse ? `${describeHorse(horse)}を評価しました。${finding.reason}` : finding.reason, { horse });
+    speak(info, record, horse ? `${describeHorse(horse)}を評価しました。${readerReason(finding.reason)}` : readerReason(finding.reason), { horse });
   }
   const informationQuestion = statement(info, reporter, '見送りの担当がいる点は、馬を低く評価したと受け取っていいですか？');
   statement(info, editor, '資料不足と評価の低さは別です。確認できた根拠を使い、未取得の資料は判断の保留として扱います。',
@@ -128,7 +146,7 @@ export function buildRoundtable({ initial, comparison, roster, now }) {
   for (const record of initial.records.filter(row => row.forecaster_id !== REPORTER && row.picks.length)) {
     const identity = runnerKey(record.picks[0]);
     const horse = horses.get(identity);
-    const presentation = speak(cases, record, `私の◎は${describeHorse(horse)}です。${diagnosis(record, identity).reason}`, { horse });
+    const presentation = speak(cases, record, `◎は${describeHorse(horse)}です。${readerReason(diagnosis(record, identity).reason)}`, { horse });
     if (advocates.get(identity) === record) presentations.set(identity, presentation);
   }
   if (!presentations.size) {
@@ -142,18 +160,40 @@ export function buildRoundtable({ initial, comparison, roster, now }) {
     const rivalKey = runnerKey(rival?.picks[0]);
     const rivalHorse = horses.get(rivalKey);
     const rivalAssessment = rival && diagnosis(rival, identity);
-    const condition = diagnosis(record, identity).reason;
-    const rivalReason = rival && diagnosis(rival, rivalKey).reason;
+    const condition = readerReason(diagnosis(record, identity).reason);
+    const rivalReason = rival && readerReason(diagnosis(rival, rivalKey).reason);
     const challenge = Number.isFinite(rivalAssessment?.score)
-      ? `${describeHorse(horse)}について、私が見たのは次の点です。${rivalAssessment.reason} ${describeHorse(rivalHorse)}にも根拠があります。${rivalReason}`
-      : rival && `私の担当では${describeHorse(horse)}の比較材料が足りません。評価できた${describeHorse(rivalHorse)}を推します。${rivalReason}`;
+      ? `${describeHorse(horse)}について、こちらの担当で見たのは次の点です。${readerReason(rivalAssessment.reason)} ${describeHorse(rivalHorse)}にも根拠があります。${rivalReason}`
+      : rival && `${describeHorse(horse)}は、こちらの担当では比較材料が足りません。評価できた${describeHorse(rivalHorse)}を推します。${rivalReason}`;
     const reply = rival
       ? speak(cases, rival, challenge, { horse: rivalHorse, reply: presentation, kind: 'REBUTTAL' })
       : statement(cases, reporter, `${describeHorse(horse)}を評価したうえで、どこを確認したいですか？`, { horse, reply: presentation });
     speak(cases, record, rival
-      ? `評価の軸が違いますね。今回、私が${describeHorse(horse)}を残す材料はここです。${condition}`
+      ? `その点も比較に残しましょう。そのうえで${describeHorse(horse)}を推す材料はここです。${condition}`
       : `現在の根拠は${condition} 当日の状態や馬場に変化があれば見直します。`, { horse, reply, kind: 'RESPONSE' });
   }
+
+  const chosenExtras = extraTopics ?? comparison.extra_topics ??
+    (/ジャパンカップ|有馬記念|東京優駿|日本ダービー/.test(initial.race_name) ? ['PEDIGREE', 'RIDER', 'RISK'] : []);
+  if (!Array.isArray(chosenExtras) || new Set(chosenExtras).size !== chosenExtras.length ||
+      chosenExtras.some(id => !Object.hasOwn(EXTRA_TOPICS, id))) throw new Error('unsupported or duplicate additional roundtable topics');
+  const appendedTopics = chosenExtras.map(id => {
+    const specification = EXTRA_TOPICS[id];
+    const turns = [];
+    statement(turns, editor, specification.title + 'を別の角度から確かめます。');
+    const question = statement(turns, reporter, specification.question);
+    for (const method of specification.methods) {
+      const record = initial.records.find(row => row.execution.method === method);
+      if (!record) continue;
+      const horse = horses.get(runnerKey(record.picks[0]));
+      const reason = horse ? diagnosis(record, runnerKey(horse)).reason : record.skip_reason;
+      speak(turns, record, horse ? `${describeHorse(horse)}を候補に残しました。${readerReason(reason)}`
+        : `判断を保留します。${reason}`, { horse, reply: question });
+    }
+    statement(turns, editor, specification.closing);
+    return { id, title: specification.title, turns };
+  });
+  topics.splice(topics.length - 1, 0, ...appendedTopics);
 
   statement(bets, editor, unframed
     ? '候補を馬名で確認します。仮想買い目は枠順と馬番の公表後に決めましょう。'
@@ -168,14 +208,16 @@ export function buildRoundtable({ initial, comparison, roster, now }) {
   const rioKey = runnerKey(rio.picks[0]);
   const rioHorse = horses.get(rioKey);
   if (rioHorse) {
-    speak(bets, rio, `私の一次予想は◎${describeHorse(rioHorse)}です。${diagnosis(rio, rioKey).reason} ${rio.tickets.length ? ticketText(rio.tickets, horses) + '。' : rio.skip_reason}`, { horse: rioHorse });
+    speak(bets, rio, `一次予想は◎${describeHorse(rioHorse)}です。${readerReason(diagnosis(rio, rioKey).reason)} ${rio.tickets.length ? ticketText(rio.tickets, horses) + '。' : rio.skip_reason}`, { horse: rioHorse });
   } else {
-    speak(bets, rio, `私の一次予想は見送りです。${rio.skip_reason}`);
+    speak(bets, rio, `一次予想は見送りです。${rio.skip_reason}`);
   }
   statement(bets, editor, '意見が分かれた馬も候補に残し、各担当に最終判断を戻します。');
   return {
     schema: 'prism.roundtable/v1', race_id: initial.race_id, initial_sha256: initial.content_sha256,
     mode: 'local_evidence_dialogue', facilitator_id: EDITOR, opened_at: openedAt, recorded_at: now(),
+    generation: { method: 'EVIDENCE_PROGRAM_ASSEMBLY', independent_model_utterances: false,
+      description: '担当別に保存された予想を根拠として組み立てた編集会議。モデル同士の実発言ではない。' },
     character_registry: {
       version: createHash('sha256').update(JSON.stringify(roster)).digest('hex'),
       source: REGISTRY_SOURCE,
@@ -195,7 +237,11 @@ export function validateRoundtable(roundtable, initial, roster) {
       !(Date.parse(initial.saved_at) <= Date.parse(roundtable.opened_at)) ||
       !(Date.parse(roundtable.opened_at) <= Date.parse(roundtable.recorded_at)) ||
       !(Date.parse(roundtable.recorded_at) < Date.parse(initial.off_at)) ||
-      roundtable.topics?.map(topic => topic.id).join(',') !== 'DIAGNOSIS,COURSE,INFORMATION,CASE,BETS') {
+      !Array.isArray(roundtable.topics) ||
+      roundtable.topics[0]?.id !== 'DIAGNOSIS' || roundtable.topics.at(-1)?.id !== 'BETS' ||
+      roundtable.topics.filter(topic => CORE_TOPICS.includes(topic.id)).map(topic => topic.id).join(',') !== CORE_TOPICS.join(',') ||
+      new Set(roundtable.topics.map(topic => topic.id)).size !== roundtable.topics.length ||
+      roundtable.topics.some(topic => !CORE_TOPICS.includes(topic.id) && !Object.hasOwn(EXTRA_TOPICS, topic.id))) {
     throw new Error('roundtable identity, time, or five-topic coverage mismatch');
   }
   const people = new Map([[roster.facilitator.id, roster.facilitator],
@@ -207,6 +253,10 @@ export function validateRoundtable(roundtable, initial, roster) {
   const offsetTime = value => typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value));
   if (![roundtable.opened_at, roundtable.recorded_at].every(offsetTime)) {
     throw new Error('roundtable requires timezone-aware timestamps');
+  }
+  if (roundtable.generation && (roundtable.generation.method !== 'EVIDENCE_PROGRAM_ASSEMBLY' ||
+      roundtable.generation.independent_model_utterances !== false)) {
+    throw new Error('program-assembled roundtable must not claim independent model utterances');
   }
   for (const topic of roundtable.topics) {
     if (topic.turns?.[0]?.speaker_id !== EDITOR || topic.turns.length < 3) {

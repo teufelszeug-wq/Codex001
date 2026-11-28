@@ -10,6 +10,7 @@ def example():
         "race_id": "20261122-TOK-11", "horse_id": "h1", "horse_name": "試験馬",
         "forecaster_id": "editorial", "source_id": "verified-fixture",
         "saved_at": "2026-11-21T10:00:00+09:00",
+        "source_retrieved_at": "2026-11-21T09:00:00+09:00",
         "version": "preday-v1", "scheduled_start_at": "2026-11-22T15:00:00+09:00",
         "record_type": "preday_forecast", "source_authenticity_verified": True,
     }

@@ -15,6 +15,7 @@ class PreDayClockGateTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc).replace(microsecond=0)
         self.card = {
+            "race_id": "SYNTHETIC-CLOCK-ONLY",
             "off_at": (self.now + timedelta(hours=2)).isoformat(),
             "active_runners": [{"horse_no": 1, "horse_number": "1", "horse_id": "H1", "horse_name": "Test Horse"}],
         }

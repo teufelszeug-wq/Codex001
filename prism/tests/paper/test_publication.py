@@ -110,3 +110,71 @@ def test_render_failure_resume_retains_originals_and_verifies_real_files(tmp_pat
     png.write_bytes(png.read_bytes() + b"tampered")
     with pytest.raises(ValueError, match="changed after QA"):
         publication.review(args)
+
+
+def test_optional_api_failure_resumes_independent_local_history_without_rewriting_api_original(tmp_path, monkeypatch):
+    args = options(tmp_path)
+    args.model = "openai"
+    folder = card(args)
+    panel = publication.run_panel
+    calls = []
+    marker = folder / "partial-api-original.json"
+
+    def optional_panel(history, card_path, model):
+        calls.append(model)
+        if model == "openai":
+            marker.write_bytes(b'{"provider":"openai","fixture":"partial API response"}\n')
+            raise ValueError("synthetic optional API outage")
+        return panel(history, card_path, model)
+
+    def interrupted(*args):
+        raise OSError("synthetic interrupted renderer")
+
+    monkeypatch.setattr(publication, "run_panel", optional_panel)
+    monkeypatch.setattr(publication, "render_newspaper", interrupted)
+    first = publication.publish(args)
+    original = marker.read_bytes()
+    assert first["resume_stage"] == "LAYOUT_DIAGNOSIS_AND_ROUNDTABLE", first
+    assert first["independent_local_program_records"] == 19
+    assert first["independent_api_records"] == 0
+    assert calls == ["openai", "specialists"]
+    fallback = Path(first["fallback_history"]) / args.race_id / "v2.json"
+    local_original = fallback.read_bytes()
+    assert not (folder / "v2.json").exists()
+    args.resume = Path(first["edition"])
+    second = publication.publish(args)
+    assert second["independent_local_program_records"] == 19
+    assert marker.read_bytes() == original
+    assert fallback.read_bytes() == local_original
+    assert calls == ["openai", "specialists"]
+
+
+def test_signoff_separates_forecast_date_from_actual_newspaper_date(tmp_path, monkeypatch):
+    args = options(tmp_path)
+    args.resume = tmp_path / "edition"
+    args.resume.mkdir()
+    args.reviewed_pages = "1"
+    args.reviewer = "synthetic-test"
+    args.visual_review = "synthetic signoff, not actual visual certification"
+    artifact = tmp_path / "synthetic.pdf"
+    artifact.write_bytes(b"synthetic")
+    payload = tmp_path / "inputs.json"
+    publication.save(payload, {"card": {"off_at": "2026-11-29T15:40:00+09:00"},
+        "forecast": {"saved_at": "2026-11-28T21:35:00+09:00"}})
+    publication.save(args.resume / "publication-state.json", {"race_id": args.race_id,
+        "status": "PENDING_VISUAL_REVIEW", "checklist": {name: True for name in publication.STAGES},
+        "pages": 1, "scope": "RECORDED_LOCAL_SPECIALISTS", "paper_inputs": str(payload),
+        "artifacts": [{"path": str(artifact), "sha256": publication.sha(artifact)}]})
+
+    class IssuanceClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls.fromisoformat("2026-11-29T03:00:00+09:00").astimezone(tz)
+
+    monkeypatch.setattr(publication, "datetime", IssuanceClock)
+    state = publication.review(args)
+    assert state["status"] == "PUBLISHED"
+    assert state["forecast_window"] == "PRE_DAY"
+    assert state["newspaper_window"] == "RACE_DAY_PRE"
+    assert state["pre_day_complete"] is False
+    assert state["production_system_complete"] is False

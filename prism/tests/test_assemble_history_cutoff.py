@@ -31,14 +31,17 @@ class HistoryCutoffTests(unittest.TestCase):
             "captured_at": "2026-11-17T10:00:00+09:00",
             "race_id": "TEST-20261118-01",
             "official_url": "https://example.org/racecard",
-            "active_runners": [{"horse_no": 1, "horse_name": "TEST HORSE", "frame_no": 1}],
+            "source_url": "https://example.org/racecard",
+            "active_runners": [{"horse_no": 1, "horse_name": "TEST HORSE", "frame_no": 1,
+                                "barrier_no": 1, "horse_id": "TEST-H1"}],
         }
         evidence = {"1": {
             "horse_id": "TEST-H1",
             "source_url": "https://example.org/history",
             "available_at": "2026-11-17T10:00:00+09:00",
             "carried_weight": 55,
-            "history": [{"race_date": "2026-11-19T00:00:00+09:00"}],
+            "history": [{"race_date": "2026-11-19T00:00:00+09:00",
+                         "available_at": "2026-11-17T09:00:00+09:00"}],
         }}
         kwargs = dict(venue="test", surface="turf", distance_m=1600,
                       direction="right", class_rating=1, barrier_count=1,

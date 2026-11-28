@@ -11,6 +11,7 @@ description = "PRISM experimental prediction, evidence, research and entity reco
 [project.optional-dependencies]
 research = ["lxml"]
 paper = ["lxml", "PyMuPDF", "Pillow"]
+video = ["opencv-python-headless"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

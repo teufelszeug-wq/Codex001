@@ -8,13 +8,16 @@ import { diagnoseSpecialist, loadForecastRoster, validateSupplementalEvidence } 
 import { buildForecasterReadiness, FORECAST_CONTRACT_SHA256, FORECAST_CONTRACT_VERSION,
   getForecasterContract } from '../src/operations/forecaster_contracts.mjs';
 
-function runtime(mode = 'local') {
-  if (mode === 'local') return { ready: true, missing: [], model: 'local_rules', provider_requests: 0 };
-  if (mode !== 'openai') throw new Error(`unsupported runtime: ${mode}`);
+function runtime(mode = 'specialists') {
+  if (!['specialists', 'local', 'openai'].includes(mode)) throw new Error(`unsupported runtime: ${mode}`);
   const required = ['OPENAI_API_KEY', 'PRISM_OPENAI_MODEL'];
   const missing = required.filter(name => !process.env[name]?.trim());
-  return { ready: missing.length === 0, missing,
-    model: process.env.PRISM_OPENAI_MODEL || null, provider_requests: 0 };
+  return { ready: mode !== 'openai' || missing.length === 0,
+    backend: mode === 'openai' ? 'openai' : mode === 'local' ? 'local_rules' : 'local_program',
+    api_required: mode === 'openai', system_api_required: false,
+    missing: mode === 'openai' ? missing : [],
+    optional_openai: { ready: missing.length === 0, missing,
+      model: process.env.PRISM_OPENAI_MODEL || null }, provider_requests: 0 };
 }
 
 async function main() {
@@ -22,7 +25,7 @@ async function main() {
     card: { type: 'string' },
     evidence: { type: 'string' },
     out: { type: 'string' },
-    model: { type: 'string', default: 'local' },
+    model: { type: 'string', default: 'specialists' },
     'check-runtime': { type: 'boolean', default: false },
     'check-agents': { type: 'boolean', default: false },
     'update-from': { type: 'string' },
@@ -58,16 +61,16 @@ async function main() {
     }, null, 2));
     return;
   }
-  if (!options.card || !options.out || !['local', 'openai'].includes(options.model)) {
-    throw new Error('usage: node prism/scripts/run_forecast_panel.mjs --card CARD.json --out DIRECTORY [--evidence EVIDENCE.json] [--model local|openai] [--update-from VERSION]');
+  if (!options.card || !options.out || !['specialists', 'local', 'openai'].includes(options.model)) {
+    throw new Error('usage: node prism/scripts/run_forecast_panel.mjs --card CARD.json --out DIRECTORY [--evidence EVIDENCE.json] [--model specialists|local|openai] [--update-from VERSION]');
   }
   const rawRacecard = JSON.parse(await readFile(options.card, 'utf8'));
   const evidence = options.evidence ? JSON.parse(await readFile(options.evidence, 'utf8')) : [];
   const modelName = process.env.PRISM_OPENAI_MODEL;
   const model = options.model === 'openai' ? makeOpenAiForecaster({ apiKey: process.env.OPENAI_API_KEY, model: modelName }) : undefined;
   const { declarations, final, roundtable } = await runForecastPanel({
-    rawRacecard, evidence, directory: options.out, model,
-    modelIdentity: model ? `openai:${modelName}` : 'local_rules',
+    rawRacecard, evidence, directory: options.out, model, localProgram: options.model === 'specialists',
+    modelIdentity: model ? `openai:${modelName}` : options.model === 'specialists' ? 'local_program' : 'local_rules',
     updateFrom: options['update-from'] === undefined ? undefined : Number(options['update-from']),
   });
   const forecast = declarations ?? final;
@@ -78,6 +81,11 @@ async function main() {
     role_contract_version: record.role_contract?.version ?? null,
     decision_status: record.decision_status ?? null, input_readiness: record.input_readiness ?? null,
     provider: record.execution.provider, response_id: record.execution.response_id ?? null,
+    mode: record.mode, program_id: record.execution.program_id ?? null,
+    program_version: record.execution.program_version ?? null,
+    implementation_sha256: record.execution.implementation_sha256 ?? null,
+    input_sha256: record.execution.input_sha256 ?? null,
+    validation: record.execution.validation ?? null,
   }));
   console.log(JSON.stringify({
     race_id: forecast.race_id, race_name: forecast.race_name, off_at: forecast.off_at, saved_at: forecast.saved_at,
@@ -87,6 +95,7 @@ async function main() {
     model_backend: final?.metadata.model_backend ?? declarations.model_backend,
     api_records: forecast.records.filter(record => record.execution.provider === 'openai').length,
     local_records: forecast.records.filter(record => record.execution.provider === 'local_rules').length,
+    local_specialist_records: forecast.records.filter(record => record.execution.provider === 'local_program').length,
     review_topics: roundtable?.topics.length ?? final?.metadata.review.topics.length ?? 0,
     roundtable: roundtable ? {
       mode: roundtable.mode, recorded_at: roundtable.recorded_at,

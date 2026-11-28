@@ -41,6 +41,21 @@ async function directory(t) {
   return path;
 }
 
+test('keeps individual local LLM traces separate from API and certified specialist programs', async t => {
+  let calls = 0;
+  const model = async ({ agent }) => ({ horse_nos: [], skip_reason: '合成ローカルLLM試験の根拠付き見送り。',
+    reason: '合成試験。実LLM実行とは数えない。', local_run_id: `synthetic-local-${++calls}-${agent.id}`,
+    model: 'synthetic-local-model' });
+  model.provider = 'local_llm';
+  const result = await runForecastPanel({ rawRacecard: fixture(), directory: await directory(t),
+    now: clock(), model, modelIdentity: 'local_llm:synthetic-local-model' });
+  assert.equal(calls, 38);
+  assert.equal(result.final.status, 'EDITORIAL_PROVISIONAL');
+  assert.ok(result.final.records.every(row => row.execution.provider === 'local_llm' &&
+    row.mode === 'local_llm_individual' && row.independent_execution === false && row.execution.local_run_id &&
+    row.execution.response_id === undefined));
+});
+
 test('runs the roster twice and retains an immutable, race-bound preliminary forecast', async t => {
   const output = await directory(t);
   const card = fixture();

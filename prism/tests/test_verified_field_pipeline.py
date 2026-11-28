@@ -11,6 +11,7 @@ class VerifiedFieldPipelineTest(unittest.TestCase):
         self.racecard = {
             "race_id": "TEST_20261121_01", "source_id": "fixture-only",
             "source_authenticity_verified": True,
+            "source_retrieved_at": "2026-11-20T10:00:00+00:00",
             "scheduled_start_at": "2026-11-21T12:00:00+09:00",
             "horses": [
                 {"horse_id": "h1", "horse_name": "架空馬甲"},
@@ -18,8 +19,8 @@ class VerifiedFieldPipelineTest(unittest.TestCase):
             ],
         }
         self.forecasts = [
-            {"horse_id": "h1", "prediction": {"rank": 1}},
-            {"horse_id": "h2", "prediction": {"rank": 2}},
+            {"horse_id": "h1", "prediction": {"rank": 1, "win_probability": 0.6}},
+            {"horse_id": "h2", "prediction": {"rank": 2, "win_probability": 0.4}},
         ]
         self.as_of = datetime.fromisoformat("2026-11-20T20:00:00+09:00")
 

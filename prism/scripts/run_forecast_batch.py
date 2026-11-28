@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -118,10 +119,15 @@ def validate_panel_output(value, race, card, expected_phase):
         raise ValueError('forecast output saved_at is in the future')
     if value['phase'] != expected_phase:
         raise ValueError('forecast output phase does not match racecard stage')
-    if expected_phase == 'FINAL' and value.get('publication_window') != 'PRE_DAY':
-        raise ValueError('final forecast is not a PRE_DAY edition')
-    if expected_phase == 'FINAL' and saved.astimezone(ZoneInfo('Asia/Tokyo')).date() >= off.astimezone(ZoneInfo('Asia/Tokyo')).date():
-        raise ValueError('final forecast saved_at is not before race-local calendar day')
+    if expected_phase == 'FINAL':
+        window = value.get('publication_window')
+        if window not in {'PRE_DAY', 'RACE_DAY_PRE'}:
+            raise ValueError('final forecast is not a PRE_DAY edition or labelled RACE_DAY_PRE edition')
+        saved_day, off_day = (stamp.astimezone(ZoneInfo('Asia/Tokyo')).date() for stamp in (saved, off))
+        if window == 'PRE_DAY' and saved_day >= off_day:
+            raise ValueError('final forecast saved_at is not before race-local calendar day')
+        if window == 'RACE_DAY_PRE' and saved_day != off_day:
+            raise ValueError('RACE_DAY_PRE forecast saved_at is not on race-local calendar day')
     if any(not isinstance(row.get('tickets'), list) for row in forecasts):
         raise ValueError('forecast output missing tickets list')
     roster_path = Path(__file__).resolve().parents[1] / 'data' / 'operations' / 'forecast_roster.json'
@@ -146,7 +152,20 @@ def verified_api_panel(forecasts):
     return bool(forecasts) and all(row.get('provider') == 'openai' for row in forecasts) and all(isinstance(i, str) and i.strip() for i in ids) and len(set(ids)) == len(ids)
 
 
-def run(directory, urls, *, model='local'):
+def verified_local_program_panel(forecasts):
+    roster = read_json(Path(__file__).resolve().parents[1] / 'data/operations/forecast_roster.json')['forecasters']
+    expected = {row['id']: 'prism-specialist-' + row['method'] for row in roster}
+    if not forecasts or len(forecasts) != len(expected) or {row.get('forecaster_id') for row in forecasts} != set(expected):
+        return False
+    return all(row.get('provider') == 'local_program' and row.get('mode') == 'independent_specialist_program'
+               and row.get('program_id') == expected[row['forecaster_id']]
+               and isinstance(row.get('program_version'), str) and row['program_version'].strip()
+               and all(re.fullmatch(r'[a-f0-9]{64}', row.get(field, '') or '') for field in ('implementation_sha256', 'input_sha256'))
+               and row.get('validation', {}).get('level') == 'STRUCTURAL_REGRESSION'
+               for row in forecasts)
+
+
+def run(directory, urls, *, model='specialists'):
     errors, prepared = [], []
     with ThreadPoolExecutor(max_workers=3) as pool:
         pending = [(url, pool.submit(prepare, directory, url)) for url in urls]
@@ -165,7 +184,7 @@ def run(directory, urls, *, model='local'):
         race_dir = directory / race
         early = card.get('entry_stage') == 'DECLARATIONS'
         card_path = race_dir / ('declarations-racecard.json' if early else 'racecard.json')
-        stage_model = 'local' if early else model
+        stage_model = 'specialists' if early and model == 'openai' else model
         try:
             value = run_panel(directory, card_path, stage_model)
             validate_panel_output(value, race, card, 'DECLARATIONS' if early else 'FINAL')
@@ -174,6 +193,7 @@ def run(directory, urls, *, model='local'):
                 'phase': value['phase'], 'publication_window': value['publication_window'],
                 'model_backend': value.get('model_backend') if isinstance(value.get('model_backend'), str) and value.get('model_backend').strip() else 'unverified',
                 'verified_api_panel': verified_api_panel(value['forecasts']),
+                'verified_local_program_panel': verified_local_program_panel(value['forecasts']),
                 'runners': value['runners'], 'forecasters': len(value['forecasts']),
                 'tickets': sum(len(row['tickets']) for row in value['forecasts']),
                 'roundtable': value['roundtable'], 'saved_at': value['saved_at'],
@@ -189,11 +209,16 @@ def run(directory, urls, *, model='local'):
     return {'generated_at': datetime.now(timezone.utc).isoformat(), 'requested_urls': len(urls),
             'model_backend_counts': backend_counts,
             'external_model_races': sum(row['verified_api_panel'] for row in rows),
+            'local_specialist_races': sum(row['verified_local_program_panel'] for row in rows),
             'local_or_unverified_races': sum(not row['verified_api_panel'] for row in rows),
             'formal_api_finalized': sum(row['phase'] == 'FINAL' and row['verified_api_panel'] for row in rows),
-            # Non-API output is not inherently provisional; certification is a separate gate.
+            'formal_local_finalized': sum(row['phase'] == 'FINAL' and row['verified_local_program_panel'] for row in rows),
+            'pre_day_finalized': sum(row['phase'] == 'FINAL' and row['publication_window'] == 'PRE_DAY' for row in rows),
+            'race_day_pre_finalized': sum(row['phase'] == 'FINAL' and row['publication_window'] == 'RACE_DAY_PRE' for row in rows),
+            'provisional_finalized': sum(row['phase'] == 'FINAL' and not (row['verified_api_panel'] or row['verified_local_program_panel']) for row in rows),
+            # Retain upstream legacy counters without calling every non-API
+            # execution provisional. Certification remains a separate gate.
             'unverified_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),
-            'provisional_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),  # legacy compatibility
             'local_finalized_pending_certification': sum(row['phase'] == 'FINAL' and row['model_backend'] == 'local_rules' for row in rows),
             'finalized': sum(row['phase'] == 'FINAL' for row in rows),
             'declarations': sum(row['phase'] == 'DECLARATIONS' for row in rows), 'races': rows, 'errors': errors}
@@ -203,7 +228,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--url', action='append', required=True)
-    parser.add_argument('--model', choices=['local', 'openai'], default='local')
+    parser.add_argument('--model', choices=['specialists', 'local', 'openai'], default='specialists')
     args = parser.parse_args()
     report = run(args.out, list(dict.fromkeys(args.url)), model=args.model)
     print(json.dumps(report, ensure_ascii=False, indent=2))

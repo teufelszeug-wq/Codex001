@@ -22,7 +22,7 @@ class TemporalEvidenceTests(unittest.TestCase):
             payload = dict(race_id="test-race", version=1,
                 saved_at="2026-11-15T12:00:00+09:00",
                 off_at="2026-11-16T12:00:00+09:00",
-                source_refs=["test-source"], records=[{"horse_name":"テスト馬"}])
+                source_refs=["test-source"], records=[{"forecaster_id":"synthetic-test-ai", "horse_name":"テスト馬"}])
             file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             subprocess.run(["git", "-C", str(repo), "add", "forecast.json"], check=True)
             import os
@@ -32,6 +32,7 @@ class TemporalEvidenceTests(unittest.TestCase):
             result = mod.audit({"targets":[{"race_id":"test-race","off_at":payload["off_at"]}]}, [file], repo)
             self.assertEqual(result["verified_pre_off_count"], 0)
             self.assertEqual(result["pre_off_candidate_count"], 1)
+            self.assertEqual(result["rejected_count"], 0)
 
     def test_boolean_version_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:

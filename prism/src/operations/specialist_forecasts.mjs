@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { buildForecasterReadiness, FORECAST_CONTRACT_SHA256, getForecasterContract, validateForecasterContracts } from './forecaster_contracts.mjs';
+import { executeLocalProgram } from './local_specialist_programs.mjs';
 
 const DAY_MS = 86_400_000;
 const MARKS = ['◎', '○', '▲', '△', '☆'];
@@ -268,11 +269,13 @@ export function diagnoseSpecialist({ agent, card, evidence = [] }) {
   });
 }
 
-export async function forecastSpecialist({ agent, card, evidence, now, phase, review, initial, model }) {
+export async function forecastSpecialist({ agent, card, evidence = [], now, phase, review, initial, model, localProgram = false }) {
   const startedAt = now();
+  if (model && localProgram) throw new Error('choose a local specialist program or an external model, not both');
   const roleContract = getForecasterContract(agent);
   const field = fieldContext(card, agent.method);
-  let diagnoses = diagnoseSpecialist({ agent, card, evidence });
+  const local = localProgram ? executeLocalProgram({ agent, card, evidence, asOf: startedAt, phase }) : null;
+  let diagnoses = local?.diagnoses ?? diagnoseSpecialist({ agent, card, evidence });
   const inputReadiness = buildForecasterReadiness({ agent, card, diagnoses });
   let ranked = diagnoses.filter(row => row.score !== null).sort((a, b) => b.score - a.score || a.horse_no - b.horse_no);
   const standard = ranked.length >= 2 && ranked[0].score !== ranked.at(-1).score;
@@ -335,14 +338,22 @@ export async function forecastSpecialist({ agent, card, evidence, now, phase, re
       : '比較できる実測値が不足、または同点のため見送り。';
   }
   if (agent.method === 'value' && picks.length) {
-    if (!field.probabilities.length) skipReason = '期待値の比較に必要な全頭の単勝オッズ・能力評価が不足。';
+    if (local) {
+      const expected = diagnoses.find(row => row.horse_no === picks[0].horse_no)?.expected_return_ratio;
+      if (!Number.isFinite(expected)) skipReason = '期待値の比較に必要な全頭の単勝オッズ・能力評価が不足。';
+      else if (expected <= 1) skipReason = '未校正の参考推計で払戻倍率が1を超える単勝候補なし。';
+    } else if (!field.probabilities.length) skipReason = '期待値の比較に必要な全頭の単勝オッズ・能力評価が不足。';
     else if (!field.probabilities.some((probability, index) => card.active_runners[index].horse_no === picks[0].horse_no &&
         probability * card.active_runners[index].win_odds > 1)) {
       skipReason = '推定払戻倍率が1を超える単勝候補なし。';
     }
   }
   // Declaration numbers are provisional: preserve marks but never issue tickets.
-  if (card.entry_stage !== 'DRAW_CONFIRMED' && !skipReason) {
+  const validHorseNumbers = card.active_runners.every(horse => Number.isInteger(horse.horse_no) && horse.horse_no > 0);
+  const numbered = validHorseNumbers && (card.entry_stage === 'DRAW_CONFIRMED' ||
+    (card.entry_stage === undefined && card.active_runners.every(horse =>
+      Number.isInteger(horse.frame_no) && horse.frame_no >= 1 && horse.frame_no <= 8)));
+  if (!numbered && !skipReason) {
     skipReason = '正式な枠順確定を確認できないため買い目は保留。';
   }
   const tickets = skipReason ? [] : [{ type: 'WIN', horse_nos: [picks[0].horse_no], stake_yen: 100 }];
@@ -365,11 +376,12 @@ export async function forecastSpecialist({ agent, card, evidence, now, phase, re
     assessment_coverage: { runners: diagnoses.length, assessed_runners: diagnoses.filter(row => row.score !== null).length },
     decision_status: picks.length ? 'PREDICTED' : 'PASSED_WITH_REASON',
     ticket_status: tickets.length ? '100_YEN_TICKETS' : 'NO_BET',
-    mode: modelTrace ? 'independent_execution' : 'local_rule_calculation',
-    independent_execution: modelTrace !== null && modelTrace.provider === 'openai', execution_id: randomUUID(),
+    mode: local ? 'independent_specialist_program' : modelTrace?.provider === 'local_llm' ? 'local_llm_individual'
+      : modelTrace ? 'independent_execution' : 'local_rule_calculation',
+    independent_execution: local !== null || (modelTrace !== null && modelTrace.provider === 'openai'), execution_id: randomUUID(),
     execution: {
       method: agent.method, engine_version: 'prism-specialists/1', phase,
-      started_at: startedAt, finished_at: now(), ...(modelTrace ?? { provider: 'local_rules' }),
+      started_at: startedAt, finished_at: now(), ...(local ? { provider: 'local_program', ...local.trace } : modelTrace ?? { provider: 'local_rules' }),
     },
     diagnoses, picks, tickets, stake_yen: tickets.length * 100,
     skip_reason: skipReason, review_reason: reviewReason,

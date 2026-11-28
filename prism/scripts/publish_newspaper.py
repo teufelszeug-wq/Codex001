@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import traceback
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from prism_paper.newspaper import render_newspaper, verify_newspaper
@@ -18,6 +19,7 @@ from run_race_day import restore_history
 STAGES = ["LOAD_ASSETS", "CALL_REQUIRED_WORK", "SAVE_AI_ORIGINALS", "NO_FABRICATION",
           "LAYOUT_DIAGNOSIS_AND_ROUNDTABLE", "TEXT_VERTICAL_QA", "VERIFY_PNG_PDF", "SAVE_RESUME"]
 ROOT = Path(__file__).resolve().parents[1]
+JST = ZoneInfo("Asia/Tokyo")
 
 
 def read(path):
@@ -84,6 +86,10 @@ def publish(args):
             restore_history(history, archive)
         state["checklist"][stage] = True
         stage = STAGES[1]
+        # Resume the local fallback itself, never reinterpret partially saved
+        # optional API calls as local executions or overwrite their originals.
+        if state.get("fallback_history"):
+            history = Path(state["fallback_history"])
         folder = history / args.race_id
         if not (folder / "racecard.json").exists():
             if args.official_url:
@@ -101,16 +107,17 @@ def publish(args):
         if not final_path.exists() or not discussion_path.exists():
             if datetime.fromisoformat(card["off_at"].replace("Z", "+00:00")) <= datetime.now(timezone.utc):
                 raise ValueError("missing pre-race originals after off; new forecasts must not be backdated")
-            model = "local" if args.model == "auto" else args.model
+            model = "specialists" if args.model == "auto" or state.get("fallback_history") else args.model
             try:
-                result = run_panel(history, card_path, "local" if early else model)
+                result = run_panel(history, card_path, model)
             except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                if args.model != "auto" or model != "openai" or early:
+                if model != "openai":
                     raise
                 # Keep partial API originals intact. A separate history prevents
-                # backend conflicts when producing a provisional newspaper.
+                # backend conflicts. The fallback executes actual independent
+                # specialist programs, retaining their own source-bound traces.
                 save(attempt / "api-failure.json", {"type": type(error).__name__, "message": str(error)})
-                history = attempt / "provisional-history"
+                history = attempt / "local-specialist-history"
                 provisional_folder = history / args.race_id
                 provisional_folder.mkdir(parents=True, exist_ok=True)
                 provisional_card = provisional_folder / card_path.name
@@ -118,9 +125,10 @@ def publish(args):
                 evidence = card_path.parent / "specialist-evidence.json"
                 if evidence.is_file():
                     (provisional_folder / evidence.name).write_bytes(evidence.read_bytes())
-                result = run_panel(history, provisional_card, "local")
                 state["fallback_history"] = str(history)
+                result = run_panel(history, provisional_card, "specialists")
             save(attempt / "forecast-run.json", result)
+        state["effective_history"] = str(history)
         state["checklist"][stage] = True
         stage = STAGES[2]
         payload_path = attempt / "newspaper-inputs.json"
@@ -132,7 +140,9 @@ def publish(args):
         state["checklist"][stage] = True
         stage = STAGES[3]
         state["independent_api_records"] = sum(row["independent_ai_verified"] for row in payload["executions"])
-        state["unexecuted_or_unverified_ai"] = [row["name"] for row in payload["executions"] if not row["independent_ai_verified"]]
+        state["independent_local_program_records"] = sum(row.get("independent_local_program_verified", False) for row in payload["executions"])
+        state["independent_specialist_records"] = sum(row.get("independent_specialist_verified", row["independent_ai_verified"]) for row in payload["executions"])
+        state["unexecuted_or_unverified_ai"] = [row["name"] for row in payload["executions"] if not row.get("independent_specialist_verified", row["independent_ai_verified"])]
         state["scope"] = payload["scope"]
         state["checklist"][stage] = True
         stage = STAGES[4]
@@ -189,10 +199,23 @@ def review(args):
             raise ValueError("rendered artifact changed after QA")
     state["visual_review"] = {"reviewer": args.reviewer, "pages": sorted(pages), "note": args.visual_review,
                               "reviewed_at": datetime.now(timezone.utc).isoformat(), "artifact_sha256s": [row["sha256"] for row in state["artifacts"]]}
-    state["status"] = "PROVISIONAL_PUBLISHED" if state["scope"] != "RECORDED_API_FORECASTS" else "PUBLISHED"
+    state["status"] = "PUBLISHED" if state["scope"] in ("RECORDED_API_FORECASTS", "RECORDED_LOCAL_SPECIALISTS", "RECORDED_MIXED_SPECIALISTS") else "PROVISIONAL_PUBLISHED"
     state["resume_stage"] = None
     state["blocking_reasons"] = []
     state["production_system_complete"] = False
+    # Forecast save time and newspaper issuance are independent facts. A paper
+    # completed after midnight must not inherit the forecast's PRE_DAY label.
+    published_at = state.setdefault("published_at", datetime.now(timezone.utc).isoformat())
+    payload = read(state["paper_inputs"])
+    off = datetime.fromisoformat(payload["card"]["off_at"].replace("Z", "+00:00"))
+    saved = datetime.fromisoformat(payload["forecast"]["saved_at"].replace("Z", "+00:00"))
+    issued = datetime.fromisoformat(published_at)
+    state["forecast_saved_at"] = payload["forecast"]["saved_at"]
+    state["forecast_window"] = "PRE_DAY" if saved.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE"
+    state["newspaper_window"] = ("POST_RACE" if issued >= off else "PRE_DAY"
+        if issued.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE")
+    state["pre_day_complete"] = state["forecast_window"] == state["newspaper_window"] == "PRE_DAY"
+    state["updated_at"] = state["visual_review"]["reviewed_at"]
     save(edition / "publication-state.json", state)
     return state
 
@@ -205,7 +228,7 @@ def main():
     parser.add_argument("--official-url")
     parser.add_argument("--assets-manifest", type=Path)
     parser.add_argument("--restore", type=Path, action="append", default=[])
-    parser.add_argument("--model", choices=("auto", "local", "openai"), default="auto")
+    parser.add_argument("--model", choices=("auto", "specialists", "local", "openai"), default="auto")
     parser.add_argument("--font", type=Path, default=Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"))
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--visual-review")
@@ -215,7 +238,7 @@ def main():
     if args.visual_review and not args.resume:
         parser.error("--visual-review requires --resume")
     state = review(args) if args.visual_review else publish(args)
-    print(json.dumps({key: state.get(key) for key in ("status", "scope", "race_id", "edition", "checklist", "pages", "independent_api_records", "blocking_reasons", "resume_stage", "artifacts")}, ensure_ascii=False, indent=2))
+    print(json.dumps({key: state.get(key) for key in ("status", "scope", "race_id", "edition", "checklist", "pages", "independent_api_records", "independent_local_program_records", "independent_specialist_records", "blocking_reasons", "resume_stage", "artifacts")}, ensure_ascii=False, indent=2))
     return 2 if state["status"] == "INCOMPLETE" else 0
 
 

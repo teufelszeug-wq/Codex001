@@ -8,6 +8,8 @@ import { METHODS, forecastSpecialist, loadForecastRoster, restoreSupplementalEvi
   validateSupplementalEvidence } from './specialist_forecasts.mjs';
 import { mapDeclarationEvidence } from './declaration_evidence.mjs';
 import { FORECAST_CONTRACT_SHA256 } from './forecaster_contracts.mjs';
+import { LOCAL_PROGRAMS_SHA256 } from './local_specialist_programs.mjs';
+import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
 
 const iso = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/;
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -192,12 +194,17 @@ function comparePreliminary(card, roster, initial) {
   };
 }
 
-function checkRecords(records, card, roster, initial = null) {
+function checkRecords(records, card, roster, initial = null, evidence = []) {
   if (records.length !== roster.forecasters.length) throw new Error('forecast roster coverage mismatch');
   const executions = new Set(initial?.records.map(record => record.execution_id));
   const responses = new Set(initial?.records.map(record => record.execution.response_id).filter(Boolean));
   for (const record of records) {
     const run = record.execution;
+    if (run.provider === 'local_program' && !verifyLocalSpecialistRecord(record, {
+      agent: roster.forecasters.find(agent => agent.id === record.forecaster_id), card, evidence,
+    })) {
+      throw new Error('local specialist execution provenance mismatch');
+    }
     const diagnoses = record.diagnoses;
     if (!Array.isArray(diagnoses) || diagnoses.length !== card.active_runners.length ||
         new Set(diagnoses.map(row => row.horse_no)).size !== diagnoses.length ||
@@ -238,7 +245,8 @@ async function readVersion(directory, raceId, version) {
 }
 
 export async function runForecastPanel({
-  rawRacecard, directory, evidence = [], model, modelIdentity = 'local_rules', updateFrom,
+  rawRacecard, directory, evidence = [], model, localProgram = false,
+  modelIdentity = localProgram ? 'local_program' : 'local_rules', updateFrom,
   now = () => new Date().toISOString(),
 }) {
   const card = verifyRacecard(rawRacecard);
@@ -247,11 +255,15 @@ export async function runForecastPanel({
   if (declarations && (model || updateFrom !== undefined)) {
     throw new Error('unframed declarations currently use local scoring; use numbered inputs for model calls');
   }
-  if (Boolean(model) === (modelIdentity === 'local_rules')) throw new Error('model and model identity must agree');
+  if ((model && localProgram) || (model && !modelIdentity.startsWith(model.provider === 'local_llm' ? 'local_llm:' : 'openai:')) ||
+      (!model && modelIdentity !== (localProgram ? 'local_program' : 'local_rules'))) {
+    throw new Error('model and model identity must agree');
+  }
   const roster = await loadForecastRoster();
   validateRoster(roster);
   const inputHash = hash({ card, evidence, roster, modelIdentity,
-    ...(model?.contract ? { model_contract: model.contract } : {}) });
+    ...(model?.contract ? { model_contract: model.contract } : {}),
+    ...(localProgram ? { localProgram: true, local_programs_sha256: LOCAL_PROGRAMS_SHA256 } : {}) });
   const runnerList = card.active_runners.map(({ horse_no, horse_name, frame_no, jockey_name, horse_id }) =>
     ({ horse_no, horse_name, frame_no, jockey_name, ...(horse_id ? { horse_id } : {}) }));
   const checkClock = () => {
@@ -272,19 +284,20 @@ export async function runForecastPanel({
     const results = await Promise.allSettled(roster.forecasters.map(async agent => {
       const checkRecord = record => {
         if (record.forecaster_id !== agent.id || record.execution.phase !== phase ||
-            (model && record.execution.provider !== (model.provider === 'local_llm' ? 'local_llm' : 'openai'))) throw new Error('specialist execution phase or provider mismatch');
-        checkRecords([record], card, { forecasters: [agent] }, initial);
+            (model && record.execution.provider !== (model.provider === 'local_llm' ? 'local_llm' : 'openai')) ||
+            (localProgram && record.execution.provider !== 'local_program')) throw new Error('specialist execution phase or provider mismatch');
+        checkRecords([record], card, { forecasters: [agent] }, initial, facts);
         return record;
       };
-      if (model) {
+      if (model || localProgram) {
         const cached = await readIfPresent(() => loadSpecialistExecution(directory, card.race_id, inputKey, agent.id));
         if (cached) return checkRecord(cached);
       }
       const record = checkRecord({ forecaster_id: agent.id, ...await forecastSpecialist({
-        agent, card, evidence: facts, now: checkClock, phase, review, model,
+        agent, card, evidence: facts, now: checkClock, phase, review, model, localProgram,
         initial: initial?.records.find(record => record.forecaster_id === agent.id) ?? null,
       }) });
-      if (model) {
+      if (model || localProgram) {
         try {
           await persistSpecialistExecution(directory, card.race_id, inputKey, record, checkClock);
         } catch (error) {
@@ -298,7 +311,7 @@ export async function runForecastPanel({
       ? [`${roster.forecasters[index].id}: ${result.reason.message}`] : []);
     if (errors.length) throw new Error(errors.join('\n'));
     const records = results.map(result => result.value);
-    checkRecords(records, card, roster, initial);
+    checkRecords(records, card, roster, initial, facts);
     return records;
   };
 

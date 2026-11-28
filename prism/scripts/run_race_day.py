@@ -10,10 +10,14 @@ import subprocess
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from prism_learning.local_feedback import ingest_feedback
+
 from discover_official_races import discover_jra, discover_nar, nar_result_url
 from fetch_official_result import fetch as fetch_result
 from jra_forecast_card import JST
 from run_forecast_batch import read_json, run as forecast_batch, run_panel, save_bytes_once, save_input, target, validate_panel_output
+from resolve_official_horse_names import carry_forward_names, resolve_result_names
 
 OPERATIONS = Path(__file__).parent
 RACE_ID = re.compile(r'\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}')
@@ -53,6 +57,29 @@ def restore_history(history, archive):
             data = package.read(info)
             if save_bytes_once(path, data) != data:
                 raise ValueError(f'history archive disagrees with the saved record: {name}')
+    restore_feedback_history(history)
+
+
+def restore_feedback_history(history):
+    # Rebuild the derived SQLite store from immutable, individually verified
+    # originals. Copying an older database over a newer one would lose reviews.
+    for directory in saved_races(history):
+        receipt = directory / 'learning-feedback.json'
+        if not receipt.is_file():
+            continue
+        feedback = read_json(receipt)
+        forecast = next((value for path in sorted(directory.glob('v*.json'))
+                         if (value := read_json(path)).get('content_sha256') == feedback['forecast_sha256']), None)
+        if forecast is None:
+            raise ValueError('feedback forecast original missing during restore')
+        card = directory / f'racecard-v{forecast["version"]}.json'
+        if not card.is_file():
+            card = directory / 'racecard.json'
+        restored = ingest_feedback(history / 'learning.sqlite', forecast, read_json(directory / 'official-result.json'),
+            read_json(directory / 'settlement.json'), recorded_at=feedback['recorded_at'],
+            card=read_json(card) if card.is_file() else None)
+        if restored['id'] != feedback['id']:
+            raise ValueError('restored feedback identity mismatch')
 
 
 def export_history(history, archive, report):
@@ -140,11 +167,16 @@ def refresh_one(history, directory, previous, url):
     else:
         _, fetch = target(url, previous_runners=previous['metadata'].get('entry_status', ()))
         card = fetch()
+        original = directory / 'racecard.json'
+        if original.is_file():
+            card = carry_forward_names(card, read_json(original))
         if not race_day_changes(previous, card):
             return {'race_id': directory.name, 'status': 'UNCHANGED', 'version': previous['version']}
         save_input(path, card)
     backend = previous['metadata']['model_backend']
-    model = 'local' if backend == 'local_rules' else 'openai'
+    if backend not in {'local_rules', 'local_program'} and not backend.startswith('openai:'):
+        raise ValueError('saved forecast backend is unknown; cannot silently select an external API')
+    model = 'specialists' if backend == 'local_program' else 'local' if backend == 'local_rules' else 'openai'
     result = run_panel(history, path, model, previous['version'])
     validate_panel_output(result, directory.name, card, 'UPDATE')
     return {'race_id': directory.name, 'status': 'UPDATED', 'version': result['version'],
@@ -166,7 +198,12 @@ def settle_one(directory, previous, result_url):
                     continue
         if not result_url:
             return {'race_id': directory.name, 'status': 'AWAITING_OFFICIAL_RESULT_URL'}
-        save_input(result_path, fetch_result(result_url))
+        official = fetch_result(result_url)
+        card = directory / 'racecard.json'
+        if card.is_file() and read_json(card).get('name_corrections'):
+            save_input(directory / 'official-result-raw.json', official)
+            official = resolve_result_names(official, read_json(card))
+        save_input(result_path, official)
     official = read_json(result_path)
     if output.exists():
         settlement = read_json(output)
@@ -181,8 +218,18 @@ def settle_one(directory, previous, result_url):
     review_path = directory / 'post-race-review.json'
     if not review_path.exists():
         save_input(review_path, review_race(previous, official, settlement))
+    card_path = directory / f'racecard-v{previous["version"]}.json'
+    if not card_path.is_file():
+        card_path = directory / 'racecard.json'
+    feedback = ingest_feedback(history_db := directory.parent / 'learning.sqlite', previous, official, settlement,
+                               recorded_at=datetime.now(JST).isoformat(),
+                               card=read_json(card_path) if card_path.is_file() else None)
+    feedback_path = directory / 'learning-feedback.json'
+    if not feedback_path.exists():
+        save_input(feedback_path, {**feedback, 'database': str(history_db)})
     return {'race_id': directory.name, 'status': 'SETTLED', 'version': previous['version'],
-            'forecasters': len(settlement['summary'])}
+            'forecasters': len(settlement['summary']), 'feedback_id': feedback['id'],
+            'learning_available': feedback['available_for_learning']}
 
 
 def review_race(forecast, result, settlement):
@@ -280,7 +327,7 @@ def main():
     parser.add_argument('--jra-card-seed', action='append', default=[])
     parser.add_argument('--jra-result-seed', action='append', default=[])
     parser.add_argument('--mode', choices=['all', 'forecast', 'settle'], default='all')
-    parser.add_argument('--model', choices=['local', 'openai'], default='local')
+    parser.add_argument('--model', choices=['specialists', 'local', 'openai'], default='specialists')
     parser.add_argument('--settle-lookback', type=int, default=7)
     parser.add_argument('--restore', action='append', type=Path, default=[])
     parser.add_argument('--archive', type=Path)

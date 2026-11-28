@@ -6,6 +6,7 @@ CARD = {
     "source_authenticity_verified": True,
     "race_id": "TEST_20261122_01",
     "source_id": "fixture-only",
+    "source_retrieved_at": "2026-11-21T02:00:00+00:00",
     "scheduled_start_at": "2026-11-22T12:00:00+09:00",
     "horses": [
         {"horse_id": "H1", "horse_name": "TEST HORSE 1"},
@@ -27,7 +28,7 @@ class MissingPredictionTests(unittest.TestCase):
 
     def test_null_prediction_rejected(self):
         with self.assertRaisesRegex(ValueError, "missing prediction"):
-            self.build([{"horse_id": "H1", "prediction": {}},
+            self.build([{"horse_id": "H1", "prediction": {"win_probability": 0.4}},
                         {"horse_id": "H2", "prediction": None}])
 
     def test_complete_field_accepted(self):

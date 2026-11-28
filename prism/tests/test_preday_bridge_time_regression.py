@@ -51,7 +51,7 @@ class PredayBridgeTimeTests(unittest.TestCase):
             {"horse_id": "h1", "prediction": {"win_probability": 0.6}},
             {"horse_id": "h2", "prediction": {"rank": 2}},
         ]
-        with self.assertRaisesRegex(ValueError, "partial"):
+        with self.assertRaisesRegex(ValueError, "missing win_probability for h2"):
             self.run_bridge(forecasts=forecasts)
 
     def test_source_after_saved_rejected(self):
@@ -60,7 +60,9 @@ class PredayBridgeTimeTests(unittest.TestCase):
             self.run_bridge(card=card)
 
     def test_after_start_rejected(self):
-        card = dict(self.card, scheduled_start_at=(datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat())
+        # Publication must be after off, rather than merely on the same day.
+        off = datetime.fromisoformat(self.saved) - timedelta(minutes=1)
+        card = dict(self.card, scheduled_start_at=off.isoformat())
         with self.assertRaisesRegex(ValueError, "before scheduled start"):
             self.run_bridge(card=card)
 

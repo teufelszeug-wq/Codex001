@@ -18,6 +18,7 @@ class BaselineFieldEndToEnd(unittest.TestCase):
         self.card = {
             "race_id": "TEST20261121R01", "source_id": "synthetic_test_only",
             "source_authenticity_verified": True,
+            "source_retrieved_at": (self.cutoff - timedelta(minutes=1)).isoformat(),
             "scheduled_start_at": self.start.isoformat(),
             "horses": [{"horse_id": "H001", "horse_name": "架空一号"},
                        {"horse_id": "H002", "horse_name": "架空二号"}],

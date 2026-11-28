@@ -1,0 +1,66 @@
+"""Actual file checks for a synthetic 18-horse paper; no racing result claims."""
+from pathlib import Path
+import sys
+
+import pytest
+
+fitz = pytest.importorskip("fitz")
+pytest.importorskip("PIL")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from prism_paper.newspaper import comparison_text, publication_description, render_newspaper, verify_newspaper
+
+
+def payload():
+    runners = [{"horse_no": n, "frame_no": (n - 1) // 3 + 1,
+        "horse_name": f"架空ローカル試験馬{n}", "status": "DECLARED", "jockey_name": "架空騎手",
+        "carried_weight": 58, "win_odds": n + 2, "pedigree": {"sire": "架空サイアー"},
+        "history": [{"date": f"2026-0{9 - i}-15", "venue": "東京", "race_name": "架空の過去競走",
+            "distance_m": 2400, "finish": n, "field_size": 18, "last_3f": 33 + n / 10}
+            for i in range(4)]} for n in range(1, 19)]
+    records = []
+    for identity, name, method in [("HONSHI", "本紙", "editorial"),
+            ("RIO-REPORTER-01", "りお", "reporter"), ("COURSE", "架空コース担当", "course"),
+            ("SECTIONAL", "架空区間担当", "sectional"), ("PACE", "架空展開担当", "pace")]:
+        diagnoses = [{"horse_no": r["horse_no"], "horse_name": r["horse_name"],
+            "reason": "架空の過去走を比較した合成試験専用の判断。予測精度の認定ではありません。",
+            "mark": "◎" if r["horse_no"] == 1 else None} for r in runners]
+        records.append({"forecaster_id": identity, "display_name": name, "specialty": method,
+            "execution": {"method": method, "provider": "local_program"}, "diagnoses": diagnoses,
+            "picks": [{"horse_no": 1, "horse_name": runners[0]["horse_name"], "mark": "◎"}],
+            "tickets": [], "skip_reason": "合成試験のため仮想買い目も発行しない。"})
+    return {"scope": "RECORDED_LOCAL_SPECIALISTS", "race_id": "SYNTHETIC-PAPER",
+        "card": {"race_name": "架空ジャパンカップ", "race_date": "2026-11-29",
+            "off_at": "2026-11-29T06:40:00Z", "captured_at": "2026-11-28T10:00:00+09:00",
+            "course": {"surface": "TURF", "distance_m": 2400}, "runners": runners},
+        "forecast": {"records": records, "runners": runners, "saved_at": "2026-11-28T18:00:00+09:00"},
+        "executions": [{"label": "固有専門プログラム。構造検証済み・予測精度未検証。",
+            "independent_ai_verified": False, "independent_specialist_verified": True} for r in records],
+        "roundtable": {"topics": [{"title": "合成試験の議題", "turns": [{"name": "篠宮 律",
+            "text": "これはプログラムで編集した合成試験です。実モデル同士の発言とは区別します。"}]}]},
+        "original_forecast_sha256": "f" * 64}
+
+
+def test_eighteen_horse_source_text_and_local_program_status_survive_real_render(tmp_path):
+    font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if not font.exists():
+        pytest.skip("Japanese font needed")
+    value = payload()
+    pdf, pngs, layout = render_newspaper(value, tmp_path, font)
+    qa = verify_newspaper(value, pdf, pngs, layout)
+    assert qa["passed"], qa["failures"]
+    with fitz.open(pdf) as doc:
+        text = comparison_text("".join(page.get_text() for page in doc))
+        front = comparison_text(doc[0].get_text())
+        assert comparison_text("専門プログラム実行版") in front
+        assert comparison_text("編集部暫定版") not in front
+        assert comparison_text("発走15:40") in front
+        assert comparison_text("合成試験のため仮想買い目も発行しない。") in text
+        assert comparison_text("距離・馬場・展開は未補正") in text
+        assert all(comparison_text(r["horse_name"]) in front for r in value["card"]["runners"])
+    assert len(pngs) >= 5
+
+
+def test_provider_labels_keep_provisional_and_recorded_executions_distinct():
+    assert publication_description({"scope": "EDITORIAL_PROVISIONAL"})[0] == "編集部暫定版"
+    assert publication_description({"scope": "RECORDED_LOCAL_SPECIALISTS"})[0] == "専門プログラム実行版"
+    assert publication_description({"scope": "RECORDED_MIXED_SPECIALISTS"})[0] == "専門予測実行版"

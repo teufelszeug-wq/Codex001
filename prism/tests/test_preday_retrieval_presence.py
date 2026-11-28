@@ -24,6 +24,8 @@ class RetrievalPresenceTests(unittest.TestCase):
                       prediction={"win_probability": 0.4})
         for order in ([first, second], [second, first]):
             with tempfile.TemporaryDirectory() as directory:
-                with self.assertRaisesRegex(ValueError, "mixed source retrieval times"):
+                # A missing timestamp is now invalid even when every record
+                # omits it. Both orders must reach the same provenance rejection.
+                with self.assertRaisesRegex(ValueError, "invalid source_retrieved_at"):
                     persist_preday_batch(order, directory)
                 self.assertFalse(list(Path(directory).glob("*.json")))

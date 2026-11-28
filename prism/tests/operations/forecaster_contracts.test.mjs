@@ -13,7 +13,7 @@ const now = () => '2026-11-23T01:00:00+09:00';
 const card = {
   official_url: 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=synthetic', race_date: '2026-11-29',
   venue: '東京', course: { surface: 'TURF', distance_m: 2400 },
-  active_runners: [1, 2, 3].map(horse_no => ({ horse_no, horse_name: `架空馬${horse_no}`,
+  active_runners: [1, 2, 3].map(horse_no => ({ horse_no, frame_no: horse_no, horse_name: `架空馬${horse_no}`,
     history: [], pedigree: {}, official_rating: 110 - horse_no })),
 };
 const evidence = [1, 2].map(horse_no => ({ method: 'learning', horse_no, score: 90 - horse_no * 10,
@@ -106,7 +106,24 @@ test('reports all agent contracts and absent runtime configuration without makin
   const report = JSON.parse(output.stdout);
   assert.equal(report.forecasters.length, 19);
   assert.equal(report.provider_requests, 0);
-  assert.deepEqual(report.runtime.missing, ['OPENAI_API_KEY', 'PRISM_OPENAI_MODEL']);
+  assert.equal(report.runtime.ready, true);
+  assert.equal(report.runtime.api_required, false);
+  assert.deepEqual(report.runtime.missing, []);
+  assert.deepEqual(report.runtime.optional_openai.missing, ['OPENAI_API_KEY', 'PRISM_OPENAI_MODEL']);
   assert.ok(report.forecasters.every(row => row.input_readiness.state === 'NOT_CHECKED'));
   assert.equal(report.facilitator.participates_in_forecasts, false);
+});
+
+test('runtime readiness distinguishes optional API selection from the keyless default', () => {
+  const script = fileURLToPath(new URL('../../scripts/run_forecast_panel.mjs', import.meta.url));
+  for (const [mode, status, backend] of [['specialists', 0, 'local_program'], ['local', 0, 'local_rules'], ['openai', 2, 'openai']]) {
+    const output = spawnSync(process.execPath, [script, '--check-runtime', '--model', mode], {
+      encoding: 'utf8', env: { ...process.env, OPENAI_API_KEY: '', PRISM_OPENAI_MODEL: '' },
+    });
+    assert.equal(output.status, status, output.stderr);
+    const report = JSON.parse(output.stdout);
+    assert.equal(report.backend, backend);
+    assert.equal(report.system_api_required, false);
+    assert.equal(report.provider_requests, 0);
+  }
 });

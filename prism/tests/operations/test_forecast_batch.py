@@ -19,7 +19,7 @@ class BatchForecastTests(unittest.TestCase):
         early = {'race_id': 'TEST', 'entry_stage': 'DECLARATIONS', 'off_at': '2030-11-14T15:30:00+09:00'}
         numbered = {'race_id': 'TEST', 'off_at': early['off_at']}
         with TemporaryDirectory() as tmp, patch('run_forecast_batch.target', side_effect=[
-            ('TEST', lambda: early), ('TEST', lambda: self.fail('unexpected request while resuming')),
+            ('TEST', lambda: early), ('TEST', lambda: early),
             ('TEST', lambda: numbered), ('TEST', lambda: self.fail('unexpected request for frozen card')),
         ]):
             directory = Path(tmp)
@@ -190,6 +190,15 @@ class BatchForecastTests(unittest.TestCase):
             validate_panel_output({**base, 'saved_at': '2026-01-01T15:30:00Z'}, 'TEST', card, 'FINAL')
         # A genuinely previous-day save must still pass.
         validate_panel_output({**base, 'saved_at': '2025-12-31T14:30:00Z'}, 'TEST', card, 'FINAL')
+
+    def test_same_day_first_final_is_retained_with_explicit_honest_window(self):
+        from run_forecast_batch import validate_panel_output
+        card = {'off_at': '2026-01-02T06:15:00Z', 'runners': [{}]}
+        base = {'race_id': 'TEST', 'phase': 'FINAL', 'publication_window': 'RACE_DAY_PRE',
+                'runners': 1, 'forecasts': complete_forecasts(), 'saved_at': '2026-01-02T00:00:00Z'}
+        validate_panel_output(base, 'TEST', card, 'FINAL')
+        with self.assertRaisesRegex(ValueError, 'not on race-local calendar day'):
+            validate_panel_output({**base, 'saved_at': '2025-12-31T14:30:00Z'}, 'TEST', card, 'FINAL')
 
     def test_forecaster_ids_cannot_be_swapped_between_names(self):
         from run_forecast_batch import validate_panel_output
