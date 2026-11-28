@@ -191,7 +191,10 @@ def run(directory, urls, *, model='local'):
             'external_model_races': sum(row['verified_api_panel'] for row in rows),
             'local_or_unverified_races': sum(not row['verified_api_panel'] for row in rows),
             'formal_api_finalized': sum(row['phase'] == 'FINAL' and row['verified_api_panel'] for row in rows),
-            'provisional_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),
+            # Non-API output is not inherently provisional; certification is a separate gate.
+            'unverified_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),
+            'provisional_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),  # legacy compatibility
+            'local_finalized_pending_certification': sum(row['phase'] == 'FINAL' and row['model_backend'] == 'local_rules' for row in rows),
             'finalized': sum(row['phase'] == 'FINAL' for row in rows),
             'declarations': sum(row['phase'] == 'DECLARATIONS' for row in rows), 'races': rows, 'errors': errors}
 
