@@ -101,8 +101,7 @@ def publish(args):
         if not final_path.exists() or not discussion_path.exists():
             if datetime.fromisoformat(card["off_at"].replace("Z", "+00:00")) <= datetime.now(timezone.utc):
                 raise ValueError("missing pre-race originals after off; new forecasts must not be backdated")
-            configured = bool(os.environ.get("OPENAI_API_KEY", "").strip() and os.environ.get("PRISM_OPENAI_MODEL", "").strip())
-            model = ("openai" if configured else "local") if args.model == "auto" else args.model
+            model = "local" if args.model == "auto" else args.model
             try:
                 result = run_panel(history, card_path, "local" if early else model)
             except (OSError, ValueError, subprocess.TimeoutExpired) as error:
