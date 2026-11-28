@@ -272,7 +272,7 @@ export async function runForecastPanel({
     const results = await Promise.allSettled(roster.forecasters.map(async agent => {
       const checkRecord = record => {
         if (record.forecaster_id !== agent.id || record.execution.phase !== phase ||
-            (model && record.execution.provider !== 'openai')) throw new Error('specialist execution phase or provider mismatch');
+            (model && record.execution.provider !== (model.provider === 'local_llm' ? 'local_llm' : 'openai'))) throw new Error('specialist execution phase or provider mismatch');
         checkRecords([record], card, { forecasters: [agent] }, initial);
         return record;
       };
