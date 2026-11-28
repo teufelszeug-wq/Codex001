@@ -8,7 +8,9 @@ import { diagnoseSpecialist, loadForecastRoster, validateSupplementalEvidence } 
 import { buildForecasterReadiness, FORECAST_CONTRACT_SHA256, FORECAST_CONTRACT_VERSION,
   getForecasterContract } from '../src/operations/forecaster_contracts.mjs';
 
-function runtime() {
+function runtime(mode = 'local') {
+  if (mode === 'local') return { ready: true, missing: [], model: 'local_rules', provider_requests: 0 };
+  if (mode !== 'openai') throw new Error(`unsupported runtime: ${mode}`);
   const required = ['OPENAI_API_KEY', 'PRISM_OPENAI_MODEL'];
   const missing = required.filter(name => !process.env[name]?.trim());
   return { ready: missing.length === 0, missing,
@@ -26,7 +28,7 @@ async function main() {
     'update-from': { type: 'string' },
   } });
   if (options['check-runtime']) {
-    const state = runtime();
+    const state = runtime(options.model);
     console.log(JSON.stringify(state, null, 2));
     process.exitCode = state.ready ? 0 : 2;
     return;
@@ -42,7 +44,7 @@ async function main() {
       schema: 'prism.forecaster_readiness/v1', checked_at: asOf,
       contract_version: FORECAST_CONTRACT_VERSION, contract_sha256: FORECAST_CONTRACT_SHA256,
       purpose: '役割定義と入力不足の診断。予想実行・学習性能・本番完成の証明ではない。',
-      provider_requests: 0, runtime: runtime(),
+      provider_requests: 0, runtime: runtime(options.model),
       race_id: card?.race_id ?? null,
       pre_race_window: card ? Date.parse(card.captured_at) <= Date.parse(asOf) && Date.parse(asOf) < Date.parse(card.off_at) : null,
       facilitator: { ...roster.facilitator, participates_in_forecasts: false },
