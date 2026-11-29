@@ -331,6 +331,15 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback):
         ], errors)
     if mode != 'forecast':
         due = [(path, version) for path, version in existing.values() if datetime.fromisoformat(version['off_at']) < now]
+        # JC v3 is documented as the latest immutable pre-race edition.
+        # A restored v2 archive must not silently become the official settlement.
+        eligible = []
+        for path, version in due:
+            if path.name == '20261129-JRA-TOKYO-12' and version['version'] < 3:
+                errors.append({'race_id': path.name, 'error': 'JC settlement blocked: restore verified v3 original; v2 is not the latest edition'})
+            else:
+                eligible.append((path, version))
+        due = eligible
         jra_results, problems = prior_result_urls(history, due, result_seeds)
         discovery_errors.extend(problems)
         settlements = collect_jobs([
