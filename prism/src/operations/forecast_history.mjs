@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
+import { verifyLocalWinProbabilities } from './local_win_probabilities.mjs';
 
 const date = (v, field) => {
   if (typeof v !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(v) || !Number.isFinite(Date.parse(v))) throw new Error(field + ': offset-aware timestamp required');
@@ -55,6 +56,10 @@ export function createPreRaceLedger({ race_id, race_name, off_at, runners, recor
         fail('unverified local LLM execution requires a local run ID and model');
       }
     } else if (rec.independent_execution !== true) fail('independent execution must be explicitly evidenced');
+    if (Object.hasOwn(rec, 'probability_model') &&
+        !verifyLocalWinProbabilities(rec, { raceId: race_id, offAt: off_at, runners })) {
+      fail('local win probability provenance mismatch');
+    }
   }
   if (!Array.isArray(source_refs) || !source_refs.every(x => typeof x === 'string' && x.trim())) fail('source refs invalid');
   const provisional = records.some(rec => ['local_rules', 'local_llm'].includes(rec.execution?.provider));

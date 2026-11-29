@@ -5,12 +5,17 @@ from datetime import datetime, timezone
 import json
 import os
 import re
+import hashlib
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+from prism_learning.local_feedback import read_feedback_context
 
 from fetch_jra_racecard import fetch_for_forecast as fetch_jra, racecard_identity as jra_identity
 from fetch_nar_racecard import fetch_for_forecast as fetch_nar, racecard_identity as nar_identity, VENUES
@@ -80,8 +85,52 @@ def prepare(directory, url):
     return race, card
 
 
+def prepare_feedback_context(directory, card_path, update_from=None):
+    """Freeze an available prior-race context for this new edition only.
+
+    Saved editions without a context stay unchanged. Descriptive reviews are
+    supplied for audit; they are not silently adopted as scoring rules.
+    """
+    database = directory / 'learning.sqlite'
+    if not database.is_file():
+        return None
+    card = read_json(card_path)
+    folder = directory / card['race_id']
+    version = 2 if update_from is None else update_from + 1
+    path = folder / f'feedback-context-v{version}.json'
+    if not path.exists():
+        if update_from is None and any(folder.glob('v[12].json')):
+            return None
+        cutoff = datetime.now(timezone.utc)
+        if cutoff >= datetime.fromisoformat(card['off_at'].replace('Z', '+00:00')):
+            raise ValueError('new learning context must be frozen before off')
+        try:
+            value = read_feedback_context(database, as_of=cutoff.isoformat(), current_race_id=card['race_id'])
+        except (OSError, sqlite3.DatabaseError) as error:
+            folder.mkdir(parents=True, exist_ok=True)
+            save_input(folder / f'feedback-context-unavailable-v{version}.json', {
+                'race_id': card['race_id'], 'recorded_at': cutoff.isoformat(),
+                'status': 'UNAVAILABLE_NOT_ADOPTED', 'error': f'{type(error).__name__}: {error}',
+                'source_database_sha256': hashlib.sha256(database.read_bytes()).hexdigest(),
+            })
+            return None
+        value.update({'source_database_sha256': hashlib.sha256(database.read_bytes()).hexdigest(),
+                      'racecard_source_sha256': card['source_sha256'],
+                      'usage': 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION'})
+        folder.mkdir(parents=True, exist_ok=True)
+        save_input(path, value)
+    value = read_json(path)
+    if (value.get('schema') != 'prism.local_feedback_context/v1' or value.get('current_race_id') != card['race_id']
+            or value.get('racecard_source_sha256') != card['source_sha256']):
+        raise ValueError('learning context identity or card source mismatch')
+    return path
+
+
 def run_panel(directory, card_path, model, update_from=None):
     arguments = ['node', str(PANEL), '--card', str(card_path), '--out', str(directory), '--model', model]
+    context = prepare_feedback_context(directory, card_path, update_from)
+    if context:
+        arguments.extend(('--feedback-context', str(context)))
     evidence = card_path.parent / 'specialist-evidence.json'
     if card_path.name != 'declarations-racecard.json' and evidence.is_file():
         arguments.extend(('--evidence', str(evidence)))

@@ -1,0 +1,36 @@
+// All records in this file are synthetic boundary tests, not video observations.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateVideoObservationInputs } from '../../src/operations/video_observation_inputs.mjs';
+
+const card = { race_id: '20301129-JRA-TOKYO-12', race_date: '2030-11-29',
+  off_at: '2030-11-29T15:40:00+09:00', active_runners: [{ horse_no: 8, horse_name: '架空映像馬' }] };
+const asOf = '2030-11-29T10:00:00+09:00';
+const fixture = () => ({ schema: 'prism.local_video_evidence/v1', evidence_id: 'SYNTHETIC-VIDEO',
+  race_id: card.race_id, horse_no: 8, horse_name: '架空映像馬',
+  source_url: 'https://jra.webcdn.stream.ne.jp/web/jra/onetag2020/eqPcPlayer2.html?target=synthetic',
+  source_date: '2030-11-26', checked_at: '2030-11-29T09:30:00+09:00',
+  status: 'PARTIAL_REVIEW', method: 'BROWSER_VISUAL_SAMPLES', material_kind: 'REAL',
+  whole_video_review_verified: false, video_duration_seconds: 40,
+  frames: [{ sha256: 'f'.repeat(64) }], confirmed_intervals: [{ start_seconds: 8.9, end_seconds: 8.9 }],
+  observations: [{ start_seconds: 8.9, end_seconds: 8.9, fact: '合成試験の単一時点の確認。' }] });
+
+test('retains an explicitly partial sample as unscored evidence without inferring the gaps', () => {
+  const record = fixture(), before = structuredClone(record);
+  assert.equal(validateVideoObservationInputs([record], card, asOf)[0], record);
+  assert.deepEqual(record, before);
+  const continuousClaim = fixture();
+  continuousClaim.observations[0].end_seconds = 10;
+  assert.throws(() => validateVideoObservationInputs([continuousClaim], card, asOf), /actually confirmed samples/);
+});
+
+test('rejects page-only, wrong-horse, future, duplicate and invented-score observations', () => {
+  for (const mutate of [r => { r.status = 'PAGE_ONLY'; }, r => { r.horse_no = 9; },
+    r => { r.checked_at = card.off_at; }, r => { r.source_date = '2030-11-30'; },
+    r => { r.source_url = 'https://example.test/video'; }, r => { r.score = 99; },
+    r => { r.whole_video_review_verified = true; }, r => { r.frames = []; }]) {
+    const record = fixture(); mutate(record);
+    assert.throws(() => validateVideoObservationInputs([record], card, asOf), /unverified or unavailable/);
+  }
+  assert.throws(() => validateVideoObservationInputs([fixture(), fixture()], card, asOf), /unverified or unavailable/);
+});

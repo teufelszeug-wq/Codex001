@@ -10,6 +10,7 @@ import { mapDeclarationEvidence } from './declaration_evidence.mjs';
 import { FORECAST_CONTRACT_SHA256 } from './forecaster_contracts.mjs';
 import { LOCAL_PROGRAMS_SHA256 } from './local_specialist_programs.mjs';
 import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
+import { validateVideoObservationInputs } from './video_observation_inputs.mjs';
 
 const iso = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/;
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -21,6 +22,21 @@ const HISTORY_FIELDS = [
 
 function jstDay(timestamp) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', dateStyle: 'short' }).format(new Date(timestamp));
+}
+
+function officialJockeyIdentity(source, authority) {
+  if (source.jockey_id === undefined) return {};
+  const identity = source.jockey_identity;
+  const url = new URL(identity?.source_url ?? 'https://invalid.example/');
+  if (authority !== 'JRA' || !/^pw04(?:kmk|krc)\d{6}$/.test(source.jockey_id) ||
+      identity?.id !== source.jockey_id || identity?.type !== 'JRA_JOCKEY_PROFILE_CNAME_KEY' ||
+      !['www.jra.go.jp', 'jra.go.jp'].includes(url.hostname) || url.protocol !== 'https:' ||
+      url.username || url.password || url.port || url.pathname !== '/JRADB/accessK.html' ||
+      url.searchParams.get('CNAME') !== identity.profile_cname ||
+      identity.profile_cname?.split('/')[0] !== source.jockey_id) {
+    throw new Error('unverified official jockey identity');
+  }
+  return { jockey_id: source.jockey_id, jockey_identity: identity };
 }
 
 export function verifyRacecard(raw) {
@@ -56,13 +72,15 @@ export function verifyRacecard(raw) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(run.date) || run.date >= raw.race_date) {
         throw new Error('prior start is not before the target race date');
       }
-      return Object.fromEntries(HISTORY_FIELDS.map(key => [key, run[key] ?? null]));
+      return { ...Object.fromEntries(HISTORY_FIELDS.map(key => [key, run[key] ?? null])),
+        ...officialJockeyIdentity(run, raw.authority) };
     }).sort((a, b) => b.date.localeCompare(a.date));
     if (!declarations && (!Number.isInteger(horse.frame_no) || horse.frame_no < 1 || horse.frame_no > 8)) {
       throw new Error('official frame number required');
     }
     return {
       ...horse, history, horse_id: source.horse_id ?? null, carried_weight: source.carried_weight ?? null,
+      ...officialJockeyIdentity(source, raw.authority),
       official_rating: source.official_rating ?? null, win_odds: source.win_odds ?? null,
       ...(Number.isInteger(source.body_weight) ? { body_weight: source.body_weight } : {}),
       pedigree: { sire: source.pedigree?.sire ?? null, damsire: source.pedigree?.damsire ?? null },
@@ -74,6 +92,7 @@ export function verifyRacecard(raw) {
     course: { surface: raw.course.surface, distance_m: raw.course.distance_m, direction: raw.course.direction ?? null },
     ...(declarations ? { entry_stage: 'DECLARATIONS' } : {}),
     ...(typeof raw.track_condition === 'string' ? { track_condition: raw.track_condition } : {}),
+    ...(raw.video_observations?.length ? { video_observations: raw.video_observations } : {}),
   };
 }
 
@@ -245,11 +264,26 @@ async function readVersion(directory, raceId, version) {
 }
 
 export async function runForecastPanel({
-  rawRacecard, directory, evidence = [], model, localProgram = false,
+  rawRacecard, directory, evidence = [], priorFeedback = null, model, localProgram = false,
   modelIdentity = localProgram ? 'local_program' : 'local_rules', updateFrom,
   now = () => new Date().toISOString(),
 }) {
   const card = verifyRacecard(rawRacecard);
+  validateVideoObservationInputs(card.video_observations ?? [], card, now());
+  if (priorFeedback) {
+    const cutoff = Date.parse(priorFeedback.as_of);
+    if (priorFeedback.schema !== 'prism.local_feedback_context/v1' || priorFeedback.current_race_id !== card.race_id ||
+        priorFeedback.racecard_source_sha256 !== card.source_sha256 || !Number.isFinite(cutoff) ||
+        !iso.test(priorFeedback.as_of) || cutoff >= Date.parse(card.off_at) || cutoff > Date.parse(now()) ||
+        !Array.isArray(priorFeedback.reviews) || !Array.isArray(priorFeedback.validated_calibration_candidates) ||
+        priorFeedback.reviews.some(row => row.race_id === card.race_id || !iso.test(row.available_at ?? '') ||
+          !row.agent_id || !row.feedback_id || !Number.isFinite(Date.parse(row.available_at)) || Date.parse(row.available_at) > cutoff) ||
+        priorFeedback.validated_calibration_candidates.some(row => row.adopted !== true ||
+          !iso.test(row.created_at ?? '') || !Number.isFinite(Date.parse(row.created_at)) ||
+          Date.parse(row.created_at) > cutoff || !Array.isArray(row.race_ids) || row.race_ids.includes(card.race_id))) {
+      throw new Error('prior learning context is unavailable, future, or bound to another race');
+    }
+  }
   const declarations = card.entry_stage === 'DECLARATIONS';
   if (!Array.isArray(evidence)) throw new Error('supplemental evidence must be an array');
   if (declarations && (model || updateFrom !== undefined)) {
@@ -263,9 +297,11 @@ export async function runForecastPanel({
   validateRoster(roster);
   const inputHash = hash({ card, evidence, roster, modelIdentity,
     ...(model?.contract ? { model_contract: model.contract } : {}),
+    ...(priorFeedback ? { prior_feedback_sha256: hash(priorFeedback) } : {}),
     ...(localProgram ? { localProgram: true, local_programs_sha256: LOCAL_PROGRAMS_SHA256 } : {}) });
-  const runnerList = card.active_runners.map(({ horse_no, horse_name, frame_no, jockey_name, horse_id }) =>
-    ({ horse_no, horse_name, frame_no, jockey_name, ...(horse_id ? { horse_id } : {}) }));
+  const runnerList = card.active_runners.map(({ horse_no, horse_name, frame_no, jockey_name, horse_id, jockey_id, jockey_identity }) =>
+    ({ horse_no, horse_name, frame_no, jockey_name, ...(horse_id ? { horse_id } : {}),
+      ...(jockey_id ? { jockey_id, jockey_identity } : {}) }));
   const checkClock = () => {
     const timestamp = now();
     if (!iso.test(timestamp) || !Number.isFinite(Date.parse(timestamp)) ||
@@ -294,7 +330,7 @@ export async function runForecastPanel({
         if (cached) return checkRecord(cached);
       }
       const record = checkRecord({ forecaster_id: agent.id, ...await forecastSpecialist({
-        agent, card, evidence: facts, now: checkClock, phase, review, model, localProgram,
+        agent, card, evidence: facts, priorFeedback, now: checkClock, phase, review, model, localProgram,
         initial: initial?.records.find(record => record.forecaster_id === agent.id) ?? null,
       }) });
       if (model || localProgram) {
@@ -360,7 +396,7 @@ export async function runForecastPanel({
 
   if (updateFrom !== undefined) {
     return updateForecast({
-      card, directory, evidence, modelIdentity, inputHash, checkClock, run, runnerList, updateFrom,
+      card, directory, evidence, priorFeedback, modelIdentity, inputHash, checkClock, run, runnerList, updateFrom,
     });
   }
 
@@ -388,11 +424,13 @@ export async function runForecastPanel({
     const input = {
       race_id: card.race_id, race_name: card.race_name, off_at: card.off_at, runners: runnerList,
       records, saved_at: checkClock(),
-      source_refs: [...new Set([card.official_url, ...evidence.map(row => row.source_url)])],
+      source_refs: [...new Set([card.official_url, ...evidence.map(row => row.source_url),
+        ...(card.video_observations ?? []).map(row => row.source_url)])],
       metadata: {
         phase: 'PRELIMINARY', input_sha256: inputHash, source_sha256: card.source_sha256,
         captured_at: card.captured_at, source_verification: rawRacecard.source_verification,
         model_backend: modelIdentity, entry_status: card.runners,
+        ...(card.video_observations?.length ? { unscored_video_observations: card.video_observations } : {}),
         ...(early ? { declarations_sha256: early.content_sha256, declarations_version: earlyVersion } : {}),
         ...(earlyDialogue ? { declarations_roundtable_sha256: hash(earlyDialogue) } : {}),
       },
@@ -446,6 +484,11 @@ export async function runForecastPanel({
     captured_at: card.captured_at, source_sha256: card.source_sha256, supplemental_evidence: evidence,
     win_odds: fieldValues(card, 'win_odds'), body_weights: fieldValues(card, 'body_weight'),
     track_condition: card.track_condition ?? null, entry_status: card.runners,
+    ...(card.video_observations?.length ? { unscored_video_observations: card.video_observations } : {}),
+    ...(priorFeedback ? { learning_context: { context_sha256: hash(priorFeedback), as_of: priorFeedback.as_of,
+      source_database_sha256: priorFeedback.source_database_sha256, available_reviews: priorFeedback.reviews.length,
+      validated_candidate_count: priorFeedback.validated_calibration_candidates.length,
+      applied_rule_count: 0, usage: 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION' } } : {}),
   };
   try {
     const { record: final } = await persistRevision(directory, card.race_id, 1,
@@ -475,7 +518,7 @@ function changedValues(runners, before, after) {
     : [{ horse_no, from: before[horse_no] ?? null, to: after[horse_no] }]);
 }
 
-async function updateForecast({ card, directory, evidence, modelIdentity, inputHash, checkClock,
+async function updateForecast({ card, directory, evidence, priorFeedback, modelIdentity, inputHash, checkClock,
   run, runnerList, updateFrom }) {
   if (!Number.isInteger(updateFrom) || updateFrom < 2) throw new Error('update requires a final forecast version');
   const previous = await readVersion(directory, card.race_id, updateFrom);
@@ -540,6 +583,11 @@ async function updateForecast({ card, directory, evidence, modelIdentity, inputH
     captured_at: card.captured_at, source_sha256: card.source_sha256,
     original_final_sha256: original.content_sha256, supplemental_evidence: facts, entry_status: card.runners,
     win_odds: winOdds, body_weights: bodyWeights, track_condition: trackCondition,
+    ...(card.video_observations?.length ? { unscored_video_observations: card.video_observations } : {}),
+    ...(priorFeedback ? { learning_context: { context_sha256: hash(priorFeedback), as_of: priorFeedback.as_of,
+      source_database_sha256: priorFeedback.source_database_sha256, available_reviews: priorFeedback.reviews.length,
+      validated_candidate_count: priorFeedback.validated_calibration_candidates.length,
+      applied_rule_count: 0, usage: 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION' } } : {}),
     changes: {
       scratched: [...previousNumbers].flatMap(([number]) => !active.has(number) ? [number] : []),
       jockey: runnerList.filter(horse => horse.jockey_name !== previousNumbers.get(horse.horse_no).jockey_name)
@@ -558,7 +606,8 @@ async function updateForecast({ card, directory, evidence, modelIdentity, inputH
   const savedAt = checkClock();
   const input = {
     records, saved_at: savedAt, off_at: card.off_at, runners: runnerList, metadata,
-    source_refs: [...new Set([...previous.source_refs, card.official_url, ...facts.map(row => row.source_url)])],
+    source_refs: [...new Set([...previous.source_refs, card.official_url, ...facts.map(row => row.source_url),
+      ...(card.video_observations ?? []).map(row => row.source_url)])],
   };
   try {
     const { record } = await persistRevision(directory, card.race_id, updateFrom, input, checkClock);

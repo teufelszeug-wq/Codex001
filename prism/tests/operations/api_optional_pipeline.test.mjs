@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { runForecastPanel } from '../../src/operations/forecast_panel.mjs';
 import { createPreRaceLedger } from '../../src/operations/forecast_history.mjs';
+import { settleForecast } from '../../src/operations/settlement.mjs';
 
 const exporter = fileURLToPath(new URL('../../scripts/export_newspaper_inputs.mjs', import.meta.url));
 const sha = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -173,4 +174,44 @@ test('a correctly shaped but unrelated input hash is rejected against the actual
   assert.notEqual(exported.process.status, 0);
   assert.match(exported.process.stderr, /local specialist program evidence|local.*provenance/);
   await assert.rejects(readFile(exported.path), { code: 'ENOENT' });
+});
+
+test('new pre-off probability captures reach post-race Brier/Log Loss without enriching old forecasts', async t => {
+  const saved = await savedPanel(t);
+  const withProbabilities = saved.final.records.filter(row => row.win_probabilities !== null);
+  assert.ok(withProbabilities.length > 0);
+  const winner = saved.final.runners[0].horse_no;
+  const result = { schema: 'prism.official_result/v1', race_id: saved.final.race_id,
+    official_source: 'https://www.jra.go.jp/JRADB/accessS.html?CNAME=synthetic-probability-integration',
+    source_sha256: 'e'.repeat(64), published_at: '2026-11-15T16:00:00+09:00',
+    published_at_basis: 'SYNTHETIC_TEST_ONLY',
+    finishers: saved.final.runners.map((horse, index) => ({ ...horse, finish: index + 1, status: String(index + 1) })),
+    payouts: [{ type: 'WIN', horse_nos: [winner], payout_per_100_yen: 250 }], complete_payout_types: ['WIN'] };
+  const settlement = { ...settleForecast({ forecast: saved.final, result, settled_at: '2026-11-15T16:01:00+09:00' }),
+    official_result_source_sha256: result.source_sha256 };
+  const run = spawnSync('python3', ['-c', `
+import json,sys,tempfile,math
+from pathlib import Path
+from prism_learning.local_feedback import ingest_feedback,read_feedback_context
+p=json.load(sys.stdin)
+with tempfile.TemporaryDirectory() as tmp:
+ db=Path(tmp)/'synthetic.sqlite'
+ ingest_feedback(db,p['forecast'],p['result'],p['settlement'],card=p['card'],recorded_at='2026-11-15T16:02:00+09:00')
+ context=read_feedback_context(db,as_of='2026-11-16T00:00:00+09:00',current_race_id='SYNTHETIC-NEXT')
+ measured=[r for r in context['reviews'] if r['metrics']['brier_score'] is not None]
+ assert measured
+ winner=p['result']['finishers'][0]['horse_no']
+ for r in measured:
+  expected=sum((v-(int(n)==winner))**2 for n,v in r['win_probabilities'].items())
+  assert abs(r['metrics']['brier_score']-expected)<1e-12
+  assert abs(r['metrics']['log_loss']+math.log(max(r['win_probabilities'][str(winner)],1e-15)))<1e-12
+  assert r['probability_model']['calibrated'] is False
+  assert r['learning_status']=='REVIEW_RECORDED_NOT_AUTOMATICALLY_ADOPTED'
+ print(json.dumps({'measured':len(measured),'reviews':len(context['reviews'])}))
+`], { input: JSON.stringify({ forecast: saved.final, result, settlement, card: saved.card }),
+    encoding: 'utf8', env: { ...withoutApi, PYTHONPATH: fileURLToPath(new URL('../../src', import.meta.url)) } });
+  assert.equal(run.status, 0, run.stderr);
+  const output = JSON.parse(run.stdout);
+  assert.equal(output.measured, withProbabilities.length);
+  assert.equal(output.reviews, 19);
 });

@@ -1,7 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { buildForecasterReadiness, FORECAST_CONTRACT_SHA256, getForecasterContract, validateForecasterContracts } from './forecaster_contracts.mjs';
 import { executeLocalProgram } from './local_specialist_programs.mjs';
+import { buildLocalWinProbabilities } from './local_win_probabilities.mjs';
 
 const DAY_MS = 86_400_000;
 const MARKS = ['◎', '○', '▲', '△', '☆'];
@@ -269,7 +270,7 @@ export function diagnoseSpecialist({ agent, card, evidence = [] }) {
   });
 }
 
-export async function forecastSpecialist({ agent, card, evidence = [], now, phase, review, initial, model, localProgram = false }) {
+export async function forecastSpecialist({ agent, card, evidence = [], priorFeedback = null, now, phase, review, initial, model, localProgram = false }) {
   const startedAt = now();
   if (model && localProgram) throw new Error('choose a local specialist program or an external model, not both');
   const roleContract = getForecasterContract(agent);
@@ -368,7 +369,7 @@ export async function forecastSpecialist({ agent, card, evidence = [], now, phas
       ? `${compared.horse_name}を推す意見を確認。担当分野の評価を優先し、${after.horse_name}を維持。`
       : skipReason ?? reviewReason;
   }
-  return {
+  const record = {
     display_name: agent.name, specialty: agent.specialty, profile_status: agent.profile_status ?? null,
     role_contract: { version: roleContract.version, sha256: FORECAST_CONTRACT_SHA256, canonical_source: roleContract.canonical_source,
       canonical_role: roleContract.canonical_role, objective: roleContract.objective },
@@ -382,8 +383,16 @@ export async function forecastSpecialist({ agent, card, evidence = [], now, phas
     execution: {
       method: agent.method, engine_version: 'prism-specialists/1', phase,
       started_at: startedAt, finished_at: now(), ...(local ? { provider: 'local_program', ...local.trace } : modelTrace ?? { provider: 'local_rules' }),
+      ...(priorFeedback ? { learning_context: {
+        context_sha256: createHash('sha256').update(JSON.stringify(priorFeedback)).digest('hex'),
+        as_of: priorFeedback.as_of,
+        available_reviews: priorFeedback.reviews.filter(row => row.agent_id === agent.id).length,
+        applied_rule_count: 0, usage: 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION',
+      } } : {}),
     },
     diagnoses, picks, tickets, stake_yen: tickets.length * 100,
     skip_reason: skipReason, review_reason: reviewReason,
   };
+  return local && card.entry_stage !== 'DECLARATIONS' ? { ...record, ...buildLocalWinProbabilities({ record: { forecaster_id: agent.id, ...record },
+    card, evidence, asOf: record.execution.finished_at }) } : record;
 }

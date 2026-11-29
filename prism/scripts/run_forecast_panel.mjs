@@ -24,6 +24,7 @@ async function main() {
   const { values: options } = parseArgs({ options: {
     card: { type: 'string' },
     evidence: { type: 'string' },
+    'feedback-context': { type: 'string' },
     out: { type: 'string' },
     model: { type: 'string', default: 'specialists' },
     'check-runtime': { type: 'boolean', default: false },
@@ -66,10 +67,11 @@ async function main() {
   }
   const rawRacecard = JSON.parse(await readFile(options.card, 'utf8'));
   const evidence = options.evidence ? JSON.parse(await readFile(options.evidence, 'utf8')) : [];
+  const priorFeedback = options['feedback-context'] ? JSON.parse(await readFile(options['feedback-context'], 'utf8')) : null;
   const modelName = process.env.PRISM_OPENAI_MODEL;
   const model = options.model === 'openai' ? makeOpenAiForecaster({ apiKey: process.env.OPENAI_API_KEY, model: modelName }) : undefined;
   const { declarations, final, roundtable } = await runForecastPanel({
-    rawRacecard, evidence, directory: options.out, model, localProgram: options.model === 'specialists',
+    rawRacecard, evidence, priorFeedback, directory: options.out, model, localProgram: options.model === 'specialists',
     modelIdentity: model ? `openai:${modelName}` : options.model === 'specialists' ? 'local_program' : 'local_rules',
     updateFrom: options['update-from'] === undefined ? undefined : Number(options['update-from']),
   });

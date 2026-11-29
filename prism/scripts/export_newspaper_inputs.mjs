@@ -8,6 +8,8 @@ import { verifyDeclarations, verifyRacecard } from '../src/operations/forecast_p
 import { loadForecastRoster } from '../src/operations/specialist_forecasts.mjs';
 import { validateRoundtable } from '../src/operations/roundtable.mjs';
 import { verifyLocalSpecialistRecord } from '../src/operations/local_program_provenance.mjs';
+import { verifyLocalWinProbabilities } from '../src/operations/local_win_probabilities.mjs';
+import { validateVideoObservationInputs } from '../src/operations/video_observation_inputs.mjs';
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const read = path => readFile(path, 'utf8').then(JSON.parse);
@@ -56,6 +58,11 @@ async function main() {
   }
   if (card.race_id !== options.race) throw new Error('paper latest racecard identity mismatch');
   const normalized = verifyRacecard(card);
+  const video = normalized.video_observations ?? [];
+  validateVideoObservationInputs(video, normalized, forecast.saved_at);
+  if (JSON.stringify(video) !== JSON.stringify(forecast.metadata?.unscored_video_observations ?? [])) {
+    throw new Error('paper unscored observations differ from the saved forecast inputs');
+  }
   if (!Number.isFinite(Date.parse(forecast.saved_at)) || Date.parse(forecast.saved_at) >= Date.parse(card.off_at)) throw new Error('paper forecast was not saved before off');
   const roundtable = validateRoundtable(await read(join(directory,
     early ? 'declarations-roundtable-v1.json' : 'roundtable-v1.json')), initial, roster);
@@ -84,6 +91,10 @@ async function main() {
       agent, card: normalized, evidence: forecast.metadata?.supplemental_evidence ?? [],
     });
     if (record.execution?.provider === 'local_program' && !localProgram) throw new Error('paper local specialist program evidence missing or mismatched');
+    if (Object.hasOwn(record, 'probability_model') && !verifyLocalWinProbabilities(record, {
+      raceId: forecast.race_id, offAt: forecast.off_at, runners: forecast.runners,
+      card: normalized, evidence: forecast.metadata?.supplemental_evidence ?? [],
+    })) throw new Error('paper local win probability provenance mismatch');
     executionIds.add(record.execution_id);
     if (record.execution?.provider === 'openai' && (!api || responseIds.has(record.execution.response_id))) throw new Error('paper API execution proof missing or duplicated');
     if (api) responseIds.add(record.execution.response_id);

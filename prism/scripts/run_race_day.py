@@ -1,5 +1,6 @@
 """Preserve official race forecasts, race-day changes and post-race results."""
 import argparse
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import fcntl
@@ -18,6 +19,7 @@ from fetch_official_result import fetch as fetch_result
 from jra_forecast_card import JST
 from run_forecast_batch import read_json, run as forecast_batch, run_panel, save_bytes_once, save_input, target, validate_panel_output
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
+from fetch_jra_track_observations import fetch_observations as fetch_track_observations
 
 OPERATIONS = Path(__file__).parent
 RACE_ID = re.compile(r'\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}')
@@ -166,12 +168,33 @@ def refresh_one(history, directory, previous, url):
         card = read_json(path)
     else:
         _, fetch = target(url, previous_runners=previous['metadata'].get('entry_status', ()))
-        card = fetch()
-        original = directory / 'racecard.json'
+        card = deepcopy(fetch())
+        original = directory / f'racecard-v{previous["version"]}.json'
+        if not original.is_file():
+            original = directory / 'racecard.json'
         if original.is_file():
-            card = carry_forward_names(card, read_json(original))
+            old_card = read_json(original)
+            card = carry_forward_names(card, old_card)
+            if old_card.get('supplementary_facts'):
+                card['supplementary_facts'] = old_card['supplementary_facts']
+        active = {row['horse_no'] for row in card['runners'] if row['status'] not in {'SCRATCHED', 'EXCLUDED'}}
+        observations = [row for row in previous['metadata'].get('unscored_video_observations', []) if row['horse_no'] in active]
+        if observations:
+            card['video_observations'] = observations
         if not race_day_changes(previous, card):
             return {'race_id': directory.name, 'status': 'UNCHANGED', 'version': previous['version']}
+        if card.get('authority') == 'JRA':
+            track_path = directory / f'track-observations-v{previous["version"] + 1}.json'
+            try:
+                track = read_json(track_path) if track_path.is_file() else fetch_track_observations(
+                    race_id=card['race_id'], venue=card['venue'], race_date=card['race_date'],
+                    out=track_path, timeout=8)
+                card['official_track_observations'] = track
+            except (OSError, ValueError) as error:
+                save_input(directory / f'track-observations-unavailable-v{previous["version"] + 1}.json', {
+                    'race_id': directory.name, 'recorded_at': datetime.now(JST).isoformat(),
+                    'error': f'{type(error).__name__}: {error}', 'status': 'UNAVAILABLE_NOT_SCORED',
+                })
         save_input(path, card)
     backend = previous['metadata']['model_backend']
     if backend not in {'local_rules', 'local_program'} and not backend.startswith('openai:'):

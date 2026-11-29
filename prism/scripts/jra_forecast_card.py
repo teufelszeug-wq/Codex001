@@ -1,10 +1,16 @@
 """Read pre-race facts from the official JRA racecard layout."""
 from datetime import datetime, timedelta, timezone
 import re
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 from lxml import html as lxml_html
 
 JST = timezone(timedelta(hours=9))
+JRA_ORIGIN = 'https://www.jra.go.jp'
+JOCKEY_PROFILE = re.compile(r'(pw04(?:kmk|krc)\d{6})/[A-F0-9]{2}')
+JOCKEY_ACTION = re.compile(
+    r'''^\s*(?:return\s+)?doAction\(\s*(['"])(/JRADB/accessK\.html)\1\s*,\s*'''
+    r'''(['"])(pw04(?:kmk|krc)\d{6}/[A-F0-9]{2})\3\s*\)\s*;?\s*(?:return\s+false\s*;?)?\s*$''')
 
 
 def nodes(root, token, axis='.//'):
@@ -24,6 +30,47 @@ def text(root, *tokens):
 def number(value, pattern, convert=int):
     match = re.fullmatch(pattern, value)
     return convert(match[1]) if match else None
+
+
+def jockey_profile_fields(container):
+    """Return an opaque official profile key only when present in this cell.
+
+    The JRA card uses distinct kmk/krc profile families. Keep the exact key and
+    its leading zeroes instead of guessing a cross-family numeric identity or
+    joining plain-text names to another race's rider. Older cards with no link
+    remain readable and receive no invented identity fields.
+    """
+    profiles = {}
+    for link in container.xpath('.//a'):
+        sources = []
+        href = link.get('href', '')
+        parts = urlsplit(urljoin(JRA_ORIGIN, href))
+        if (parts.scheme == 'https' and parts.hostname in {'jra.go.jp', 'www.jra.go.jp'}
+                and not parts.username and not parts.password and parts.port in (None, 443)
+                and parts.path == '/JRADB/accessK.html'):
+            query = parse_qs(parts.query)
+            values = query.get('CNAME', [])
+            if set(query) == {'CNAME'} and len(values) == 1:
+                sources.append((values[0], 'HREF_CNAME'))
+        action = JOCKEY_ACTION.fullmatch(link.get('onclick', ''))
+        if action:
+            sources.append((action[4], 'ONCLICK_DOACTION'))
+        for cname, origin in sources:
+            match = JOCKEY_PROFILE.fullmatch(cname)
+            if not match:
+                continue
+            key = match[1]
+            profiles.setdefault(key, {
+                'id': key, 'type': 'JRA_JOCKEY_PROFILE_CNAME_KEY',
+                'profile_cname': cname, 'extracted_from': origin,
+                'source_url': JRA_ORIGIN + '/JRADB/accessK.html?' + urlencode({'CNAME': cname}),
+            })
+    if len(profiles) > 1:
+        raise ValueError('ambiguous official jockey profile identity in one rider cell')
+    if not profiles:
+        return {}
+    profile = next(iter(profiles.values()))
+    return {'jockey_id': profile['id'], 'jockey_identity': profile}
 
 
 def date_digits(value):
@@ -61,6 +108,8 @@ def prior_start(cell, race_date):
             corner = number(item.get('title', ''), r'(\d)コーナー通過順位')
             if position is not None and corner is not None:
                 running_positions[corner] = position
+    rider = nodes(cell, 'info_line1')
+    rider = nodes(rider[0], 'jockey') if rider else []
     return {
         'date': date,
         'venue': text(cell, 'date_line', 'rc') or None,
@@ -71,6 +120,7 @@ def prior_start(cell, race_date):
         'finish': number(text(cell, 'place'), r'(\d{1,2})着'),
         'field_size': number(text(cell, 'max'), r'(\d{1,2})頭'),
         'jockey_name': text(cell, 'info_line1', 'jockey') or None,
+        **(jockey_profile_fields(rider[0]) if rider else {}),
         'carried_weight': number(text(cell, 'info_line1', 'weight'), r'(\d+(?:\.\d+)?)\s*kg', float),
         'rating': number(text(cell, 'rating'), r'(\d{1,3})'),
         'last_3f': number(text(cell, 'f3'), r'3F\s*(\d{2}\.\d)', float),
@@ -121,6 +171,7 @@ def card_runners(table, race_date, allow_unframed=False, previous_runners=()):
             'frame_no': frame,
             'status': status,
             'jockey_name': text(jockey, 'jockey') if status == 'DECLARED' else None,
+            **(jockey_profile_fields(jockey) if status == 'DECLARED' else {}),
             'carried_weight': number(text(jockey, 'weight'), r'(\d+(?:\.\d+)?)\s*kg', float),
             'official_rating': number(text(jockey, 'rating', 'num'), r'(\d{1,3})'),
             'body_weight': int(weight[1]) if weight else None,

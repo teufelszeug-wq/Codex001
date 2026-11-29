@@ -250,6 +250,7 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
                   "hit_tickets": hits, "effective_tickets": (stake - returned) // 100,
                   "top_pick": top, "top_pick_won": top in winners if top is not None else None,
                   "tickets": ticket_reviews, "win_probabilities": probabilities,
+                  "probability_model": record.get("probability_model"),
                   "metrics": metrics, "metrics_unavailable_reason": missing,
                   "winner_horse_nos": sorted(winners), "conditions": conditions,
                   "reflection": "根拠と実着順を比較し、改善候補を蓄積。単一レースで重みを変更しない。",

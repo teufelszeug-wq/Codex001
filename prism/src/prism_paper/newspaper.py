@@ -58,6 +58,11 @@ def number(value):
     return "未公表" if value is None else str(value)
 
 
+def paper_time(value):
+    stamp = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Tokyo"))
+    return f"{stamp.month}月{stamp.day}日{stamp.hour}時{stamp.minute:02d}分"
+
+
 class Newspaper:
     def __init__(self, payload, font_file):
         self.payload = payload
@@ -71,6 +76,35 @@ class Newspaper:
         self.cursor = 0
         self.section = ""
         self.supplementary = payload["card"].get("supplementary_facts", {})
+        self.video_observations = payload["forecast"].get("metadata", {}).get("unscored_video_observations", [])
+        self.track = payload["card"].get("official_track_observations", {})
+        identities = {r["horse_no"]: r["horse_name"] for r in payload["card"]["runners"]}
+        saved = datetime.fromisoformat(payload["forecast"]["saved_at"].replace("Z", "+00:00"))
+        if payload["card"].get("video_observations", []) != self.video_observations:
+            raise ValueError("paper video observations differ from the saved inputs")
+        for record in self.video_observations:
+            source = urlsplit(record["source_url"])
+            checked = datetime.fromisoformat(record["checked_at"].replace("Z", "+00:00"))
+            if (record.get("race_id") != payload["race_id"] or identities.get(record["horse_no"]) != record["horse_name"]
+                    or record.get("status") != "PARTIAL_REVIEW" or record.get("whole_video_review_verified") is not False
+                    or checked.tzinfo is None or checked > saved or source.scheme != "https"
+                    or source.hostname != "jra.webcdn.stream.ne.jp"):
+                raise ValueError("paper video identity, review scope, or availability mismatch")
+        if self.track:
+            if (self.track.get("race_id") != payload["race_id"] or self.track.get("race_date") != payload["card"]["race_date"]
+                    or self.track.get("venue") != payload["card"].get("venue")):
+                raise ValueError("track observations race or date mismatch")
+            for group in ("moisture", "cushion"):
+                row = self.track.get(group, {})
+                if row.get("measured_at") is None:
+                    continue
+                source = urlsplit(row["source_url"])
+                available = datetime.fromisoformat(row["available_at"].replace("Z", "+00:00"))
+                measured = datetime.fromisoformat(row["measured_at"].replace("Z", "+00:00"))
+                if (available.tzinfo is None or measured.tzinfo is None or measured > available or available > saved
+                        or measured.astimezone(ZoneInfo("Asia/Tokyo")).date().isoformat() != payload["card"]["race_date"]
+                        or source.scheme != "https" or source.hostname not in ("www.jra.go.jp", "jra.go.jp")):
+                    raise ValueError("track observation source or availability mismatch")
         if self.supplementary:
             if self.supplementary.get("race_id") != payload["race_id"]:
                 raise ValueError("supplementary facts race identity mismatch")
@@ -173,13 +207,14 @@ class Newspaper:
             times.append(runs[0]["last_3f"] if runs else None)
         finite = [t for t in times if t is not None]
         high, low = (max(finite), min(finite)) if finite else (0, 0)
-        self.vertical(page, "掲載近走の上がり参考比較。距離・馬場・展開は未補正。短い棒ほど速い。", WIDTH - 35, 165, WIDTH - 70, 50, 10, RED)
+        self.vertical(page, "掲載近走の上がり参考比較。距離・馬場・展開は未補正。短い棒ほど速い。緑棒が掲載値の最速。", WIDTH - 35, 165, WIDTH - 70, 50, 10, RED)
         for index, (horse, value) in enumerate(zip(runners, times, strict=True)):
             right = WIDTH - 35 - span * index
             page.draw_line((right - span + 3, 324), (right - 3, 324), color=INK, width=.4)
             if value is not None:
                 height = 15 + 70 * (value - low) / max(high - low, .1)
-                page.draw_rect(fitz.Rect(right - span / 2 - 5, 324 - height, right - span / 2 + 5, 324), color=None, fill=RED)
+                page.draw_rect(fitz.Rect(right - span / 2 - 5, 324 - height, right - span / 2 + 5, 324), color=None,
+                               fill=(.10, .52, .28) if value == low else RED)
             self.vertical(page, f"{number(value)}秒" if value is not None else "資料なし", right - 4, 215, 14, 100, 8)
             self.vertical(page, horse["horse_name"], right - 4, 335, span - 5, 115, 8)
 
@@ -234,15 +269,20 @@ class Newspaper:
                            if record["picks"] and row["horse_name"] == record["picks"][0]["horse_name"]), record.get("skip_reason") or "")
             tickets = "、".join(f"{BET_NAMES[row['type']]}{','.join(map(str, row['horse_nos']))}番各百円" for row in record["tickets"]) or f"買い目は見送り。{record.get('skip_reason') or '保存原本に買い目なし'}"
             short_reason = reason if record["forecaster_id"] in ("HONSHI", "RIO-REPORTER-01") else reason.split("。")[0]
-            paragraphs.append((record["display_name"], f"{record['specialty']}。{execution_label(record, execution)}。{marks}。{short_reason}。紙上参考・{tickets}。"))
+            probability = record.get("win_probabilities")
+            top = record["picks"][0] if record["picks"] else None
+            probability_note = f"未校正参考確率{probability[str(top['horse_no'])] * 100:.1f}％。" if probability and top else ""
+            paragraphs.append((record["display_name"], f"{record['specialty']}。{execution_label(record, execution)}。{marks}。{short_reason}。{probability_note}紙上参考・{tickets}。"))
             supporting_reasons.append((f"評価補足／{record['display_name']}", f"{execution['label']}。{reason}。"))
         self.flow("本紙・担当別の結論", paragraphs)
         self.flow("判断の根拠と情報の範囲", [
             ("発行区分", "。".join(publication_description(p))),
-            ("資料の取得", f"JRA・NAR公式出馬表。取得日時{p['card']['captured_at']}。枠番と馬番は別に保持。単勝値は取得時点の掲載値。"),
-            ("予想の保存", f"保存日時{p['forecast']['saved_at']}。この紙面は保存済みの原本を掲載し、未実行AIの独立予想を作っていません。"),
+            ("資料の取得", f"JRA・NAR公式出馬表。取得{paper_time(p['card']['captured_at'])}。枠番と馬番は別に保持。単勝値は取得時点の掲載値。"),
+            ("予想の保存", f"保存{paper_time(p['forecast']['saved_at'])}。この紙面は保存済みの原本を掲載し、未実行AIの独立予想を作っていません。"),
             ("専門資料の確認", "映像・調教・厩舎取材・当日馬場・気象・学習の資料がない担当は、原本の不足理由と見送りを掲載しています。"),
             ("座談会の区分", "巻末は保存された一次予想を基にした自動編集の座談会です。独立AI同士の実対話や学習完了の実績ではありません。"),
+            *([("参考確率の区分", "専門評価を固定温度で変換した未学習・未校正の評価用ベースラインです。実証済みの勝率や学習改善ではありません。欠損する担当の確率は作っていません。")]
+              if any(record.get("probability_model") for record in records) else []),
             *supporting_reasons,
             *[(row["horse_name"], "。".join(f"{r.get('date')}・{r.get('race_name') or r.get('venue')}・{number(r.get('finish'))}着・上がり{number(r.get('last_3f'))}秒"
                                              for r in (row.get("history") or [])[:4]) or "掲載済み過去走資料なし。")
@@ -251,13 +291,29 @@ class Newspaper:
         if self.supplementary:
             extra = [("公開情報の扱い", "調教後の馬体重は当日計量と区別します。陣営コメントは公開された見解の要約で、直接確認した映像所見ではありません。比較採点や印の変更へは自動反映していません。")]
             for row in self.supplementary.get("post_training_weights", []):
-                extra.append((row["horse_name"], f"調教後{row['training_weight_kg']}kg。計量日{row['measurement_date']}、場所{row['measurement_location']}。当日馬体重は未確認。"))
+                current = next((r.get("body_weight") for r in p["card"]["runners"] if r["horse_no"] == row["horse_no"]), None)
+                current_note = f"当日馬体重{current}kg。" if current is not None else "当日馬体重は未確認。"
+                extra.append((row["horse_name"], f"調教後{row['training_weight_kg']}kg。計量日{row['measurement_date']}、場所{row['measurement_location']}。{current_note}"))
             for row in self.supplementary.get("foreign_training_reports", []):
                 summary = row["reported_comment_summary"].replace("8番枠", "8番ゲート").replace("9番枠", "9番ゲート").replace("17番枠", "17番ゲート")
-                extra.append((f"外国馬調整／{row['horse_name']}", f"{row['target_date']}。{row['speaker']}の公表コメント。{row['training_menu_reported']}。{summary}映像の動きは未確認。"))
+                footage_note = "映像の確認範囲は別面を参照。" if self.video_observations else "直接の映像確認は未実施。"
+                extra.append((f"外国馬調整／{row['horse_name']}", f"{row['target_date']}。{row['speaker']}の公表コメント。{row['training_menu_reported']}。{summary}コメントと直接観察を区別。{footage_note}"))
             sources = sorted({row["source_url"] for key in ("post_training_weights", "foreign_training_reports") for row in self.supplementary.get(key, [])})
             extra.append(("出典", "、".join(sources)))
             self.flow("調教後体重と外国馬の調整", extra)
+        if self.track or self.video_observations:
+            observations = [("当日追加資料", "ここからは前日保存後に入手した資料です。部分確認を全編解析とせず、観察事実と解釈を分けます。調教条件が異なる時計を直接の優劣へ換算していません。")]
+            moisture = self.track.get("moisture", {})
+            if moisture.get("measured_at") and moisture.get("turf", {}).get("finish_percent") is not None:
+                observations.append(("東京芝・含水率", f"測定{paper_time(moisture['measured_at'])}。ゴール前{moisture['turf']['finish_percent']}％、四角{moisture['turf']['fourth_corner_percent']}％。入手{paper_time(moisture['available_at'])}。出典・JRA公式馬場情報。"))
+            cushion = self.track.get("cushion", {})
+            if cushion.get("measured_at") and cushion.get("turf_value") is not None:
+                observations.append(("芝クッション値", f"{cushion['turf_value']}。測定{paper_time(cushion['measured_at'])}。入手{paper_time(cushion['available_at'])}。馬ごとの適性や当日バイアスの推定とは区別。出典・JRA公式馬場情報。"))
+            for record in self.video_observations:
+                times = "、".join(f"約{interval['start_seconds']:.2f}秒" if interval['start_seconds'] else "概略0秒" for interval in record["confirmed_intervals"])
+                observations.append((f"調教映像／{record['horse_name']}", f"対象{record['source_date']}。確認{paper_time(record['checked_at'])}。映像内の確認時点{times}。部分確認・採点加算なし。出典・JRA公式の馬別調教映像。"))
+                observations.extend((record["horse_name"], f"観察事実／{row['fact']} 解釈／{row.get('interpretation', '')} 予想への影響／{row.get('prediction_impact', '比較採点は保留。')}") for row in record["observations"])
+            self.flow("当日馬場と調教映像の確認", observations)
         self.flow(f"編集座談会・{len(p['roundtable']['topics'])}議題", [(topic["title"] + "／" + turn["name"], turn["text"])
                      for topic in p["roundtable"]["topics"] for turn in topic["turns"]])
         return self.doc

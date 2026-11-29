@@ -99,6 +99,47 @@ test('runs the roster twice and retains an immutable, race-bound preliminary for
   await assert.rejects(runForecastPanel(options), /content hash mismatch/);
 });
 
+test('keeps official rider namespaces and source links without adding IDs to legacy inputs', () => {
+  const card = fixture();
+  const key = 'pw04krc015495';
+  card.runners[0].jockey_id = key;
+  card.runners[0].jockey_identity = { id: key, type: 'JRA_JOCKEY_PROFILE_CNAME_KEY',
+    profile_cname: key + '/8A', source_url: 'https://www.jra.go.jp/JRADB/accessK.html?CNAME=' + key + '%2F8A' };
+  // Imported below through the same normalizer used by live execution.
+  return import('../../src/operations/forecast_panel.mjs').then(({ verifyRacecard }) => {
+    const normalized = verifyRacecard(card);
+    assert.equal(normalized.active_runners[0].jockey_id, key);
+    assert.equal(Object.hasOwn(normalized.active_runners[1], 'jockey_id'), false);
+    card.runners[0].jockey_identity.source_url = 'https://example.test/JRADB/accessK.html?CNAME=' + key + '%2F8A';
+    assert.throws(() => verifyRacecard(card), /unverified official jockey identity/);
+  });
+});
+
+test('loads prior-race feedback for audit without pretending an improvement rule was adopted', async t => {
+  const card = fixture();
+  const context = { schema: 'prism.local_feedback_context/v1', current_race_id: card.race_id,
+    racecard_source_sha256: card.source_sha256, source_database_sha256: 'e'.repeat(64),
+    as_of: '2026-11-13T18:30:00+09:00',
+    reviews: [{ agent_id: 'HONSHI', feedback_id: 'synthetic-feedback', race_id: '20261112-JRA-TOKYO-11',
+      available_at: '2026-11-12T20:00:00+09:00' }], validated_calibration_candidates: [] };
+  const result = await runForecastPanel({ rawRacecard: card, directory: await directory(t),
+    localProgram: true, now: clock(), priorFeedback: context });
+  assert.equal(result.final.metadata.learning_context.available_reviews, 1);
+  assert.equal(result.final.metadata.learning_context.applied_rule_count, 0);
+  assert.equal(result.final.records.find(row => row.forecaster_id === 'HONSHI').execution.learning_context.available_reviews, 1);
+  assert.ok(result.final.records.every(row => row.execution.learning_context.applied_rule_count === 0));
+  for (const mutate of [
+    value => { value.current_race_id = 'OTHER'; },
+    value => { value.reviews[0].race_id = card.race_id; },
+    value => { value.reviews[0].available_at = '2026-11-14T20:00:00+09:00'; },
+    value => { value.validated_calibration_candidates.push({ adopted: true, created_at: '2026-11-14T20:00:00+09:00', race_ids: [] }); },
+  ]) {
+    const invalid = structuredClone(context); mutate(invalid);
+    await assert.rejects(runForecastPanel({ rawRacecard: card, directory: await directory(t),
+      localProgram: true, now: clock(), priorFeedback: invalid }), /prior learning context/);
+  }
+});
+
 test('isolates provider inputs, preserves v1 when v2 fails, and resumes from saved v1', async t => {
   const output = await directory(t);
   const card = fixture();
