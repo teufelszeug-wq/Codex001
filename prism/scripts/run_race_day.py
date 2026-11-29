@@ -331,14 +331,24 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback):
         ], errors)
     if mode != 'forecast':
         due = [(path, version) for path, version in existing.values() if datetime.fromisoformat(version['off_at']) < now]
-        # JC v3 is documented as the latest immutable pre-race edition.
-        # A restored v2 archive must not silently become the official settlement.
+        # The shared checkpoint is an explicit authorization gate, not a version floor.
         eligible = []
+        checkpoint_path = OPERATIONS.parent / 'reports' / 'jc-resume-checkpoint-20261129.json'
         for path, version in due:
-            if path.name == '20261129-JRA-TOKYO-12' and version['version'] < 3:
-                errors.append({'race_id': path.name, 'error': 'JC settlement blocked: restore verified v3 original; v2 is not the latest edition'})
-            else:
+            try:
+                if path.name == '20261129-JRA-TOKYO-12':
+                    checkpoint = read_json(checkpoint_path)
+                    if (checkpoint['race_id'] != path.name
+                            or type(checkpoint['required_version']) is not int
+                            or version['version'] != checkpoint['required_version']
+                            or checkpoint['archive_verified'] is not True
+                            or checkpoint['settlement_authorized'] is not True
+                            or not re.fullmatch(r'[a-f0-9]{64}', checkpoint.get('forecast_sha256', ''))
+                            or version['content_sha256'] != checkpoint['forecast_sha256']):
+                        raise ValueError('JC settlement blocked: shared checkpoint has not authorized this exact original')
                 eligible.append((path, version))
+            except RECOVERABLE as error:
+                errors.append({'race_id': path.name, 'error': str(error)})
         due = eligible
         jra_results, problems = prior_result_urls(history, due, result_seeds)
         discovery_errors.extend(problems)
