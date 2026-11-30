@@ -198,6 +198,8 @@ def review(args):
     pages = {int(value) for value in args.reviewed_pages.split(",")}
     if pages != expected or not args.visual_review.strip() or not args.reviewer:
         raise ValueError("visual review must identify all pages, reviewer, and observations")
+    if not state["artifacts"] or state["pages"] < 1:
+        raise ValueError("rendered artifacts and positive page count required")
     for item in state["artifacts"]:
         if not Path(item["path"]).is_file() or sha(item["path"]) != item["sha256"]:
             raise ValueError("rendered artifact changed after QA")
@@ -219,7 +221,8 @@ def review(args):
         if saved.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE")
     state["newspaper_window"] = ("POST_RACE" if issued >= off else "PRE_DAY"
         if issued.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE")
-    state["pre_day_complete"] = state["forecast_window"] == state["newspaper_window"] == "PRE_DAY"
+    state["pre_day_complete"] = (state["status"] == "PUBLISHED" and
+        state["forecast_window"] == state["newspaper_window"] == "PRE_DAY")
     state["updated_at"] = state["visual_review"]["reviewed_at"]
     save(edition / "publication-state.json", state)
     return state
