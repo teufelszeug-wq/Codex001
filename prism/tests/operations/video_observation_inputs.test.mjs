@@ -34,3 +34,28 @@ test('rejects page-only, wrong-horse, future, duplicate and invented-score obser
   }
   assert.throws(() => validateVideoObservationInputs([fixture(), fixture()], card, asOf), /unverified or unavailable/);
 });
+
+const localFixture = () => ({ ...fixture(), method: 'LOCAL_OPENCV_FRAME_SAMPLING',
+  source_url: 'https://www.jra.go.jp/keiba/g1/jc/movie.html',
+  video_sha256: 'a'.repeat(64), api_requests: 0, verified_playback_seconds: 0,
+  semantic_horse_analysis_verified: false, fps: 30,
+  requested_interval: { start_seconds: 0, end_seconds: 10 },
+  frames: [{ sha256: 'f'.repeat(64), frame_index: 267, approx_seconds: 8.9 }] });
+
+test('accepts local decoded point observations as unscored evidence', () => {
+  const record = localFixture(), before = structuredClone(record);
+  assert.equal(validateVideoObservationInputs([record], card, asOf)[0], record);
+  assert.deepEqual(record, before);
+});
+
+test('rejects local hash omissions, unobserved times, and continuous claims', () => {
+  for (const mutate of [r => { delete r.video_sha256; }, r => { r.frames[0].frame_index = 268; },
+    r => { r.frames[0].approx_seconds = 8; }, r => { r.verified_playback_seconds = 10; },
+    r => { r.semantic_horse_analysis_verified = true; }, r => { r.requested_interval.end_seconds = 41; },
+    r => { r.confirmed_intervals[0].end_seconds = 9; r.observations[0].end_seconds = 9; }]) {
+    const record = localFixture(); mutate(record);
+    assert.throws(() => validateVideoObservationInputs([record], card, asOf), /local video observation/);
+  }
+  const late = localFixture(); late.checked_at = card.off_at;
+  assert.throws(() => validateVideoObservationInputs([late], card, asOf), /unverified or unavailable/);
+});

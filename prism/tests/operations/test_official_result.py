@@ -1,11 +1,16 @@
 from pathlib import Path
+from copy import deepcopy
+from hashlib import sha256
+import json
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from lxml import html
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from fetch_official_result import parse_jra, parse_nar, result_record
+from fetch_official_result import fetch, main, parse_jra, parse_nar, result_record, verify_source_snapshot
 from fetch_jra_racecard import racecard_identity as jra_identity
 from fetch_nar_racecard import racecard_identity as nar_identity
 
@@ -60,3 +65,60 @@ class OfficialResultTests(unittest.TestCase):
                          [('WIN', 260), ('PLACE', 120), ('PLACE', 140)])
         with self.assertRaisesRegex(ValueError, 'does not match'):
             parse_nar(html.fromstring(NAR.replace('第11競走', '第10競走')), identity)
+
+    def test_raw_snapshot_preserves_original_bytes_and_observation_basis(self):
+        raw = JRA.encode('cp932')
+        with tempfile.TemporaryDirectory() as directory, patch('fetch_official_result.read_jra', return_value=(JRA_URL, raw, JRA)):
+            result = fetch(JRA_URL, raw_dir=directory)
+            snapshot = result['source_snapshot']
+            self.assertEqual(Path(snapshot['raw_path']).read_bytes(), raw)
+            self.assertEqual(snapshot['sha256'], sha256(raw).hexdigest())
+            self.assertEqual(snapshot['sha256'], result['source_sha256'])
+            self.assertEqual(snapshot['official_url'], JRA_URL)
+            self.assertEqual(result['published_at'], result['observed_at'])
+            self.assertEqual(result['published_at_basis'], 'observed_at_collection')
+            self.assertIsNone(result['actual_publication_time'])
+            self.assertTrue(verify_source_snapshot(result))
+            # A repeat capture deduplicates identical raw bytes, preserving both observations.
+            second = fetch(JRA_URL, raw_dir=directory)
+            self.assertEqual(second['source_snapshot']['raw_path'], snapshot['raw_path'])
+            self.assertEqual(Path(snapshot['raw_path']).read_bytes(), raw)
+            self.assertTrue(verify_source_snapshot(second))
+
+    def test_snapshot_revalidation_rejects_raw_result_and_metadata_tampering(self):
+        raw = JRA.encode('utf-8')
+        with tempfile.TemporaryDirectory() as directory, patch('fetch_official_result.read_jra', return_value=(JRA_URL, raw, JRA)):
+            result = fetch(JRA_URL, raw_dir=directory)
+            changed = deepcopy(result)
+            changed['payouts'][0]['payout_per_100_yen'] += 100
+            with self.assertRaisesRegex(ValueError, 'captured raw source'):
+                verify_source_snapshot(changed)
+            raw_path = Path(result['source_snapshot']['raw_path'])
+            raw_path.write_bytes(b'changed official bytes')
+            with self.assertRaisesRegex(ValueError, 'raw source hash mismatch'):
+                verify_source_snapshot(result)
+            with self.assertRaisesRegex(ValueError, 'different bytes'):
+                fetch(JRA_URL, raw_dir=directory)
+            raw_path.write_bytes(raw)
+            metadata = Path(result['source_snapshot']['metadata_path'])
+            metadata.write_text('{}', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'metadata mismatch'):
+                verify_source_snapshot(result)
+
+    def test_legacy_fetch_without_raw_dir_remains_available(self):
+        with patch('fetch_official_result.read_jra', return_value=(JRA_URL, JRA.encode('utf-8'), JRA)):
+            result = fetch(JRA_URL)
+        self.assertNotIn('source_snapshot', result)
+        self.assertFalse(verify_source_snapshot(result))
+        self.assertEqual(result['finishers'][0]['horse_no'], 2)
+
+    def test_cli_raw_dir_creates_result_and_verified_capture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out, raw_dir = Path(directory) / 'result.json', Path(directory) / 'raw'
+            with patch.object(sys, 'argv', ['fetch_official_result.py', '--url', JRA_URL, '--out', str(out), '--raw-dir', str(raw_dir)]), patch('fetch_official_result.read_jra', return_value=(JRA_URL, JRA.encode('utf-8'), JRA)):
+                main()
+            result = json.loads(out.read_text(encoding='utf-8'))
+            self.assertTrue(verify_source_snapshot(result))
+            with self.assertRaises(FileExistsError):
+                with patch.object(sys, 'argv', ['fetch_official_result.py', '--url', JRA_URL, '--out', str(out), '--raw-dir', str(raw_dir)]), patch('fetch_official_result.read_jra', return_value=(JRA_URL, JRA.encode('utf-8'), JRA)):
+                    main()

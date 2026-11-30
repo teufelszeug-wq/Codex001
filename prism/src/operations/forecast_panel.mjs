@@ -72,7 +72,12 @@ export function verifyRacecard(raw) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(run.date) || run.date >= raw.race_date) {
         throw new Error('prior start is not before the target race date');
       }
+      if (run.available_at !== undefined && (!iso.test(run.available_at) ||
+          !Number.isFinite(Date.parse(run.available_at)) || Date.parse(run.available_at) > Date.parse(raw.captured_at))) {
+        throw new Error('prior start publication is not available in this captured racecard');
+      }
       return { ...Object.fromEntries(HISTORY_FIELDS.map(key => [key, run[key] ?? null])),
+        ...(run.available_at === undefined ? {} : { available_at: run.available_at }),
         ...officialJockeyIdentity(run, raw.authority) };
     }).sort((a, b) => b.date.localeCompare(a.date));
     if (!declarations && (!Number.isInteger(horse.frame_no) || horse.frame_no < 1 || horse.frame_no > 8)) {
@@ -488,7 +493,8 @@ export async function runForecastPanel({
     ...(priorFeedback ? { learning_context: { context_sha256: hash(priorFeedback), as_of: priorFeedback.as_of,
       source_database_sha256: priorFeedback.source_database_sha256, available_reviews: priorFeedback.reviews.length,
       validated_candidate_count: priorFeedback.validated_calibration_candidates.length,
-      applied_rule_count: 0, usage: 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION' } } : {}),
+      applied_rule_count: records.reduce((n, row) => n + (row.execution.learning_context?.applied_rule_count ?? 0), 0),
+      usage: records.some(row => row.local_calibration) ? 'VALIDATED_CALIBRATION_APPLIED' : 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION' } } : {}),
   };
   try {
     const { record: final } = await persistRevision(directory, card.race_id, 1,
@@ -587,7 +593,8 @@ async function updateForecast({ card, directory, evidence, priorFeedback, modelI
     ...(priorFeedback ? { learning_context: { context_sha256: hash(priorFeedback), as_of: priorFeedback.as_of,
       source_database_sha256: priorFeedback.source_database_sha256, available_reviews: priorFeedback.reviews.length,
       validated_candidate_count: priorFeedback.validated_calibration_candidates.length,
-      applied_rule_count: 0, usage: 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION' } } : {}),
+      applied_rule_count: records.reduce((n, row) => n + (row.execution.learning_context?.applied_rule_count ?? 0), 0),
+      usage: records.some(row => row.local_calibration) ? 'VALIDATED_CALIBRATION_APPLIED' : 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION' } } : {}),
     changes: {
       scratched: [...previousNumbers].flatMap(([number]) => !active.has(number) ? [number] : []),
       jockey: runnerList.filter(horse => horse.jockey_name !== previousNumbers.get(horse.horse_no).jockey_name)

@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { verifyForecastRecord } from '../src/operations/forecast_history.mjs';
 import { settleForecast } from '../src/operations/settlement.mjs';
@@ -50,9 +53,27 @@ async function main() {
       [...expected].some(([number, name]) => actual.get(number) !== name)) {
     throw new Error('official result does not match the forecast runner list');
   }
+  let rawSourceVerified = false;
+  if (result.source_snapshot) {
+    const directory = dirname(values.result);
+    const versionCard = join(directory, `racecard-v${forecast.version}.json`);
+    const card = existsSync(versionCard) ? versionCard : join(directory, 'racecard.json');
+    const args = [fileURLToPath(new URL('./fetch_official_result.py', import.meta.url)),
+      '--verify-result', values.result, '--source-directory', directory];
+    if (existsSync(card)) args.push('--card', card);
+    const check = spawnSync(process.env.PYTHON || 'python3', args, { encoding: 'utf8', timeout: 30000 });
+    if (check.error || check.status !== 0) {
+      throw new Error(`official result raw source verification failed: ${check.error?.message || check.stderr.trim()}`);
+    }
+    rawSourceVerified = JSON.parse(check.stdout).raw_source_verified === true;
+    if (!rawSourceVerified) throw new Error('official result raw source was not verified');
+  }
   const settled = settleForecast({ forecast, result, settled_at: new Date().toISOString() });
   const output = { ...settled, official_result_source_sha256: result.source_sha256,
-    forecast_version: forecast.version, forecast_saved_at: forecast.saved_at };
+    forecast_version: forecast.version, forecast_saved_at: forecast.saved_at,
+    raw_source_verified: rawSourceVerified,
+    result_time_basis: result.published_at_basis ?? 'LEGACY_UNSPECIFIED',
+    actual_result_publication_time: result.actual_publication_time ?? null };
   await writeFile(values.out, JSON.stringify(output, null, 2) + '\n', { flag: 'wx' });
   console.log(JSON.stringify({ race_id: settled.race_id, forecasters: settled.summary.length, output: values.out }));
 }

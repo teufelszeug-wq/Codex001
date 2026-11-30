@@ -4,6 +4,7 @@ from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import fcntl
+import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -15,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from prism_learning.local_feedback import ingest_feedback
 
 from discover_official_races import discover_jra, discover_nar, nar_result_url
-from fetch_official_result import fetch as fetch_result
+from fetch_official_result import fetch as fetch_result, verify_saved_source
 from jra_forecast_card import JST
 from run_forecast_batch import read_json, run as forecast_batch, run_panel, save_bytes_once, save_input, target, validate_panel_output
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
@@ -43,14 +44,23 @@ def specialist_checkpoint(name):
             and re.fullmatch(r'[a-zA-Z0-9_-]{1,120}\.json', name.name))
 
 
+def official_source_checkpoint(name):
+    return (len(name.parts) == 3 and RACE_ID.fullmatch(name.parts[0])
+            and name.parts[1] == 'official-sources'
+            and re.fullmatch(r'[a-f0-9]{64}(?:\.html|-[a-f0-9]{16}\.json)', name.name))
+
+
 def restore_history(history, archive):
     with ZipFile(archive) as package:
         for info in package.infolist():
             name = PurePosixPath(info.filename)
-            valid_race = (len(name.parts) == 2 and RACE_ID.fullmatch(name.parts[0]) and name.name.endswith(('.json', '.md', '.txt')))
+            valid_race = (len(name.parts) == 2 and RACE_ID.fullmatch(name.parts[0]) and
+                          (name.name.endswith(('.json', '.md', '.txt')) or
+                           re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', name.name)))
             valid_root = (len(name.parts) == 1 and name.name in ROOT_SIDECARS)
             valid_audit = (len(name.parts) == 2 and name.parts[0] == 'audit' and name.name.endswith('.json'))
-            if not (valid_race or valid_root or valid_audit or specialist_checkpoint(name)) or '..' in name.parts:
+            if not (valid_race or valid_root or valid_audit or specialist_checkpoint(name)
+                    or official_source_checkpoint(name)) or '..' in name.parts:
                 continue
             if info.file_size > 12_000_000:
                 raise ValueError(f'oversized history record: {name}')
@@ -59,39 +69,213 @@ def restore_history(history, archive):
             data = package.read(info)
             if save_bytes_once(path, data) != data:
                 raise ValueError(f'history archive disagrees with the saved record: {name}')
+    # Verify retained result evidence even when settlement/learning has not run.
+    for directory in saved_races(history):
+        for result in _saved_results(directory).values():
+            _verify_result_source(directory, result)
     restore_feedback_history(history)
 
 
-def restore_feedback_history(history):
-    # Rebuild the derived SQLite store from immutable, individually verified
-    # originals. Copying an older database over a newer one would lose reviews.
-    for directory in saved_races(history):
-        receipt = directory / 'learning-feedback.json'
-        if not receipt.is_file():
+def _save_original(path, value):
+    saved = save_input(path, value)
+    if saved != value:
+        raise ValueError(f'conflicting immutable artifact: {path.name}')
+    return saved
+
+
+def _card_for_forecast(directory, forecast):
+    path = directory / f'racecard-v{forecast["version"]}.json'
+    return path if path.is_file() else directory / 'racecard.json'
+
+
+def _result_key(result, race_id):
+    key = result.get('source_sha256')
+    if result.get('race_id') != race_id or not isinstance(key, str) or not re.fullmatch(r'[a-f0-9]{64}', key):
+        raise ValueError('official result identity and source hash required')
+    return key
+
+
+def _verify_result_source(directory, result):
+    snapshot = result.get('source_snapshot')
+    if snapshot is None:
+        return  # Legacy parsed originals retain their existing evidence limits.
+    key = _result_key(result, directory.name)
+    if not isinstance(snapshot, dict) or snapshot.get('sha256') != key:
+        raise ValueError('official result raw snapshot hash mismatch')
+    original = Path(snapshot.get('raw_path', ''))
+    portable = directory / f'official-result-source-{key}.html'
+    source = original if original.is_file() else portable
+    if not source.is_file():
+        source = directory / 'official-sources' / f'{key}.html'
+    if not source.is_file():
+        raise ValueError('official result raw source missing')
+    data = source.read_bytes()
+    if hashlib.sha256(data).hexdigest() != key:
+        raise ValueError('official result raw source bytes changed')
+    if save_bytes_once(portable, data) != data:
+        raise ValueError('portable official result raw source conflict')
+    metadata_original = Path(snapshot.get('metadata_path', ''))
+    metadata_portable = directory / f'official-result-source-{key}.json'
+    metadata_source = metadata_original if metadata_original.is_file() else metadata_portable
+    if not metadata_source.is_file():
+        metadata_source = directory / 'official-sources' / metadata_original.name
+    if not metadata_source.is_file():
+        raise ValueError('official result capture metadata missing')
+    metadata_bytes = metadata_source.read_bytes()
+    if save_bytes_once(metadata_portable, metadata_bytes) != metadata_bytes:
+        raise ValueError('portable official result metadata conflict')
+    card_path = directory / 'racecard.json'
+    card = read_json(card_path) if result.get('name_corrections') and card_path.is_file() else None
+    verify_saved_source(result, directory, card=card)
+
+
+def _result_semantics(result):
+    # Re-fetching identical official bytes can only add a later observation time.
+    # Retain the first complete normalized original; never backdate the new fetch.
+    transient = {'published_at', 'published_at_basis', 'actual_publication_time',
+                 'observed_at', 'first_observed_at', 'captured_at', 'source_snapshot'}
+    return {key: value for key, value in result.items() if key not in transient}
+
+
+def _saved_results(directory):
+    paths = [directory / 'official-result.json', *sorted(directory.glob('official-result-*.json'))]
+    values = {}
+    for path in paths:
+        if not path.is_file() or path.name == 'official-result-raw.json' or path.name.startswith('official-result-raw-'):
             continue
-        feedback = read_json(receipt)
-        forecast = next((value for path in sorted(directory.glob('v*.json'))
-                         if (value := read_json(path)).get('content_sha256') == feedback['forecast_sha256']), None)
-        if forecast is None:
-            raise ValueError('feedback forecast original missing during restore')
-        card = directory / f'racecard-v{forecast["version"]}.json'
-        if not card.is_file():
-            card = directory / 'racecard.json'
-        restored = ingest_feedback(history / 'learning.sqlite', forecast, read_json(directory / 'official-result.json'),
-            read_json(directory / 'settlement.json'), recorded_at=feedback['recorded_at'],
-            card=read_json(card) if card.is_file() else None)
-        if restored['id'] != feedback['id']:
-            raise ValueError('restored feedback identity mismatch')
+        value = read_json(path)
+        if value.get('schema') != 'prism.official_result/v1':
+            continue
+        key = _result_key(value, directory.name)
+        if path.name not in {'official-result.json', f'official-result-{key}.json'}:
+            continue
+        if key in values and _result_semantics(values[key]) != _result_semantics(value):
+            raise ValueError('same saved result source has conflicting originals')
+        # A retained canonical original may have a different observation time
+        # from its hash-named capture. Prefer the hash-named original which
+        # settle_one will bind, while preserving both files byte for byte.
+        values[key] = value
+    return values
+
+
+def _result_observed_at(value):
+    return datetime.fromisoformat(value.get('observed_at') or value.get('first_observed_at') or value['published_at'])
+
+
+def _load_result(directory, forecast, result_url, *, refresh_result=False):
+    saved = _saved_results(directory)
+    if saved and not refresh_result:
+        result = max(saved.values(), key=_result_observed_at)
+    else:
+        if '-NAR-' in directory.name:
+            for source in forecast['source_refs']:
+                try:
+                    identity, _ = target(source)
+                    if identity == directory.name:
+                        result_url = nar_result_url(source)
+                        break
+                except ValueError:
+                    continue
+        if not result_url:
+            return None
+        result = fetch_result(result_url, raw_dir=directory / 'official-sources')
+        key = _result_key(result, directory.name)
+        # Validate this new observation, but only create portable references for
+        # the retained result below. Identical HTML can have several different
+        # observation records; a retry must not replace the first one.
+        verify_saved_source(result, directory)
+        card = directory / 'racecard.json'
+        if card.is_file() and read_json(card).get('name_corrections'):
+            raw_path = directory / f'official-result-raw-{key}.json'
+            if not raw_path.exists():
+                _save_original(raw_path, result)
+            result = resolve_result_names(result, read_json(card))
+        if key in saved:
+            if _result_semantics(saved[key]) != _result_semantics(result):
+                raise ValueError('same official source hash changed normalized result content')
+            result = saved[key]
+    key = _result_key(result, directory.name)
+    _verify_result_source(directory, result)
+    result_path = directory / f'official-result-{key}.json'
+    _save_original(result_path, result)
+    return result, result_path
+
+
+def _bound_settlement(value, forecast, result):
+    return (value.get('forecast_sha256') == forecast['content_sha256'] and
+            value.get('official_result_source_sha256') == result['source_sha256'] and
+            value.get('race_id') == forecast['race_id'])
+
+
+def _feedback_paths(directory, receipt):
+    def exact(name):
+        if not isinstance(name, str) or Path(name).name != name:
+            raise ValueError('unsafe feedback original reference')
+        path = directory / name
+        if not path.is_file():
+            raise ValueError('feedback referenced original missing: ' + name)
+        return path
+    forecasts = [read_json(path) for path in sorted(directory.glob('v*.json')) if VERSIONS.fullmatch(path.name)]
+    forecast = next((row for row in forecasts if row.get('content_sha256') == receipt['forecast_sha256']), None)
+    if forecast is None:
+        raise ValueError('feedback forecast original missing during restore')
+    if receipt.get('result_file'):
+        result = read_json(exact(receipt['result_file']))
+    else:
+        result = _saved_results(directory).get(receipt['result_source_sha256'])
+        if result is None:
+            raise ValueError('feedback result original missing during restore')
+    _result_key(result, directory.name)
+    if result['source_sha256'] != receipt['result_source_sha256']:
+        raise ValueError('feedback result original binding mismatch')
+    if receipt.get('settlement_file'):
+        settlement = read_json(exact(receipt['settlement_file']))
+    else:
+        candidates = [directory / 'settlement.json', *sorted(directory.glob('settlement-v*.json'))]
+        settlement = next((value for path in candidates if path.is_file()
+                           and _bound_settlement(value := read_json(path), forecast, result)), None)
+    if settlement is None or not _bound_settlement(settlement, forecast, result):
+        raise ValueError('feedback settlement original missing or mismatched during restore')
+    card_path = exact(receipt['card_file']) if receipt.get('card_file') else _card_for_forecast(directory, forecast)
+    _verify_result_source(directory, result)
+    return forecast, result, settlement, read_json(card_path) if card_path.is_file() else None
+
+
+def restore_feedback_history(history):
+    # Rebuild derived tables from every versioned/correction receipt plus legacy
+    # receipts; do not copy a possibly older SQLite file over current learning.
+    restored, seen = [], {}
+    for directory in saved_races(history):
+        paths = [directory / 'learning-feedback.json', *sorted(directory.glob('learning-feedback-v*.json'))]
+        receipts = [read_json(path) for path in paths if path.is_file()]
+        for receipt in sorted(receipts, key=lambda value: datetime.fromisoformat(value['recorded_at'])):
+            identity = (receipt['forecast_sha256'], receipt['result_source_sha256'], receipt['recorded_at'])
+            if receipt['id'] in seen:
+                if seen[receipt['id']] != identity:
+                    raise ValueError('conflicting duplicate feedback receipt')
+                continue
+            forecast, result, settlement, card = _feedback_paths(directory, receipt)
+            value = ingest_feedback(history / 'learning.sqlite', forecast, result, settlement,
+                                    recorded_at=receipt['recorded_at'], card=card)
+            if value['id'] != receipt['id']:
+                raise ValueError('restored feedback identity mismatch')
+            seen[receipt['id']] = identity
+            restored.append(value)
+    return restored
 
 
 def export_history(history, archive, report):
     with ZipFile(archive, 'x', compression=ZIP_DEFLATED) as package:
         for directory in saved_races(history):
             for path in sorted(directory.iterdir()):
-                if path.is_file() and path.suffix in {'.json', '.md', '.txt'}:
+                if path.is_file() and (path.suffix in {'.json', '.md', '.txt'} or
+                                      re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', path.name)):
                     package.write(path, path.relative_to(history))
             for path in sorted((directory / 'executions').glob('*/*.json')):
                 if path.is_file() and specialist_checkpoint(PurePosixPath(path.relative_to(history).as_posix())):
+                    package.write(path, path.relative_to(history))
+            for path in sorted((directory / 'official-sources').glob('*')):
+                if path.is_file() and official_source_checkpoint(PurePosixPath(path.relative_to(history).as_posix())):
                     package.write(path, path.relative_to(history))
         audit = history / 'audit'
         if audit.is_dir():
@@ -105,19 +289,29 @@ def export_history(history, archive, report):
         package.writestr('cycle-report.json', json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 
 
+def saved_editions(directory, *, versions=None, all_saved_versions=False):
+    available = sorted(int(match[1]) for path in directory.glob('v*.json')
+                       if (match := VERSIONS.fullmatch(path.name)))
+    selected = sorted(set(versions)) if versions is not None else available if all_saved_versions else available[-1:]
+    if versions is not None and any(type(value) is not int or value < 2 or value not in available for value in selected):
+        raise ValueError('requested saved final forecast version is missing')
+    forecasts = []
+    for number in selected:
+        forecast = read_json(directory / f'v{number}.json')
+        if (forecast['version'] != number or forecast['race_id'] != directory.name or
+                forecast['metadata']['phase'] not in {'FINAL', 'UPDATE'}):
+            raise ValueError('saved final forecast identity mismatch')
+        saved = datetime.fromisoformat(forecast['saved_at'])
+        off = datetime.fromisoformat(forecast['off_at'])
+        if saved.tzinfo is None or off.tzinfo is None or not saved < off or saved > datetime.now(JST):
+            raise ValueError('saved forecast timestamp is outside the pre-race window')
+        forecasts.append(forecast)
+    return forecasts
+
+
 def latest_edition(directory):
-    versions = [int(match[1]) for path in directory.glob('v*.json') if (match := VERSIONS.fullmatch(path.name))]
-    if not versions:
-        return None
-    number = max(versions)
-    forecast = read_json(directory / f'v{number}.json')
-    if forecast['version'] != number or forecast['race_id'] != directory.name or forecast['metadata']['phase'] not in {'FINAL', 'UPDATE'}:
-        raise ValueError('saved final forecast identity mismatch')
-    saved = datetime.fromisoformat(forecast['saved_at'])
-    off = datetime.fromisoformat(forecast['off_at'])
-    if saved.tzinfo is None or off.tzinfo is None or not saved < off or saved > datetime.now(JST):
-        raise ValueError('saved forecast timestamp is outside the pre-race window')
-    return forecast
+    forecasts = saved_editions(directory)
+    return forecasts[0] if forecasts else None
 
 
 def official_jra_seeds(history, days, filename, url_field):
@@ -162,6 +356,20 @@ def race_day_changes(before, card):
     )
 
 
+def _track_values(track):
+    """Compare measured facts, not retrieval timestamps or HTML formatting."""
+    if not isinstance(track, dict):
+        return None
+    values = {}
+    for kind in ('moisture', 'cushion'):
+        row = track.get(kind)
+        if isinstance(row, dict) and row.get('status') == 'AVAILABLE':
+            values[kind] = {key: row[key] for key in ('measured_at', 'turf', 'dirt', 'turf_value', 'notes') if key in row}
+    # Preserve a genuine new AVAILABLE/PARTIAL measurement; missing retrieval
+    # is not a new observation and must not erase an old measured fact.
+    return values or None
+
+
 def refresh_one(history, directory, previous, url):
     path = directory / f'racecard-v{previous["version"] + 1}.json'
     if path.exists():
@@ -169,6 +377,7 @@ def refresh_one(history, directory, previous, url):
     else:
         _, fetch = target(url, previous_runners=previous['metadata'].get('entry_status', ()))
         card = deepcopy(fetch())
+        old_card = {}
         original = directory / f'racecard-v{previous["version"]}.json'
         if not original.is_file():
             original = directory / 'racecard.json'
@@ -181,20 +390,34 @@ def refresh_one(history, directory, previous, url):
         observations = [row for row in previous['metadata'].get('unscored_video_observations', []) if row['horse_no'] in active]
         if observations:
             card['video_observations'] = observations
-        if not race_day_changes(previous, card):
-            return {'race_id': directory.name, 'status': 'UNCHANGED', 'version': previous['version']}
+        material_change = race_day_changes(previous, card)
+        track_changed = False
         if card.get('authority') == 'JRA':
-            track_path = directory / f'track-observations-v{previous["version"] + 1}.json'
+            # Every live poll may publish a newer measurement. A stale sidecar
+            # for an uncommitted future edition must not freeze this lookup.
+            capture_key = datetime.now(JST).strftime('%Y%m%dT%H%M%S%f')
+            track_path = directory / f'track-observations-v{previous["version"] + 1}-{capture_key}.json'
             try:
-                track = read_json(track_path) if track_path.is_file() else fetch_track_observations(
+                track = fetch_track_observations(
                     race_id=card['race_id'], venue=card['venue'], race_date=card['race_date'],
                     out=track_path, timeout=8)
-                card['official_track_observations'] = track
+                measured = _track_values(track)
+                track_changed = measured is not None and measured != _track_values(old_card.get('official_track_observations'))
+                if measured is not None:
+                    card['official_track_observations'] = track
+                elif old_card.get('official_track_observations'):
+                    card['official_track_observations'] = old_card['official_track_observations']
             except (OSError, ValueError) as error:
-                save_input(directory / f'track-observations-unavailable-v{previous["version"] + 1}.json', {
+                failure = {
                     'race_id': directory.name, 'recorded_at': datetime.now(JST).isoformat(),
                     'error': f'{type(error).__name__}: {error}', 'status': 'UNAVAILABLE_NOT_SCORED',
-                })
+                }
+                save_input(directory / f'track-observations-unavailable-v{previous["version"] + 1}-{capture_key}.json', failure)
+                save_input(directory / f'track-observations-unavailable-v{previous["version"] + 1}.json', failure)
+                if old_card.get('official_track_observations'):
+                    card['official_track_observations'] = old_card['official_track_observations']
+        if not material_change and not track_changed:
+            return {'race_id': directory.name, 'status': 'UNCHANGED', 'version': previous['version']}
         save_input(path, card)
     backend = previous['metadata']['model_backend']
     if backend not in {'local_rules', 'local_program'} and not backend.startswith('openai:'):
@@ -206,53 +429,89 @@ def refresh_one(history, directory, previous, url):
             'saved_at': result['saved_at'], 'changes': result['changes']}
 
 
-def settle_one(directory, previous, result_url):
-    result_path = directory / 'official-result.json'
-    output = directory / 'settlement.json'
-    if not result_path.exists():
-        if '-NAR-' in directory.name:
-            for source in previous['source_refs']:
-                try:
-                    identity, _ = target(source)
-                    if identity == directory.name:
-                        result_url = nar_result_url(source)
-                        break
-                except ValueError:
-                    continue
-        if not result_url:
-            return {'race_id': directory.name, 'status': 'AWAITING_OFFICIAL_RESULT_URL'}
-        official = fetch_result(result_url)
-        card = directory / 'racecard.json'
-        if card.is_file() and read_json(card).get('name_corrections'):
-            save_input(directory / 'official-result-raw.json', official)
-            official = resolve_result_names(official, read_json(card))
-        save_input(result_path, official)
-    official = read_json(result_path)
-    if output.exists():
-        settlement = read_json(output)
-        if (settlement['forecast_sha256'] != previous['content_sha256'] or
-                settlement['official_result_source_sha256'] != official['source_sha256']):
-            raise ValueError('settlement does not match saved forecast and result')
-    else:
+def require_settlement_checkpoint(directory, forecast):
+    # Retain the shared JC recovery hold for this exact original; selecting
+    # another version or calling settle_one directly must not bypass it.
+    if directory.name != '20261129-JRA-TOKYO-12':
+        return
+    checkpoint = read_json(OPERATIONS.parent / 'reports' / 'jc-resume-checkpoint-20261129.json')
+    if (checkpoint['race_id'] != directory.name
+            or type(checkpoint['required_version']) is not int
+            or forecast['version'] != checkpoint['required_version']
+            or checkpoint['archive_verified'] is not True
+            or checkpoint['settlement_authorized'] is not True
+            or not re.fullmatch(r'[a-f0-9]{64}', checkpoint.get('forecast_sha256', ''))
+            or forecast['content_sha256'] != checkpoint['forecast_sha256']):
+        raise ValueError('JC settlement blocked: shared checkpoint has not authorized this exact original')
+
+
+def settle_one(directory, previous, result_url, *, refresh_result=False):
+    require_settlement_checkpoint(directory, previous)
+    loaded = _load_result(directory, previous, result_url, refresh_result=refresh_result)
+    if loaded is None:
+        return {'race_id': directory.name, 'version': previous['version'], 'status': 'AWAITING_OFFICIAL_RESULT_URL'}
+    official, result_path = loaded
+    suffix = f"v{previous['version']}-{official['source_sha256']}"
+    output = directory / f'settlement-{suffix}.json'
+    legacy_output = directory / 'settlement.json'
+    if not output.exists() and legacy_output.is_file():
+        legacy = read_json(legacy_output)
+        if _bound_settlement(legacy, previous, official):
+            _save_original(output, legacy)
+    if not output.exists():
         subprocess.run(['node', str(OPERATIONS / 'settle_forecast.mjs'), '--forecast',
                         str(directory / f'v{previous["version"]}.json'), '--result', str(result_path),
                         '--out', str(output)], capture_output=True, text=True, timeout=60, check=True)
-        settlement = read_json(output)
-    review_path = directory / 'post-race-review.json'
+    settlement = read_json(output)
+    if not _bound_settlement(settlement, previous, official):
+        raise ValueError('settlement does not match saved forecast and result')
+    review_path = directory / f'post-race-review-{suffix}.json'
     if not review_path.exists():
-        save_input(review_path, review_race(previous, official, settlement))
-    card_path = directory / f'racecard-v{previous["version"]}.json'
-    if not card_path.is_file():
-        card_path = directory / 'racecard.json'
+        legacy_review = directory / 'post-race-review.json'
+        review = read_json(legacy_review) if legacy_review.is_file() else None
+        if not review or (review.get('forecast_sha256'), review.get('result_source_sha256')) != (previous['content_sha256'], official['source_sha256']):
+            review = review_race(previous, official, settlement)
+        _save_original(review_path, review)
+    else:
+        review = read_json(review_path)
+        if (review.get('forecast_sha256'), review.get('result_source_sha256')) != (previous['content_sha256'], official['source_sha256']):
+            raise ValueError('post-race review original binding mismatch')
+    feedback_path = directory / f'learning-feedback-{suffix}.json'
+    receipt = read_json(feedback_path) if feedback_path.is_file() else None
+    legacy_feedback = directory / 'learning-feedback.json'
+    if receipt is None and legacy_feedback.is_file():
+        old = read_json(legacy_feedback)
+        if (old.get('forecast_sha256'), old.get('result_source_sha256')) == (previous['content_sha256'], official['source_sha256']):
+            receipt = old
+    card_path = _card_for_forecast(directory, previous)
     feedback = ingest_feedback(history_db := directory.parent / 'learning.sqlite', previous, official, settlement,
-                               recorded_at=datetime.now(JST).isoformat(),
+                               recorded_at=receipt['recorded_at'] if receipt else datetime.now(JST).isoformat(),
                                card=read_json(card_path) if card_path.is_file() else None)
-    feedback_path = directory / 'learning-feedback.json'
+    if receipt and receipt['id'] != feedback['id']:
+        raise ValueError('saved learning feedback receipt mismatch')
     if not feedback_path.exists():
-        save_input(feedback_path, {**feedback, 'database': str(history_db)})
+        _save_original(feedback_path, {**feedback, 'database': str(history_db),
+            'forecast_file': f"v{previous['version']}.json", 'result_file': result_path.name,
+            'settlement_file': output.name, 'card_file': card_path.name if card_path.is_file() else None})
     return {'race_id': directory.name, 'status': 'SETTLED', 'version': previous['version'],
+            'result_source_sha256': official['source_sha256'], 'settlement_file': output.name,
+            'review_file': review_path.name, 'feedback_file': feedback_path.name,
             'forecasters': len(settlement['summary']), 'feedback_id': feedback['id'],
-            'learning_available': feedback['available_for_learning']}
+            'learning_available': feedback['available_for_learning'], 'feedback_created': feedback['created']}
+
+
+def settle_saved_versions(directory, forecasts, result_url, *, refresh_result=False):
+    rows, errors = [], []
+    for index, forecast in enumerate(forecasts):
+        try:
+            rows.append(settle_one(directory, forecast, result_url,
+                                   refresh_result=refresh_result and index == 0))
+        except RECOVERABLE as error:
+            errors.append({'race_id': directory.name, 'version': forecast['version'],
+                           'error': getattr(error, 'stderr', '') or str(error)})
+            if refresh_result and index == 0:
+                break  # Do not silently settle later versions against an older result.
+    return {'settlements': rows, 'errors': errors}
 
 
 def review_race(forecast, result, settlement):
@@ -279,9 +538,9 @@ def review_race(forecast, result, settlement):
             'reviewed_at': datetime.now(JST).isoformat(), 'forecasters': review}
 
 
-def prior_result_urls(history, due, seeds):
+def prior_result_urls(history, due, seeds, *, refresh_results=False):
     missing = [(path, version) for path, version in due
-               if '-JRA-' in path.name and not (path / 'official-result.json').exists()]
+               if '-JRA-' in path.name and (refresh_results or not _saved_results(path))]
     dates = {datetime.fromisoformat(version['off_at']).astimezone(JST).date() for _, version in missing}
     if not dates:
         return {}, []
@@ -300,7 +559,8 @@ def collect_jobs(jobs, errors):
     return output
 
 
-def run(history, days, *, model, card_seeds, result_seeds, mode, lookback):
+def run(history, days, *, model, card_seeds, result_seeds, mode, lookback,
+        versions=None, all_saved_versions=False, refresh_results=False):
     now = datetime.now(JST)
     today = now.date()
     errors, discovery_errors, updates, settlements = [], [], [], []
@@ -330,32 +590,34 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback):
             if race[:8] == today.strftime('%Y%m%d') and race in urls and datetime.fromisoformat(version['off_at']) > now
         ], errors)
     if mode != 'forecast':
-        due = [(path, version) for path, version in existing.values() if datetime.fromisoformat(version['off_at']) < now]
-        # The shared checkpoint is an explicit authorization gate, not a version floor.
-        eligible = []
-        checkpoint_path = OPERATIONS.parent / 'reports' / 'jc-resume-checkpoint-20261129.json'
-        for path, version in due:
+        due, grouped = [], {}
+        for path, _ in existing.values():
             try:
-                if path.name == '20261129-JRA-TOKYO-12':
-                    checkpoint = read_json(checkpoint_path)
-                    if (checkpoint['race_id'] != path.name
-                            or type(checkpoint['required_version']) is not int
-                            or version['version'] != checkpoint['required_version']
-                            or checkpoint['archive_verified'] is not True
-                            or checkpoint['settlement_authorized'] is not True
-                            or not re.fullmatch(r'[a-f0-9]{64}', checkpoint.get('forecast_sha256', ''))
-                            or version['content_sha256'] != checkpoint['forecast_sha256']):
-                        raise ValueError('JC settlement blocked: shared checkpoint has not authorized this exact original')
-                eligible.append((path, version))
+                forecasts = [value for value in saved_editions(path, versions=versions,
+                              all_saved_versions=all_saved_versions) if datetime.fromisoformat(value['off_at']) < now]
+                eligible = []
+                for forecast in forecasts:
+                    try:
+                        require_settlement_checkpoint(path, forecast)
+                        eligible.append(forecast)
+                    except RECOVERABLE as error:
+                        errors.append({'race_id': path.name, 'version': forecast['version'], 'error': str(error)})
+                if eligible:
+                    grouped[path.name] = (path, eligible)
+                    due.extend((path, value) for value in eligible)
             except RECOVERABLE as error:
                 errors.append({'race_id': path.name, 'error': str(error)})
-        due = eligible
-        jra_results, problems = prior_result_urls(history, due, result_seeds)
+        jra_results, problems = prior_result_urls(history, due, result_seeds, refresh_results=refresh_results)
         discovery_errors.extend(problems)
-        settlements = collect_jobs([
-            (path.name, settle_one, (path, version, jra_results.get(path.name)))
-            for path, version in due
-        ], errors)
+        batches = collect_jobs([
+            (race, settle_saved_versions, (path, forecasts, jra_results.get(race)))
+            for race, (path, forecasts) in grouped.items()
+        ], errors) if not refresh_results else [
+            settle_saved_versions(path, forecasts, jra_results.get(race), refresh_result=True)
+            for race, (path, forecasts) in grouped.items()]
+        for batch in batches:
+            settlements.extend(batch['settlements'])
+            errors.extend(batch['errors'])
     return {'generated_at': datetime.now(JST).isoformat(), 'dates': [day.isoformat() for day in days],
             'discovered': len(urls), 'already_final': sorted(set(urls) & existing.keys()),
             'forecast': activity, 'updates': updates, 'settlements': settlements,
@@ -373,7 +635,13 @@ def main():
     parser.add_argument('--settle-lookback', type=int, default=7)
     parser.add_argument('--restore', action='append', type=Path, default=[])
     parser.add_argument('--archive', type=Path)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument('--version', action='append', type=int, help='settle only this saved version; may repeat')
+    selection.add_argument('--all-saved-versions', action='store_true', help='settle every saved FINAL/UPDATE edition')
+    parser.add_argument('--refresh-results', action='store_true', help='fetch a new immutable official-result correction')
     args = parser.parse_args()
+    if args.version and any(value < 2 for value in args.version):
+        parser.error('settlement version must be at least 2')
     if args.settle_lookback < 0:
         parser.error('settle lookback cannot be negative')
     today = datetime.now(JST).date()
@@ -385,7 +653,8 @@ def main():
         for archive in args.restore:
             restore_history(args.out, archive)
         report = run(args.out, days, model=args.model, card_seeds=args.jra_card_seed,
-                     result_seeds=args.jra_result_seed, mode=args.mode, lookback=args.settle_lookback)
+                     result_seeds=args.jra_result_seed, mode=args.mode, lookback=args.settle_lookback,
+                     versions=args.version, all_saved_versions=args.all_saved_versions, refresh_results=args.refresh_results)
         if args.archive:
             export_history(args.out, args.archive, report)
     print(json.dumps(report, ensure_ascii=False, indent=2))

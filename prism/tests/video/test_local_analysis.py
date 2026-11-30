@@ -87,6 +87,16 @@ def test_notes_have_explicit_intervals_and_fact_interpretation_separation(tmp_pa
             end_seconds=1, observations=[{**note, "end_seconds": 1.1}], checked_at=NOW)
 
 
+def test_preserves_validated_official_horse_number_for_forecast_input(tmp_path, video):
+    result = extract_local_segment({**metadata(), "horse_no": 8}, video,
+        tmp_path / "horse-number", start_seconds=0, end_seconds=1, checked_at=NOW)
+    assert result["horse_no"] == 8
+    for value in (0, -1, True, "8"):
+        with pytest.raises(ValueError, match="horse_no"):
+            record_reference({**metadata(), "horse_no": value}, tmp_path / "bad-horse.json",
+                status="PAGE_ONLY", reason="合成境界試験", checked_at=NOW)
+
+
 @pytest.mark.parametrize("start,end,every", [(1, 0, 1), (0, 3, 1), (0, 1, 0), (float("nan"), 1, 1)])
 def test_invalid_or_past_end_intervals_are_rejected(tmp_path, video, start, end, every):
     with pytest.raises(ValueError):

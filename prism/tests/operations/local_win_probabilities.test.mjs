@@ -26,7 +26,7 @@ function fixture() {
       status: n === 12 ? 'SCRATCHED' : 'DECLARED', history: [],
     })),
   });
-  const result = executeLocalProgram({ agent, card, evidence: [], asOf: AS_OF, phase: 'UPDATE' });
+  const result = executeLocalProgram({ agent, card, evidence: [], asOf: '2026-11-29T09:00:00+09:00', phase: 'UPDATE' });
   const record = { forecaster_id: agent.id, display_name: agent.name,
     mode: 'independent_specialist_program', independent_execution: true,
     execution_id: 'synthetic-fresh-ability-execution',
@@ -84,28 +84,27 @@ test('does not fabricate probabilities for incomplete, duplicate, mismatched or 
     input.record.diagnoses[0].score = score;
     const result = build(input);
     assert.equal(result.win_probabilities, null);
-    assert.equal(result.probability_model.reason, 'INCOMPLETE_FINITE_SCORES');
-    assert.deepEqual(result.probability_model.missing_horse_nos, [2]);
+    assert.equal(result.probability_model.reason, 'PROGRAM_PROVENANCE_MISMATCH');
   }
   for (const mutate of [r => r.diagnoses.pop(),
     r => { r.diagnoses[1] = { ...r.diagnoses[0] }; },
     r => { r.diagnoses[0].horse_name = '別の馬'; },
     r => { r.diagnoses[0].horse_no = 12; }]) {
     const input = fixture(); mutate(input.record);
-    assert.equal(build(input).probability_model.reason, 'RUNNER_DIAGNOSIS_MISMATCH');
+    assert.equal(build(input).probability_model.reason, 'PROGRAM_PROVENANCE_MISMATCH');
   }
   const tied = fixture(); tied.record.diagnoses.forEach(row => { row.score = 50; });
   assert.equal(build(tied).win_probabilities, null);
-  assert.equal(build(tied).probability_model.reason, 'ALL_SCORES_TIED');
+  assert.equal(build(tied).probability_model.reason, 'PROGRAM_PROVENANCE_MISMATCH');
 });
 
-test('stable softmax handles finite extreme scores without NaN or overflow', () => {
+test('rejects arbitrary extreme scores even when a specialist descriptor is genuine', () => {
   const input = fixture();
   input.record.diagnoses.forEach((row, i) => { row.score = [-Number.MAX_VALUE, 0, Number.MAX_VALUE][i]; });
   const result = build(input);
-  assert.equal(result.probability_model.status, 'AVAILABLE');
-  assert.deepEqual(Object.values(result.win_probabilities), [0, 0, 1]);
-  assert.ok(Object.values(result.win_probabilities).every(p => Number.isFinite(p) && p >= 0 && p <= 1));
+  assert.equal(result.probability_model.status, 'UNAVAILABLE');
+  assert.equal(result.win_probabilities, null);
+  assert.equal(result.probability_model.reason, 'PROGRAM_PROVENANCE_MISMATCH');
 });
 
 test('refuses saved records, old executions, future availability and post-off enrichment', () => {
@@ -136,6 +135,9 @@ test('rejects another race and foreign providers instead of labelling their outp
   const swapped = fixture(); swapped.record.forecaster_id = 'HONSHI';
   assert.equal(build(swapped).probability_model.reason, 'PROGRAM_PROVENANCE_MISMATCH');
   const declarations = fixture(); declarations.card.entry_stage = 'DECLARATIONS';
+  const rerun = executeLocalProgram({ agent, card: declarations.card, asOf: declarations.record.execution.started_at, phase: 'UPDATE' });
+  declarations.record.execution = { ...declarations.record.execution, ...rerun.trace };
+  declarations.record.diagnoses = rerun.diagnoses;
   const held = attached(declarations);
   assert.equal(held.win_probabilities, null);
   assert.equal(held.probability_model.reason, 'OFFICIAL_NUMBERED_FIELD_REQUIRED');
@@ -163,7 +165,11 @@ test('verification recomputes softmax and score/model provenance, and binds the 
 });
 
 test('an explicit missing-score baseline stays null and can be verified without editing the record', () => {
-  const input = fixture(); input.record.diagnoses[0].score = null;
+  const input = fixture();
+  input.card.active_runners[0].official_rating = null;
+  const rerun = executeLocalProgram({ agent, card: input.card, asOf: input.record.execution.started_at, phase: 'UPDATE' });
+  input.record.execution = { ...input.record.execution, ...rerun.trace };
+  input.record.diagnoses = rerun.diagnoses;
   const record = attached(input), before = structuredClone(record);
   assert.equal(record.win_probabilities, null);
   assert.equal(verifyLocalWinProbabilities(record, { card: input.card }), true);

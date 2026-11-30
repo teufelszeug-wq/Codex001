@@ -71,6 +71,7 @@ class Newspaper:
         self.font = fitz.Font(fontfile=self.font_file)
         self.chunks = []
         self.orientation = []
+        self.page_sections = []
         self.font_size = 10.5
         self.band = 0
         self.cursor = 0
@@ -123,20 +124,27 @@ class Newspaper:
         cols = int(width // (size * 1.32))
         if not rows or len(value) > rows * cols:
             raise ValueError(f"vertical text exceeds reserved area: {value[:30]}")
+        # Batch glyphs in the same reserved area. Reopening the CJK font through
+        # page.insert_text for every character dominated real issue generation;
+        # TextWriter preserves these exact vertical positions in one write.
+        writer = fitz.TextWriter(page.rect)
         for index, char in enumerate(value):
             if not self.font.has_glyph(ord(char)):
                 raise ValueError(f"font lacks source character: {char}")
             column, row = divmod(index, rows)
             x = right - size * 1.32 * column - size
             y = top + size + size * 1.10 * row
-            page.insert_text((x, y), char, fontname="prism-jp", fontsize=size, color=color)
+            writer.append((x, y), char, font=self.font, fontsize=size)
         if value:
+            writer.write_text(page, color=color)
             self.chunks.append(value)
             self.orientation.append({"page": page.number + 1, "characters": len(value), "vertical": True})
         return math.ceil(len(value) / rows) * size * 1.32
 
     def page(self, title, front=False):
         page = self.doc.new_page(width=WIDTH, height=HEIGHT)
+        self.page_sections.append({"page": page.number + 1, "title": title, "front": front,
+                                   "column_order": "right-to-left"})
         page.insert_font(fontname="prism-jp", fontfile=self.font_file)
         page.draw_rect(page.rect, color=None, fill=PAPER)
         page.draw_line((29, 25), (WIDTH - 29, 25), color=INK, width=3)
@@ -218,6 +226,58 @@ class Newspaper:
             self.vertical(page, f"{number(value)}秒" if value is not None else "資料なし", right - 4, 215, 14, 100, 8)
             self.vertical(page, horse["horse_name"], right - 4, 335, span - 5, 115, 8)
 
+    def full_racecard(self):
+        """Keep page two a complete right-to-left field, separate from page one.
+
+        The narrow card prioritizes source facts and the saved diagnosis. Full
+        diagnosis prose and four supplied starts also remain on the later
+        analysis pages; a long horse name is never turned into an ellipsis.
+        """
+        card = self.payload["card"]
+        page = self.page("馬柱・全頭一覧")
+        runners = sorted((r for r in card["runners"] if r.get("status") not in ("SCRATCHED", "EXCLUDED")),
+                         key=lambda r: r.get("horse_no") or r["horse_id"])
+        paper = next(r for r in self.payload["forecast"]["records"] if r["forecaster_id"] == "HONSHI")
+        diagnoses = {r.get("horse_no", r.get("horse_id")): r for r in paper["diagnoses"]}
+        span = (WIDTH - 70) / len(runners)
+        colors = {1: (1, 1, 1), 2: (.1, .1, .1), 3: (.8, .1, .1), 4: (.1, .35, .7),
+                  5: (.95, .85, .15), 6: (.15, .6, .35), 7: (.95, .55, .15), 8: (.9, .4, .65)}
+        for index, horse in enumerate(runners):
+            right = WIDTH - 35 - span * index
+            page.draw_rect(fitz.Rect(right - span, 166, right, 1095), color=(.4, .4, .4), width=.4)
+            frame = horse.get("frame_no")
+            page.draw_rect(fitz.Rect(right - span, 166, right, 235), color=None, fill=colors.get(frame, (.9, .9, .9)))
+            self.vertical(page, f"枠番{number(frame)}・馬番{number(horse.get('horse_no'))}", right - 2, 169, span - 5, 62, 9,
+                          (1, 1, 1) if frame in (2, 3, 4, 6) else INK)
+            self.vertical(page, horse["horse_name"], right - 3, 249, 16, 825, 11.5)
+            diagnosis = diagnoses.get(horse.get("horse_no", horse.get("horse_id")), {})
+            details = [f"本紙印{diagnosis.get('mark') or '無印'}", f"騎手{horse.get('jockey_name') or '未公表'}",
+                       f"斤量{number(horse.get('carried_weight'))}",
+                       f"単勝{number(horse.get('win_odds'))}倍", f"馬体重{number(horse.get('body_weight'))}",
+                       f"父{horse.get('pedigree', {}).get('sire') or '未収録'}"]
+            capacity = int(825 // (8 * 1.10)) * int((span - 21) // (8 * 1.32))
+            reason = compact(diagnosis.get("reason") or "診断原本なし")
+            available = capacity - len(compact("。".join(details))) - len("。本紙診断")
+            if len(reason) <= available:
+                details.append("本紙診断" + reason)
+            else:
+                suffix = "。原文全文は分析面"
+                details.append("本紙診断冒頭" + reason[:max(0, available - len(suffix) - 2)] + suffix)
+            for run in (horse.get("history") or [])[:4]:
+                previous = (f"{run.get('date')}・{run.get('venue') or '場未収録'}・{number(run.get('distance_m'))}米・"
+                            f"{number(run.get('finish'))}着／{number(run.get('field_size'))}頭・上がり{number(run.get('last_3f'))}秒")
+                if len(compact("。".join([*details, previous]))) > capacity:
+                    break
+                details.append(previous)
+            if not horse.get("history"):
+                details.append("過去走資料なし")
+            self.vertical(page, "。".join(details), right - 19, 249, span - 21, 825, 8)
+        course = card["course"]
+        surface = {"TURF": "芝", "DIRT": "ダート", "JUMP": "障害", "BANEI": "ばんえい"}[course["surface"]]
+        direction = {"LEFT": "左回り", "RIGHT": "右回り", "STRAIGHT": "直線"}.get(course.get("direction"), "回り方未収録")
+        self.vertical(page, f"{card.get('venue') or ''}・{surface}{course['distance_m']}米・{direction}。右から馬番順。全頭診断と近走の原文全文は分析面にも掲載。",
+                      WIDTH - 35, 1110, WIDTH - 70, 34, 9)
+
     def flow(self, title, paragraphs, compare_sectionals=False):
         total = sum(len(compact(heading + text)) for heading, text in paragraphs) + 18 * len(paragraphs)
         bands = 2 if compare_sectionals else 3
@@ -260,19 +320,25 @@ class Newspaper:
         for row in paper["diagnoses"]:
             diagnoses.append((f"{number(row.get('horse_no'))}番　{row['horse_name']}",
                               f"本紙印{row.get('mark') or '無印'}。{row['reason']}。"))
-        self.flow("全頭診断", diagnoses)
+        self.full_racecard()
         paragraphs = []
         supporting_reasons = []
         for record, execution in zip(records, p["executions"], strict=True):
             marks = "、".join(f"{row['mark']}{row['horse_name']}" for row in record["picks"]) or "判断保留"
             reason = next((row["reason"] for row in record["diagnoses"]
                            if record["picks"] and row["horse_name"] == record["picks"][0]["horse_name"]), record.get("skip_reason") or "")
-            tickets = "、".join(f"{BET_NAMES[row['type']]}{','.join(map(str, row['horse_nos']))}番各百円" for row in record["tickets"]) or f"買い目は見送り。{record.get('skip_reason') or '保存原本に買い目なし'}"
-            short_reason = reason if record["forecaster_id"] in ("HONSHI", "RIO-REPORTER-01") else reason.split("。")[0]
+            tickets = "、".join(f"{BET_NAMES[row['type']]}{'－'.join(map(str, row['horse_nos']))}番{row['stake_yen']}円" for row in record["tickets"]) or f"買い目は見送り。{record.get('skip_reason') or '保存原本に買い目なし'}"
             probability = record.get("win_probabilities")
             top = record["picks"][0] if record["picks"] else None
             probability_note = f"未校正参考確率{probability[str(top['horse_no'])] * 100:.1f}％。" if probability and top else ""
-            paragraphs.append((record["display_name"], f"{record['specialty']}。{execution_label(record, execution)}。{marks}。{short_reason}。{probability_note}紙上参考・{tickets}。"))
+            saved_note = f"予想保存{paper_time(p['forecast']['saved_at'])}。"
+            finished_at = record.get("execution", {}).get("finished_at")
+            if finished_at:
+                saved_note = f"実行完了{paper_time(finished_at)}。" + saved_note
+            paragraphs.append((record["display_name"], f"{execution_label(record, execution)}。{marks}。{probability_note}{saved_note}紙上参考・{tickets}。"))
+            review_reason = record.get("review_reason")
+            if review_reason:
+                reason += "。座談会後の判断理由。" + review_reason
             supporting_reasons.append((f"評価補足／{record['display_name']}", f"{execution['label']}。{reason}。"))
         self.flow("本紙・担当別の結論", paragraphs)
         self.flow("判断の根拠と情報の範囲", [
@@ -283,6 +349,7 @@ class Newspaper:
             ("座談会の区分", "巻末は保存された一次予想を基にした自動編集の座談会です。独立AI同士の実対話や学習完了の実績ではありません。"),
             *([("参考確率の区分", "専門評価を固定温度で変換した未学習・未校正の評価用ベースラインです。実証済みの勝率や学習改善ではありません。欠損する担当の確率は作っていません。")]
               if any(record.get("probability_model") for record in records) else []),
+            *diagnoses,
             *supporting_reasons,
             *[(row["horse_name"], "。".join(f"{r.get('date')}・{r.get('race_name') or r.get('venue')}・{number(r.get('finish'))}着・上がり{number(r.get('last_3f'))}秒"
                                              for r in (row.get("history") or [])[:4]) or "掲載済み過去走資料なし。")
@@ -335,7 +402,8 @@ def render_newspaper(payload, output, font_file):
             pngs.append(path)
     layout = {"schema": "prism.newspaper_layout/v1", "writing_mode": "vertical-rl",
               "source_forecast_sha256": payload["original_forecast_sha256"],
-              "text_chunks": paper.chunks, "orientation": paper.orientation}
+              "text_chunks": paper.chunks, "orientation": paper.orientation,
+              "page_sections": paper.page_sections}
     (output / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
     return pdf, pngs, layout
 
@@ -352,6 +420,11 @@ def verify_newspaper(payload, pdf, pngs, layout):
     for horse in payload["forecast"]["runners"]:
         if comparison_text(horse["horse_name"]) not in text:
             failures.append("HORSE_NAME_MISSING:" + horse["horse_name"])
+    if document.page_count < 2 or layout.get("page_sections", [{}] * 2)[1].get("title") != "馬柱・全頭一覧":
+        failures.append("SECOND_PAGE_FULL_RACECARD_MISSING")
+    elif any(comparison_text(horse["horse_name"]) not in comparison_text(document[1].get_text())
+             for horse in payload["card"]["runners"] if horse.get("status") not in ("SCRATCHED", "EXCLUDED")):
+        failures.append("SECOND_PAGE_HORSE_NAME_MISSING")
     for page in document:
         for block in page.get_text("dict")["blocks"]:
             for line in block.get("lines", []):

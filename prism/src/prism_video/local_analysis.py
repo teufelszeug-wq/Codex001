@@ -41,6 +41,9 @@ def checked_metadata(metadata, checked_at=None, *, allow_future_source=False):
         raise ValueError("race_id, horse_name, source_url and reviewer required")
     if not re.fullmatch(r"\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}", metadata["race_id"]):
         raise ValueError("invalid race_id")
+    horse_no = metadata.get("horse_no")
+    if horse_no is not None and (type(horse_no) is not int or horse_no < 1):
+        raise ValueError("horse_no must be a positive integer")
     source = urlsplit(metadata["source_url"])
     if source.scheme != "https" or not source.hostname or source.username or source.password:
         raise ValueError("HTTPS source URL without credentials required")
@@ -64,6 +67,7 @@ def checked_metadata(metadata, checked_at=None, *, allow_future_source=False):
         "schema": "prism.local_video_evidence/v1",
         "evidence_id": "VIDEO-" + str(uuid4()),
         "race_id": metadata["race_id"], "horse_name": metadata["horse_name"],
+        **({"horse_no": horse_no} if horse_no is not None else {}),
         "source_url": metadata["source_url"], "source_date": source_day.isoformat() if source_day else None,
         "source_date_status": "PROVIDED" if source_day else "UNKNOWN",
         "source_publisher": metadata.get("source_publisher"),

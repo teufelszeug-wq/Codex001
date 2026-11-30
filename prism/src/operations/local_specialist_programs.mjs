@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import * as legacy from './local_specialist_programs_v1_0_0.mjs';
 
 const sha = value => createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex');
 const SOURCE_SHA256 = sha(readFileSync(new URL(import.meta.url), 'utf8'));
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const DAY = 86_400_000;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 const mean = values => values.length ? values.reduce((total, value) => total + value, 0) / values.length : null;
@@ -198,6 +199,28 @@ export function getLocalProgram(method) {
       predictive_performance: 'UNVALIDATED', calibrated_win_probability: false } };
 }
 
+// Historical receipts resolve to their exact archived algorithm. They are
+// never relabelled with the current implementation or version.
+export function getLocalProgramVersion(method, version, implementation) {
+  const module = version === VERSION ? { getLocalProgram } : version === '1.0.0' ? legacy : null;
+  if (!module) throw new Error('UNKNOWN_LOCAL_PROGRAM_VERSION:' + version);
+  const descriptor = module.getLocalProgram(method);
+  if (implementation !== undefined && descriptor.implementation_sha256 !== implementation) {
+    throw new Error('UNKNOWN_LOCAL_PROGRAM_IMPLEMENTATION:' + implementation);
+  }
+  return descriptor;
+}
+
+export function replayLocalProgram({ programVersion, implementationSha256, ...args }) {
+  getLocalProgramVersion(args.agent.method, programVersion, implementationSha256);
+  return programVersion === '1.0.0' ? legacy.executeLocalProgram(args) : executeLocalProgram(args);
+}
+
+export function versionedLocalProgramInput(method, version, card, evidence = []) {
+  getLocalProgramVersion(method, version);
+  return version === '1.0.0' ? legacy.localProgramInput(method, card, evidence) : localProgramInput(method, card, evidence);
+}
+
 export function localProgramInput(method, card, evidence = []) {
   const fields = programs[method]?.[1];
   if (!fields) throw new Error('unknown local specialist program: ' + method);
@@ -214,23 +237,26 @@ export function localProgramInput(method, card, evidence = []) {
 }
 
 function validateInputs(card, evidence, asOf) {
+  const validTime = value => typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && finite(Date.parse(value));
   const cutoff = Date.parse(asOf), off = Date.parse(card.off_at);
-  if (!/(?:Z|[+-]\d{2}:\d{2})$/.test(asOf) || !/(?:Z|[+-]\d{2}:\d{2})$/.test(card.off_at) ||
-      !finite(cutoff) || !finite(off) || cutoff >= off || !Array.isArray(card.active_runners) || !card.active_runners.length ||
+  if (!validTime(asOf) || !validTime(card.off_at) || !validTime(card.captured_at) ||
+      cutoff >= off || !Array.isArray(card.active_runners) || !card.active_runners.length ||
       new URL(card.official_url).protocol !== 'https:' || !/^\d{4}-\d{2}-\d{2}$/.test(card.race_date)) {
     throw new Error('local program requires sourced pre-race inputs and a valid clock');
   }
-  if (finite(Date.parse(card.captured_at)) && Date.parse(card.captured_at) > cutoff) throw new Error('local program racecard is not available yet');
+  if (Date.parse(card.captured_at) > cutoff) throw new Error('local program racecard is not available yet');
   for (const horse of card.active_runners) for (const run of horse.history ?? []) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(run.date) || run.date >= card.race_date ||
-        (run.available_at && Date.parse(run.available_at) > cutoff)) throw new Error('local program prior result leaks target or future race');
+        (run.available_at !== undefined && (!validTime(run.available_at) || Date.parse(run.available_at) > cutoff))) {
+      throw new Error('local program prior result leaks target or future race');
+    }
   }
   for (const row of evidence) {
-    if (new URL(row.source_url).protocol !== 'https:' || !finite(Date.parse(row.available_at)) || Date.parse(row.available_at) > cutoff) {
+    if (new URL(row.source_url).protocol !== 'https:' || !validTime(row.available_at) || Date.parse(row.available_at) > cutoff) {
       throw new Error('local program evidence is unavailable or lacks a source');
     }
     const validated = row.learning_validation;
-    if (validated && (!finite(Date.parse(validated.validated_at)) || Date.parse(validated.validated_at) > cutoff ||
+    if (validated && (!validTime(validated.validated_at) || Date.parse(validated.validated_at) > cutoff ||
         !/^\d{4}-\d{2}-\d{2}$/.test(validated.last_race_date) || validated.last_race_date >= card.race_date)) {
       throw new Error('local program learning validation leaks future information');
     }
@@ -238,6 +264,7 @@ function validateInputs(card, evidence, asOf) {
 }
 
 export function executeLocalProgram({ agent, card, evidence = [], asOf, phase = 'PRELIMINARY' }) {
+  if (!['PRELIMINARY', 'FINAL', 'UPDATE'].includes(phase)) throw new Error('unknown local program forecast phase');
   validateInputs(card, evidence, asOf);
   const descriptor = getLocalProgram(agent.method), input = localProgramInput(agent.method, card, evidence);
   const evaluate = programs[agent.method][0];
@@ -246,18 +273,22 @@ export function executeLocalProgram({ agent, card, evidence = [], asOf, phase = 
     return { ...value, score: finite(value.score) ? Number(value.score.toFixed(4)) : null,
       horse_no: horse.horse_no, horse_name: horse.horse_name, mark: null };
   });
+  const replayInput = { schema: 'prism.local_program_replay_input/v1', card: structuredClone(card),
+    evidence: structuredClone(evidence), as_of: asOf, phase };
   return { diagnoses, trace: { ...descriptor, input_sha256: sha({ program_id: descriptor.program_id,
     program_version: descriptor.program_version, phase, input }), input_sources: [...new Set([
-      card.official_url, ...evidence.filter(row => row.method === agent.method).map(row => row.source_url)])] } };
+      card.official_url, ...evidence.filter(row => row.method === agent.method).map(row => row.source_url)])],
+    replay_input: replayInput, replay_input_sha256: sha(replayInput) } };
 }
 
 export function verifyLocalProgramTrace(record) {
   const run = record?.execution;
   if (record?.mode !== 'independent_specialist_program' || record?.independent_execution !== true || run?.provider !== 'local_program') return false;
-  const expected = getLocalProgram(run.method);
-  return run.program_id === expected.program_id && run.program_version === expected.program_version &&
-    run.implementation_sha256 === expected.implementation_sha256 && /^[a-f0-9]{64}$/.test(run.input_sha256) &&
-    run.validation?.level === expected.validation.level && run.validation?.predictive_performance === 'UNVALIDATED';
+  try {
+    const expected = getLocalProgramVersion(run.method, run.program_version, run.implementation_sha256);
+    return run.program_id === expected.program_id && /^[a-f0-9]{64}$/.test(run.input_sha256) &&
+      run.validation?.level === expected.validation.level && run.validation?.predictive_performance === 'UNVALIDATED';
+  } catch { return false; }
 }
 
 export const verifyLocalProgramExecution = verifyLocalProgramTrace;

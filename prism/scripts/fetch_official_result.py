@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 from unicodedata import normalize
@@ -109,13 +110,61 @@ class NarResultRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch(url, timeout=15):
+def _write_once(path, payload):
+    """Create evidence exclusively; a byte-identical prior capture may be reused."""
+    try:
+        with path.open('xb') as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except FileExistsError:
+        if path.read_bytes() != payload:
+            raise ValueError(f'official source evidence already exists with different bytes: {path}')
+
+
+def _source_snapshot(raw_dir, race, requested_url, final_url, raw, timestamp, encoding):
+    directory = Path(raw_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    digest = sha256(raw).hexdigest()
+    raw_path = (directory / f'{digest}.html').resolve()
+    _write_once(raw_path, raw)
+    record = {
+        'schema': 'prism.official_result_source/v1', 'race_id': race,
+        'raw_path': str(raw_path), 'sha256': digest, 'official_url': final_url,
+        'requested_url': requested_url, 'captured_at': timestamp, 'encoding': encoding,
+        'actual_publication_time': None, 'timestamp_basis': 'observed_at_collection',
+    }
+    suffix = sha256(timestamp.encode('utf-8')).hexdigest()[:16]
+    metadata_path = (directory / f'{digest}-{suffix}.json').resolve()
+    _write_once(metadata_path, (json.dumps(record, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode('utf-8'))
+    return {**record, 'metadata_path': str(metadata_path)}
+
+
+def _encoding_for(raw, decoded):
+    # read_jra returns the response-decoded source, but not the charset header.
+    # Keep a charset which reproduces that exact source for later revalidation.
+    for encoding in ('cp932', 'utf-8-sig', 'utf-8', 'shift_jis'):
+        try:
+            if raw.decode(encoding, errors='strict') == decoded:
+                return encoding
+        except UnicodeError:
+            continue
+    raise ValueError('cannot preserve the official JRA response decoding')
+
+
+def fetch(url, timeout=15, raw_dir=None):
+    snapshot = None
     host = urlsplit(url).hostname
     if host in {'jra.go.jp', 'www.jra.go.jp'}:
         identity = jra_identity(url, result=True)
         final_url, raw, body = read_jra(url, timeout)
         if jra_identity(final_url, result=True) != identity:
             raise ValueError('JRA response changed result identity')
+        captured_at = datetime.now(timezone.utc).isoformat()
+        if raw_dir is not None:
+            day, _, venue, _, _, race_no = identity
+            snapshot = _source_snapshot(raw_dir, f'{day}-JRA-{venue}-{race_no:02d}',
+                                        url, final_url, raw, captured_at, _encoding_for(raw, body))
         race, finishers, payouts = parse_jra(html.fromstring(body), identity)
     else:
         identity = nar_identity(url, result=True)
@@ -127,8 +176,78 @@ def fetch(url, timeout=15):
             raw = response.read(3_000_001)
         if len(raw) > 3_000_000:
             raise ValueError('result source too large')
+        captured_at = datetime.now(timezone.utc).isoformat()
+        if raw_dir is not None:
+            day, venue_code, race_no = identity
+            venue = VENUES[venue_code][1]
+            snapshot = _source_snapshot(raw_dir, f'{day.replace("-", "")}-NAR-{venue}-{race_no:02d}',
+                                        url, final_url, raw, captured_at, 'utf-8-sig')
         race, finishers, payouts = parse_nar(html.fromstring(raw.decode('utf-8-sig')), identity)
-    return result_record(race, finishers, payouts, final_url, raw, datetime.now(timezone.utc).isoformat())
+    record = result_record(race, finishers, payouts, final_url, raw, captured_at)
+    if snapshot is not None:
+        record['source_snapshot'] = snapshot
+        verify_source_snapshot(record)
+    return record
+
+
+def verify_source_snapshot(result, *, raw_path=None, metadata_path=None, name_correction_card=None):
+    """Re-read bytes and parse again; hashes alone do not validate result fields.
+
+    Legacy results without a source snapshot remain readable by old callers.
+    A caller using new snapshot evidence must invoke this verifier before use.
+    """
+    snapshot = result.get('source_snapshot')
+    if not snapshot:
+        return False
+    raw = Path(raw_path or snapshot['raw_path']).read_bytes()
+    if (sha256(raw).hexdigest() != snapshot['sha256'] or
+            snapshot['sha256'] != result.get('source_sha256')):
+        raise ValueError('official result raw source hash mismatch')
+    metadata = json.loads(Path(metadata_path or snapshot['metadata_path']).read_text(encoding='utf-8'))
+    if metadata != {key: value for key, value in snapshot.items() if key != 'metadata_path'}:
+        raise ValueError('official result snapshot metadata mismatch')
+    if (snapshot['official_url'] != result.get('official_source') or
+            snapshot['race_id'] != result.get('race_id') or
+            snapshot['captured_at'] != result.get('observed_at')):
+        raise ValueError('official result snapshot identity or observation mismatch')
+    page = html.fromstring(raw.decode(snapshot['encoding'], errors='strict'))
+    if urlsplit(snapshot['official_url']).hostname in {'jra.go.jp', 'www.jra.go.jp'}:
+        identity = jra_identity(snapshot['official_url'], result=True)
+        race, finishers, payouts = parse_jra(page, identity)
+    else:
+        identity = nar_identity(snapshot['official_url'], result=True)
+        race, finishers, payouts = parse_nar(page, identity)
+    parsed = result_record(race, finishers, payouts, snapshot['official_url'], raw, snapshot['captured_at'])
+    if result.get('name_corrections'):
+        if not name_correction_card or result['name_corrections'] != name_correction_card.get('name_corrections'):
+            raise ValueError('result full-name corrections need their retained pre-race source')
+        from resolve_official_horse_names import resolve_result_names
+        parsed = resolve_result_names(parsed, name_correction_card)
+    for key, value in parsed.items():
+        if result.get(key) != value:
+            raise ValueError(f'official result differs from captured raw source: {key}')
+    return True
+
+
+def verify_saved_source(result, directory, *, card=None):
+    """Resolve a restored ZIP's sidecars without editing its original JSON."""
+    snapshot = result.get('source_snapshot')
+    if not snapshot:
+        return False
+    directory = Path(directory)
+    digest = result.get('source_sha256')
+    if not isinstance(digest, str) or not re.fullmatch('[a-f0-9]{64}', digest):
+        raise ValueError('official source hash required')
+    original_raw = Path(snapshot.get('raw_path', ''))
+    original_metadata = Path(snapshot.get('metadata_path', ''))
+    raw_path = original_raw if original_raw.is_file() else directory / f'official-result-source-{digest}.html'
+    metadata_path = original_metadata if original_metadata.is_file() else directory / f'official-result-source-{digest}.json'
+    if not raw_path.is_file():
+        raw_path = directory / 'official-sources' / f'{digest}.html'
+    if not metadata_path.is_file():
+        metadata_path = directory / 'official-sources' / original_metadata.name
+    return verify_source_snapshot(result, raw_path=raw_path, metadata_path=metadata_path,
+                                  name_correction_card=card)
 
 
 def result_record(race, finishers, payouts, url, raw, timestamp):
@@ -145,7 +264,10 @@ def result_record(race, finishers, payouts, url, raw, timestamp):
     return {
         'schema': 'prism.official_result/v1', 'race_id': race, 'official_source': url,
         'source_sha256': sha256(raw).hexdigest(), 'published_at': timestamp,
-        'published_at_basis': 'observed_at_collection', 'finishers': finishers, 'payouts': payouts,
+        # published_at is retained for legacy settlement callers. It has never
+        # established the authority's actual publication time.
+        'published_at_basis': 'observed_at_collection', 'observed_at': timestamp,
+        'actual_publication_time': None, 'finishers': finishers, 'payouts': payouts,
         'refunded_horse_nos': sorted(returned), 'complete_payout_types': sorted({row['type'] for row in payouts}),
         'complete_payouts': False,
     }
@@ -153,10 +275,25 @@ def result_record(race, finishers, payouts, url, raw, timestamp):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--url', required=True)
-    parser.add_argument('--out', type=Path, required=True)
+    operation = parser.add_mutually_exclusive_group(required=True)
+    operation.add_argument('--url')
+    operation.add_argument('--verify-result', type=Path)
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--source-directory', type=Path)
+    parser.add_argument('--card', type=Path)
+    parser.add_argument('--raw-dir', type=Path,
+                        help='Preserve immutable official HTML and capture metadata beside the result')
     args = parser.parse_args()
-    result = fetch(args.url)
+    if args.verify_result:
+        result = json.loads(args.verify_result.read_text(encoding='utf-8'))
+        card = json.loads(args.card.read_text(encoding='utf-8')) if args.card else None
+        verified = verify_saved_source(result, args.source_directory or args.verify_result.parent, card=card)
+        print(json.dumps({'raw_source_verified': verified, 'race_id': result['race_id'],
+                          'actual_publication_time': result.get('actual_publication_time')}))
+        return
+    if args.out is None:
+        parser.error('--out is required when fetching')
+    result = fetch(args.url, raw_dir=args.raw_dir)
     with args.out.open('x', encoding='utf-8') as out:
         json.dump(result, out, ensure_ascii=False, indent=2)
         out.write('\n')

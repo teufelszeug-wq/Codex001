@@ -1,23 +1,16 @@
 """Regression tests for the production JC settlement authorization branch."""
-import json
-import re
+import sys
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
+from unittest.mock import patch
 
-SOURCE = Path(__file__).resolve().parents[1] / 'scripts' / 'run_race_day.py'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from run_race_day import require_settlement_checkpoint
 
 def check(checkpoint, version, race='20261129-JRA-TOKYO-12'):
-    # Execute the actual production branch, not a duplicate implementation.
-    import ast
-    tree = ast.parse(SOURCE.read_text(encoding='utf-8'))
-    matches = [n for n in ast.walk(tree) if isinstance(n, ast.If)
-               and ast.unparse(n.test) == "path.name == '20261129-JRA-TOKYO-12'"]
-    assert len(matches) == 1
-    module = ast.Module(body=matches, type_ignores=[])
-    exec(compile(module, str(SOURCE), 'exec'), dict(
-        path=SimpleNamespace(name=race), version=version, re=re,
-        checkpoint_path=None, read_json=lambda _: checkpoint))
+    # The batch selection and direct settlement now share this production gate.
+    with patch('run_race_day.read_json', return_value=checkpoint):
+        require_settlement_checkpoint(Path(race), version)
 
 class TestJCSettlementGate(unittest.TestCase):
     def test_cases(self):

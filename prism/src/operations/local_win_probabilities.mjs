@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
+import * as legacyProbability from './local_win_probabilities_v1_0_0.mjs';
 
 const digest = value => createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex');
 export const WIN_PROBABILITY_MODEL_ID = 'prism-local-specialist-softmax';
-export const WIN_PROBABILITY_MODEL_VERSION = '1.0.0';
+export const WIN_PROBABILITY_MODEL_VERSION = '1.0.1';
 export const WIN_PROBABILITY_IMPLEMENTATION_SHA256 = digest(readFileSync(new URL(import.meta.url), 'utf8'));
 export const DEFAULT_WIN_PROBABILITY_TEMPERATURE = 12;
 const MAX_EXECUTION_AGE_MS = 60_000;
@@ -19,7 +20,7 @@ function scoreInputs(record) {
     ({ horse_no, horse_name, score })).sort((a, b) => a.horse_no - b.horse_no) : [];
 }
 
-function evaluate({ record, card, evidence, asOf, temperature, checkCardInputs }) {
+function evaluate({ record, card, evidence, asOf, temperature }) {
   if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature <= 0) {
     throw new RangeError('softmax temperature must be a finite positive number');
   }
@@ -51,7 +52,7 @@ function evaluate({ record, card, evidence, asOf, temperature, checkCardInputs }
   if (record?.saved_at !== undefined || record?.content_sha256 !== undefined) return unavailable('SAVED_FORECAST_IMMUTABLE');
   if (record?.win_probabilities !== undefined || record?.probability_model !== undefined) return unavailable('PROBABILITIES_ALREADY_RECORDED');
   if (run?.provider !== 'local_program' || record?.mode !== 'independent_specialist_program') return unavailable('LOCAL_PROGRAM_REQUIRED');
-  if (!record?.execution_id || !verifyLocalSpecialistRecord(record, checkCardInputs ? { card, evidence } : {})) {
+  if (!record?.execution_id || !verifyLocalSpecialistRecord(record, { card, evidence, scoringOnly: true })) {
     return unavailable('PROGRAM_PROVENANCE_MISMATCH');
   }
   if (typeof card?.race_id !== 'string' || !card.race_id.trim() || card.source_verified !== true ||
@@ -96,7 +97,7 @@ function evaluate({ record, card, evidence, asOf, temperature, checkCardInputs }
  */
 export function buildLocalWinProbabilities({ record, card, evidence = [], asOf,
   temperature = DEFAULT_WIN_PROBABILITY_TEMPERATURE }) {
-  return evaluate({ record, card, evidence, asOf, temperature, checkCardInputs: true });
+  return evaluate({ record, card, evidence, asOf, temperature });
 }
 
 /**
@@ -112,11 +113,21 @@ export function verifyLocalWinProbabilities(record, { raceId, offAt, runners, ca
         (offAt !== undefined && time(offAt) !== time(model.off_at)) ||
         (runners !== undefined && !equal(identities(runners), model.active_runners))) return false;
     const { win_probabilities, probability_model, ...unsaved } = record;
-    const context = card ?? { race_id: model.race_id, off_at: model.off_at,
-      captured_at: model.source_captured_at, source_sha256: model.source_card_sha256,
-      entry_stage: model.entry_stage, source_verified: true, active_runners: model.active_runners };
-    const expected = evaluate({ record: unsaved, card: context, evidence, asOf: model.created_at,
-      temperature: model.parameters?.temperature, checkCardInputs: !!card });
+    const retained = record.execution?.replay_input;
+    const context = card ?? retained?.card;
+    if (!context) return false;
+    const sourceEvidence = retained && evidence.length === 0 ? retained.evidence : evidence;
+    if (!verifyLocalSpecialistRecord(record, { card: context, evidence: sourceEvidence, scoringOnly: true })) return false;
+    if (model.model_version === '1.0.0') {
+      // The frozen old model is replayed only with original algorithm inputs.
+      // Descriptor-only legacy records remain readable but are not upgraded.
+      if (model.implementation_sha256 !== legacyProbability.WIN_PROBABILITY_IMPLEMENTATION_SHA256) return false;
+      return legacyProbability.verifyLocalWinProbabilities(record, { raceId, offAt, runners, card: context, evidence: sourceEvidence });
+    }
+    if (model.model_version !== WIN_PROBABILITY_MODEL_VERSION ||
+        model.implementation_sha256 !== WIN_PROBABILITY_IMPLEMENTATION_SHA256) return false;
+    const expected = evaluate({ record: unsaved, card: context, evidence: sourceEvidence, asOf: model.created_at,
+      temperature: model.parameters?.temperature });
     return equal(expected.win_probabilities, win_probabilities) && equal(expected.probability_model, probability_model);
   } catch {
     return false;

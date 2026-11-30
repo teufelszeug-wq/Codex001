@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 import sqlite3
+import subprocess
 from urllib.parse import urlsplit
 
 
@@ -130,7 +131,7 @@ def _ticket_key(kind, numbers):
 
 
 def _probabilities(record, numbers, field_changed):
-    supplied = record.get("win_probabilities")
+    supplied = record.get("applied_win_probabilities", record.get("win_probabilities"))
     if supplied is None:
         return None, "WIN_PROBABILITIES_NOT_RECORDED"
     if field_changed:
@@ -140,6 +141,40 @@ def _probabilities(record, numbers, field_changed):
             abs(sum(supplied.values()) - 1) > 1e-8):
         raise ValueError("win_probabilities must cover the saved field and sum to one")
     return supplied, None
+
+
+def _verify_probability_provenance(forecast, card):
+    """Re-use prospective verifiers before admitting baseline learning evidence.
+
+    This checks saved application evidence; it never learns from this result or
+    retrofits an application onto an existing forecast.
+    """
+    records = [r for r in forecast.get("records", []) if "probability_model" in r or
+               "applied_win_probabilities" in r or "local_calibration" in r]
+    if not records:
+        return {}
+    operations = Path(__file__).resolve().parents[1] / "operations"
+    module = (operations / "local_calibrated_probabilities.mjs").as_uri()
+    baseline_module = (operations / "local_win_probabilities.mjs").as_uri()
+    program = ("import {readFileSync} from 'node:fs'; import {verifyAppliedLocalCalibration} from " +
+               json.dumps(module) + "; import {verifyLocalWinProbabilities} from " + json.dumps(baseline_module) +
+               "; const x=JSON.parse(readFileSync(0,'utf8'));const context={raceId:x.forecast.race_id,"
+               "offAt:x.forecast.off_at,runners:x.forecast.runners,savedAt:x.forecast.saved_at,"
+               "card:x.card??undefined};"
+               "if(!x.records.every(r=>verifyAppliedLocalCalibration(r,context)))process.exit(2);"
+               "process.stdout.write(JSON.stringify(Object.fromEntries(x.records.map(r=>"
+               "[r.forecaster_id,verifyLocalWinProbabilities(r,context)]))));")
+    try:
+        check = subprocess.run(["node", "--input-type=module", "-e", program],
+            # Program hashes seal the original JSON order. Canonical DB/event
+            # hashes remain sorted, but the replay transport must preserve it.
+            input=json.dumps({"records": records, "forecast": forecast, "card": card}, ensure_ascii=False),
+            capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ValueError("local probability provenance verifier unavailable") from error
+    if check.returncode:
+        raise ValueError("saved applied calibration failed provenance verification")
+    return json.loads(check.stdout)
 
 
 def _scores(probabilities, winners):
@@ -153,9 +188,9 @@ def _scores(probabilities, winners):
 def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=None):
     """Append a verified-input review; exact replays do not create another event.
 
-    Unknown official publication time is retained as unknown. Such reviews are
-    descriptive only and never enter point-in-time learning. `recorded_at` is
-    also an availability boundary, even when the result was published earlier.
+    An observed collection time is a conservative result-availability boundary,
+    not proof of the official publication time. Unknown availability is kept
+    descriptive only. `recorded_at` is a further learning-availability boundary.
     """
     recorded = _time(recorded_at, "recorded_at")
     race_id = _text(forecast.get("race_id"), "race_id")
@@ -216,7 +251,8 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
     conditions = {"venue": (card or {}).get("venue"), "surface": (card or {}).get("course", {}).get("surface"),
                   "distance_m": (card or {}).get("course", {}).get("distance_m"),
                   "authority": (card or {}).get("authority")}
-    card_runners = {r["horse_no"]: r for r in (card or {}).get("runners", [])}
+    card_runners = {r["horse_no"]: r for r in (card or {}).get("active_runners", (card or {}).get("runners", []))}
+    provenance = _verify_probability_provenance(forecast, card)
     reviews, entity_reviews = [], []
     for record in records:
         agent = _text(record.get("forecaster_id"), "forecaster_id")
@@ -251,6 +287,14 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
                   "top_pick": top, "top_pick_won": top in winners if top is not None else None,
                   "tickets": ticket_reviews, "win_probabilities": probabilities,
                   "probability_model": record.get("probability_model"),
+                  "probability_provenance_verified": provenance.get(agent, False),
+                  "baseline_win_probabilities": record.get("win_probabilities"),
+                  "local_calibration": record.get("local_calibration"),
+                  "probability_scoring_source": "APPLIED_VALIDATED_CALIBRATION" if "applied_win_probabilities" in record else "RECORDED_BASELINE",
+                  "result_time_basis": result.get("published_at_basis", "LEGACY_RECORDED_TIMESTAMP"),
+                  "actual_result_publication_time": result.get("actual_publication_time"),
+                  "result_observed_at": result.get("observed_at"), "result_available_at": published_at,
+                  "runner_identities": [{"horse_no": n, "horse_id": card_runners.get(n, h).get("horse_id"), "horse_name": h["horse_name"]} for n, h in by_number.items()],
                   "metrics": metrics, "metrics_unavailable_reason": missing,
                   "winner_horse_nos": sorted(winners), "conditions": conditions,
                   "reflection": "根拠と実着順を比較し、改善候補を蓄積。単一レースで重みを変更しない。",
@@ -275,6 +319,9 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
     payload = {"schema": "prism.local_feedback/v1", "id": feedback_id, "race_id": race_id,
                "forecast_sha256": forecast_hash, "result_source_sha256": result_hash,
                "official_source": result["official_source"], "result_published_at": published_at,
+               "result_time_basis": result.get("published_at_basis", "LEGACY_RECORDED_TIMESTAMP"),
+               "actual_result_publication_time": result.get("actual_publication_time"),
+               "result_observed_at": result.get("observed_at"), "result_available_at": published_at,
                "recorded_at": recorded_at, "forecaster_count": len(reviews), "entity_review_count": len(entity_reviews),
                "available_for_learning": published is not None, "source_authenticity_verified": False,
                "unavailable_reason": None if published is not None else "RESULT_PUBLICATION_TIME_UNKNOWN"}
@@ -289,7 +336,7 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
                             forecast["off_at"], published_at, recorded_at, recorded_at if published else None,
                             encode(conditions), encode(payload)))
         connection.execute("INSERT INTO lf_input_originals VALUES(?,?)", (feedback_id,
-            encode({"forecast": forecast, "result": result, "settlement": settlement, "card": card})))
+            json.dumps({"forecast": forecast, "result": result, "settlement": settlement, "card": card}, ensure_ascii=False)))
         connection.executemany("INSERT INTO lf_agent_reviews VALUES(?,?,?)", [(feedback_id, r["agent_id"], encode(r)) for r in reviews])
         connection.executemany("INSERT INTO lf_entity_reviews VALUES(?,?,?,?,?)", [(feedback_id, a, k, i, encode(r)) for a, k, i, r in entity_reviews])
     return {**payload, "created": True}
@@ -323,7 +370,9 @@ def read_feedback_context(db_path, *, as_of, current_race_id=None, forecaster_id
         groups, reviews = {}, []
         for row in rows:
             review = json.loads(row["review_json"])
-            reviews.append({"feedback_id": row["id"], "race_id": row["race_id"], "available_at": row["eligible_at"], **review})
+            reviews.append({"feedback_id": row["id"], "race_id": row["race_id"], "available_at": row["eligible_at"],
+                "forecast_saved_at": row["forecast_saved_at"], "off_at": row["off_at"],
+                "forecast_sha256": row["forecast_hash"], "result_source_sha256": row["result_hash"], **review})
             key = row["agent_id"] + ":" + row["condition_json"]
             group = groups.setdefault(key, {"agent_id": row["agent_id"], "conditions": json.loads(row["condition_json"]),
                                             "races": 0, "stake_yen": 0, "payout_yen": 0, "profit_yen": 0,
@@ -360,9 +409,12 @@ def read_feedback_context(db_path, *, as_of, current_race_id=None, forecaster_id
             if (_time(candidate["created_at"], "candidate created_at") <= cutoff and
                     current_race_id not in candidate["race_ids"] and
                     (forecaster_id is None or candidate["agent_id"] == forecaster_id)):
-                old = candidates.get(candidate["agent_id"])
+                # Keep one latest candidate per exact cohort, so training for
+                # another surface/model cannot hide the applicable one.
+                key = (candidate["agent_id"], digest(candidate.get("target_scope")))
+                old = candidates.get(key)
                 if old is None or _time(candidate["created_at"], "created_at") > _time(old["created_at"], "created_at"):
-                    candidates[candidate["agent_id"]] = candidate
+                    candidates[key] = candidate
     return {"schema": "prism.local_feedback_context/v1", "as_of": as_of, "current_race_id": current_race_id,
             "reviews": reviews, "condition_performance": list(groups.values()),
             "validated_calibration_candidates": list(candidates.values()),
@@ -394,67 +446,113 @@ def read_entity_feedback(db_path, *, subject_type, source_identity, as_of, curre
             "reviews": sorted(rows, key=lambda row: (_time(row["available_at"], "available_at"), row["feedback_id"], row["agent_id"]))}
 
 
-def build_calibration_candidate(db_path, *, forecaster_id, as_of, created_at, min_train=20, min_validation=10):
-    """Fit a temperature on older races, test once on a later untouched block.
+def calibration_scope(review):
+    model = review.get("probability_model") or {}
+    execution = review.get("execution") or {}
+    return {"conditions": review.get("conditions"),
+            "probability_model": {k: model.get(k) for k in ("schema", "model_id", "model_version", "implementation_sha256", "parameters")},
+            "source_program": {k: execution.get(k) for k in ("provider", "method", "program_id", "program_version", "implementation_sha256")}}
 
-    A candidate is exposed to next-race input only if chronological holdout
-    log-loss improves and Brier does not worsen. Missing data yields a recorded
-    unadopted candidate, never fabricated performance.
+
+def _application_scope(scope, history):
+    conditions = scope["conditions"] or {}
+    model, program = scope["probability_model"], scope["source_program"]
+    return (set(conditions) == {"authority", "venue", "surface", "distance_m"} and
+            all(conditions.get(k) is not None for k in conditions) and
+            all(model.get(k) for k in ("schema", "model_id", "model_version", "implementation_sha256", "parameters")) and
+            all(program.get(k) for k in program) and program["provider"] == "local_program" and
+            all(row["probability_provenance_verified"] is True and row["runner_identities"] and
+                all(r.get("horse_id") for r in row["runner_identities"]) for row in history))
+
+
+def _history_row(row, review):
+    return {"feedback_id": row["id"], "race_id": row["race_id"], "available_at": row["eligible_at"],
+            "forecast_saved_at": row["forecast_saved_at"], "off_at": row["off_at"],
+            "forecast_sha256": row["forecast_hash"], "result_source_sha256": row["result_hash"],
+            "probabilities": review.get("baseline_win_probabilities", review["win_probabilities"]),
+            "probability_provenance_verified": review.get("probability_provenance_verified", False),
+            "winner_horse_nos": review["winner_horse_nos"], "runner_identities": review.get("runner_identities", []),
+            "target_scope": calibration_scope(review)}
+
+
+def build_calibration_candidate(db_path, *, forecaster_id, as_of, created_at, min_train=20, min_validation=10):
+    """Fit one exact model/condition cohort; 20 older + 10 later races minimum.
+
+    Existing legacy probability records can still be assessed descriptively, but
+    cannot automatically alter a future version without a complete model scope.
     """
-    if type(min_train) is not int or type(min_validation) is not int or min_train < 2 or min_validation < 2:
-        raise ValueError("at least two train and two validation races required")
+    if type(min_train) is not int or type(min_validation) is not int or min_train < 20 or min_validation < 10:
+        raise ValueError("at least 20 train and 10 validation races required; minimum 30 races")
     if _time(as_of, "as_of") > _time(created_at, "created_at"):
         raise ValueError("candidate cannot be created before its data cutoff")
     with _connect(db_path) as connection:
         eligible = _eligible_rows(connection, as_of, agent_id=forecaster_id)
-        rows = [(r, json.loads(r["review_json"])) for r in eligible if json.loads(r["review_json"])["win_probabilities"] is not None]
+        rows = [(r, json.loads(r["review_json"])) for r in eligible
+                if json.loads(r["review_json"]).get("baseline_win_probabilities", json.loads(r["review_json"])["win_probabilities"]) is not None]
+        scope = calibration_scope(rows[-1][1]) if rows else {"conditions": None, "probability_model": {}, "source_program": {}}
+        rows = [(r, review) for r, review in rows if calibration_scope(review) == scope]
+        history = [_history_row(row, review) for row, review in rows]
         input_signature = digest({"agent_id": forecaster_id, "feedback_ids": [r["id"] for r, _ in rows],
             "min_train": min_train, "min_validation": min_validation, "temperatures": [0.75, 1, 1.25, 1.5, 2],
-            "algorithm": "chronological-temperature/v1"})
+            "algorithm": "chronological-temperature/v2", "target_scope": scope})
         candidate_id = "calibration_" + input_signature
         existing = connection.execute("SELECT payload_json FROM lf_calibration_candidates WHERE id=?", (candidate_id,)).fetchone()
         if existing:
             return json.loads(existing["payload_json"])
-        candidate = {"schema": "prism.local_temperature_candidate/v1", "agent_id": forecaster_id,
+        candidate = {"schema": "prism.local_temperature_candidate/v2", "agent_id": forecaster_id,
                      "as_of": as_of, "created_at": created_at, "race_ids": [r["race_id"] for r, _ in rows],
                      "feedback_ids": [r["id"] for r, _ in rows], "minimum_train_races": min_train,
-                     "minimum_validation_races": min_validation, "adopted": False,
+                     "minimum_validation_races": min_validation, "adopted": False, "application_eligible": False,
+                     "target_scope": scope, "validation_history": history, "history_canonical_json": encode(history), "history_sha256": digest(history),
                      "status": "INSUFFICIENT_PROBABILITY_HISTORY", "temperature": None,
+                     "training_feedback_ids": [], "validation_feedback_ids": [],
                      "train_races": 0, "validation_races": 0, "validation": None}
         if len(rows) >= min_train + min_validation:
             split = max(min_train, len(rows) - max(min_validation, len(rows) // 3))
             train, holdout = rows[:split], rows[split:]
             first_holdout_saved = min(_time(r["forecast_saved_at"], "saved_at") for r, _ in holdout)
             temporal = all(_time(r["eligible_at"], "available_at") < first_holdout_saved for r, _ in train)
-            candidate.update(train_races=len(train), validation_races=len(holdout))
+            candidate.update(train_races=len(train), validation_races=len(holdout),
+                training_feedback_ids=[r["id"] for r, _ in train], validation_feedback_ids=[r["id"] for r, _ in holdout])
             if not temporal:
                 candidate["status"] = "HISTORICAL_AVAILABILITY_UNVERIFIED"
             else:
                 def metrics(part, temperature):
-                    scores = [_scores(_temperature(v["win_probabilities"], temperature), set(v["winner_horse_nos"])) for _, v in part]
+                    scores = [_scores(_temperature(v.get("baseline_win_probabilities", v["win_probabilities"]), temperature),
+                                      set(v["winner_horse_nos"])) for _, v in part]
                     return {key: sum(s[key] for s in scores) / len(scores) for key in ("log_loss", "brier_score")}
                 temperature = min((0.75, 1.0, 1.25, 1.5, 2.0), key=lambda t: (metrics(train, t)["log_loss"], abs(t - 1)))
                 before, after = metrics(holdout, 1.0), metrics(holdout, temperature)
                 adopted = after["log_loss"] < before["log_loss"] - 1e-8 and after["brier_score"] <= before["brier_score"] + 1e-8
                 candidate.update(temperature=temperature, validation={"baseline": before, "candidate": after}, adopted=adopted,
+                                 application_eligible=bool(adopted and _application_scope(scope, history)),
                                  status="VALIDATED_LOCAL_CALIBRATION" if adopted else "HOLDOUT_DID_NOT_IMPROVE")
         candidate["id"] = candidate_id
-        candidate["content_sha256"] = digest(candidate)
-        old = connection.execute("SELECT payload_json FROM lf_calibration_candidates WHERE id=?", (candidate["id"],)).fetchone()
-        if old is None:
-            connection.execute("INSERT INTO lf_calibration_candidates VALUES(?,?,?,?,?)",
-                               (candidate["id"], forecaster_id, created_at, int(candidate["adopted"]), encode(candidate)))
+        candidate["canonical_json"] = encode(candidate)
+        candidate["content_sha256"] = sha256(candidate["canonical_json"].encode("utf-8")).hexdigest()
+        connection.execute("INSERT INTO lf_calibration_candidates VALUES(?,?,?,?,?)",
+                           (candidate["id"], forecaster_id, created_at, int(candidate["adopted"]), encode(candidate)))
     return candidate
 
 
 def apply_calibration(probabilities, candidate, *, as_of, target_race_id):
-    """Use only a validated candidate created before this new target cutoff."""
+    """Pure legacy-compatible calculation; prospective JS additionally binds scope."""
     if (candidate.get("status") != "VALIDATED_LOCAL_CALIBRATION" or candidate.get("adopted") is not True or
+            candidate.get("train_races", 0) < 20 or candidate.get("validation_races", 0) < 10 or
+            not 0 < (candidate.get("temperature") or 0) <= 2 or
             _time(candidate["created_at"], "created_at") > _time(as_of, "as_of") or target_race_id in candidate["race_ids"] or
-            candidate.get("content_sha256") != digest({k: v for k, v in candidate.items() if k != "content_sha256"})):
+            not verify_candidate_integrity(candidate)):
         raise ValueError("validated earlier calibration candidate required for an unseen race")
     if (not isinstance(probabilities, dict) or not probabilities or
             any(type(p) not in (int, float) or not math.isfinite(p) or p < 0 or p > 1 for p in probabilities.values()) or
             abs(sum(probabilities.values()) - 1) > 1e-8):
         raise ValueError("probabilities must sum to one")
     return _temperature(probabilities, candidate["temperature"])
+
+
+def verify_candidate_integrity(candidate):
+    if candidate.get("schema") == "prism.local_temperature_candidate/v2":
+        sealed = candidate.get("canonical_json")
+        return (isinstance(sealed, str) and sha256(sealed.encode("utf-8")).hexdigest() == candidate.get("content_sha256") and
+                json.loads(sealed) == {k: v for k, v in candidate.items() if k not in {"canonical_json", "content_sha256"}})
+    return candidate.get("content_sha256") == digest({k: v for k, v in candidate.items() if k != "content_sha256"})

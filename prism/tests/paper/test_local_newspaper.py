@@ -57,6 +57,15 @@ def test_eighteen_horse_source_text_and_local_program_status_survive_real_render
         assert comparison_text("合成試験のため仮想買い目も発行しない。") in text
         assert comparison_text("距離・馬場・展開は未補正") in text
         assert all(comparison_text(r["horse_name"]) in front for r in value["card"]["runners"])
+        card_page = comparison_text(doc[1].get_text())
+        assert comparison_text("馬柱・全頭一覧") in card_page
+        assert all(comparison_text(r["horse_name"]) in card_page for r in value["card"]["runners"])
+        assert comparison_text("枠番1・馬番1") in card_page
+        assert comparison_text("枠番6・馬番18") in card_page
+        assert comparison_text("本紙診断架空の過去走を比較した合成試験専用の判断。予測精度の認定ではありません。") in card_page
+        assert comparison_text("本紙・担当別の結論") in comparison_text(doc[2].get_text())
+    assert layout["page_sections"][1]["title"] == "馬柱・全頭一覧"
+    assert all(section["column_order"] == "right-to-left" for section in layout["page_sections"])
     assert len(pngs) >= 5
 
 
@@ -64,3 +73,22 @@ def test_provider_labels_keep_provisional_and_recorded_executions_distinct():
     assert publication_description({"scope": "EDITORIAL_PROVISIONAL"})[0] == "編集部暫定版"
     assert publication_description({"scope": "RECORDED_LOCAL_SPECIALISTS"})[0] == "専門プログラム実行版"
     assert publication_description({"scope": "RECORDED_MIXED_SPECIALISTS"})[0] == "専門予測実行版"
+
+
+def test_saved_time_execution_completion_and_exact_ticket_stake_are_printed(tmp_path):
+    font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if not font.exists():
+        pytest.skip("Japanese font needed")
+    value = payload()
+    value["forecast"]["records"][0].update(
+        tickets=[{"type": "QUINELLA", "horse_nos": [1, 2], "stake_yen": 100}],
+        review_reason="合成試験で質問への回答を記録し、判断を維持。")
+    value["forecast"]["records"][0]["execution"]["finished_at"] = "2026-11-28T17:59:00+09:00"
+    pdf, pngs, layout = render_newspaper(value, tmp_path, font)
+    assert verify_newspaper(value, pdf, pngs, layout)["passed"]
+    with fitz.open(pdf) as doc:
+        text = comparison_text("".join(page.get_text() for page in doc))
+    assert comparison_text("実行完了11月28日17時59分") in text
+    assert comparison_text("予想保存11月28日18時00分") in text
+    assert comparison_text("馬連1－2番100円") in text
+    assert comparison_text("座談会後の判断理由。合成試験で質問への回答を記録し、判断を維持。") in text

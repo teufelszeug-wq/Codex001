@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { buildForecasterReadiness, FORECAST_CONTRACT_SHA256, getForecasterContract, validateForecasterContracts } from './forecaster_contracts.mjs';
 import { executeLocalProgram } from './local_specialist_programs.mjs';
 import { buildLocalWinProbabilities } from './local_win_probabilities.mjs';
+import { applyValidatedLocalCalibration } from './local_calibrated_probabilities.mjs';
 
 const DAY_MS = 86_400_000;
 const MARKS = ['◎', '○', '▲', '△', '☆'];
@@ -393,6 +394,9 @@ export async function forecastSpecialist({ agent, card, evidence = [], priorFeed
     diagnoses, picks, tickets, stake_yen: tickets.length * 100,
     skip_reason: skipReason, review_reason: reviewReason,
   };
-  return local && card.entry_stage !== 'DECLARATIONS' ? { ...record, ...buildLocalWinProbabilities({ record: { forecaster_id: agent.id, ...record },
-    card, evidence, asOf: record.execution.finished_at }) } : record;
+  if (!local || card.entry_stage === 'DECLARATIONS') return record;
+  const completed = { forecaster_id: agent.id, ...record,
+    ...buildLocalWinProbabilities({ record: { forecaster_id: agent.id, ...record },
+      card, evidence, asOf: record.execution.finished_at }) };
+  return applyValidatedLocalCalibration(completed, { card, priorFeedback, asOf: record.execution.finished_at });
 }

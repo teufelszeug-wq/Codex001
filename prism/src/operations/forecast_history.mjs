@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
 import { verifyLocalWinProbabilities } from './local_win_probabilities.mjs';
+import { verifyAppliedLocalCalibration } from './local_calibrated_probabilities.mjs';
 
 const date = (v, field) => {
   if (typeof v !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(v) || !Number.isFinite(Date.parse(v))) throw new Error(field + ': offset-aware timestamp required');
@@ -59,6 +60,9 @@ export function createPreRaceLedger({ race_id, race_name, off_at, runners, recor
     if (Object.hasOwn(rec, 'probability_model') &&
         !verifyLocalWinProbabilities(rec, { raceId: race_id, offAt: off_at, runners })) {
       fail('local win probability provenance mismatch');
+    }
+    if (!verifyAppliedLocalCalibration(rec, { raceId: race_id, offAt: off_at, runners, savedAt: saved_at })) {
+      fail('applied local calibration provenance mismatch');
     }
   }
   if (!Array.isArray(source_refs) || !source_refs.every(x => typeof x === 'string' && x.trim())) fail('source refs invalid');
