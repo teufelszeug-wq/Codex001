@@ -56,5 +56,46 @@ class PublicationRegression(unittest.TestCase):
             self.assertEqual(result["newspaper_window"], "RACE_DAY_PRE")
             self.assertFalse(result["pre_day_complete"])
 
+
+    def test_invalid_artifacts_rejected_without_mutation(self):
+        artifact = self.root / "page.png"
+        artifact.write_bytes(b"fixture")
+        good = dict(path=str(artifact), sha256=hashlib.sha256(artifact.read_bytes()).hexdigest())
+        for pages, artifacts, message in (
+            (1, [], "rendered artifacts"),
+            (1, [dict(good, sha256="0"*64)], "changed after QA"),
+            (1, [dict(good, path=str(self.root / "missing.png"))], "changed after QA"),
+        ):
+            with self.subTest(pages=pages, artifacts=artifacts):
+                self.state.write_text(json.dumps(dict(race_id=self.args.race_id,
+                    status="PENDING_VISUAL_REVIEW", checklist={"QA": True},
+                    pages=pages, artifacts=artifacts)))
+                before = self.state.read_bytes()
+                with self.assertRaisesRegex(ValueError, message):
+                    self.ns["review"](self.args)
+                self.assertEqual(before, self.state.read_bytes())
+
+    def test_provisional_pre_day_is_not_complete(self):
+        class EarlierClock(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 11, 28, 12, 0, tzinfo=dt.timezone.utc)
+        self.ns["datetime"] = EarlierClock
+        artifact = self.root / "page.png"
+        artifact.write_bytes(b"fixture")
+        payload = self.root / "inputs.json"
+        payload.write_text(json.dumps(dict(card=dict(off_at="2026-11-29T15:40:00+09:00"),
+            forecast=dict(saved_at="2026-11-28T20:00:00+09:00"))))
+        for scope, expected in (("UNVERIFIED", False), ("RECORDED_LOCAL_SPECIALISTS", True)):
+            self.state.write_text(json.dumps(dict(race_id=self.args.race_id,
+                status="PENDING_VISUAL_REVIEW", checklist={"QA": True}, pages=1,
+                artifacts=[dict(path=str(artifact), sha256=hashlib.sha256(artifact.read_bytes()).hexdigest())],
+                scope=scope, paper_inputs=str(payload))))
+            result = self.ns["review"](self.args)
+            self.assertEqual(result["forecast_window"], "PRE_DAY")
+            self.assertEqual(result["newspaper_window"], "PRE_DAY")
+            self.assertEqual(result["pre_day_complete"], expected)
+
+
 if __name__ == "__main__":
     unittest.main()
