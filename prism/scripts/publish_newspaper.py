@@ -56,6 +56,8 @@ def publish(args):
         state = read(edition / "publication-state.json")
         if state["race_id"] != args.race_id or state["history"] != str(history):
             raise ValueError("resume identity or history mismatch")
+        if state.get("status") in ("PUBLISHED", "PROVISIONAL_PUBLISHED") or state.get("published_at"):
+            raise ValueError("published edition is immutable; omit --resume to create a new edition")
     else:
         edition = args.out.resolve() / args.race_id / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         edition.mkdir(parents=True)
