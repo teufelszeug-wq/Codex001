@@ -188,7 +188,9 @@ def publish(args):
 def review(args):
     edition = args.resume.resolve()
     state = read(edition / "publication-state.json")
-    if state["race_id"] != args.race_id or state["status"] not in ("PENDING_VISUAL_REVIEW", "PROVISIONAL_PUBLISHED", "PUBLISHED"):
+    if state.get("status") in ("PUBLISHED", "PROVISIONAL_PUBLISHED") or state.get("published_at"):
+        raise ValueError("published edition is immutable; create a new edition for revised review")
+    if state["race_id"] != args.race_id or state["status"] != "PENDING_VISUAL_REVIEW":
         raise ValueError("only matching, successfully rendered editions can receive visual review")
     if not all(state["checklist"].get(name) for name in STAGES):
         raise ValueError("all required newspaper stages must pass before visual signoff")
@@ -213,7 +215,8 @@ def review(args):
     saved = datetime.fromisoformat(payload["forecast"]["saved_at"].replace("Z", "+00:00"))
     issued = datetime.fromisoformat(published_at)
     state["forecast_saved_at"] = payload["forecast"]["saved_at"]
-    state["forecast_window"] = "PRE_DAY" if saved.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE"
+    state["forecast_window"] = ("POST_RACE" if saved >= off else "PRE_DAY"
+        if saved.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE")
     state["newspaper_window"] = ("POST_RACE" if issued >= off else "PRE_DAY"
         if issued.astimezone(JST).date() < off.astimezone(JST).date() else "RACE_DAY_PRE")
     state["pre_day_complete"] = state["forecast_window"] == state["newspaper_window"] == "PRE_DAY"
