@@ -41,13 +41,16 @@ class PublicationRegression(unittest.TestCase):
                 self.assertEqual(before, self.state.read_bytes())
 
     def test_forecast_and_issue_windows_are_independent(self):
+        artifact = self.root / "page.png"
+        artifact.write_bytes(b"fixture")
+        artifacts = [dict(path=str(artifact), sha256=hashlib.sha256(artifact.read_bytes()).hexdigest())]
         payload = self.root / "inputs.json"
         for saved, expected in (("2026-11-28T21:00:00+09:00", "PRE_DAY"),
                                 ("2026-11-29T15:40:00+09:00", "POST_RACE"),
                                 ("2026-11-29T09:00:00+09:00", "RACE_DAY_PRE")):
             payload.write_text(json.dumps(dict(card=dict(off_at="2026-11-29T15:40:00+09:00"), forecast=dict(saved_at=saved))))
             self.state.write_text(json.dumps(dict(race_id=self.args.race_id, status="PENDING_VISUAL_REVIEW",
-                checklist={"QA": True}, pages=1, artifacts=[], scope="RECORDED_LOCAL_SPECIALISTS", paper_inputs=str(payload))))
+                checklist={"QA": True}, pages=1, artifacts=artifacts, scope="RECORDED_LOCAL_SPECIALISTS", paper_inputs=str(payload))))
             result = self.ns["review"](self.args)
             self.assertEqual(result["forecast_window"], expected)
             self.assertEqual(result["newspaper_window"], "RACE_DAY_PRE")
