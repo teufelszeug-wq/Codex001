@@ -1,0 +1,57 @@
+"""Regression tests against the actual publication entry point, without network."""
+import ast
+import datetime as dt
+import hashlib
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+from zoneinfo import ZoneInfo
+
+SOURCE = Path(__file__).resolve().parents[1] / "scripts" / "publish_newspaper.py"
+
+class PublicationRegression(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
+        names = {"read", "sha", "save", "review", "publish"}
+        module = ast.Module(body=[n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names], type_ignores=[])
+        class Clock(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 11, 29, 0, 0, tzinfo=dt.timezone.utc)
+        self.ns = dict(Path=Path, json=json, hashlib=hashlib, os=os, datetime=Clock,
+                       timezone=dt.timezone, JST=ZoneInfo("Asia/Tokyo"), re=__import__("re"), STAGES=["QA"])
+        exec(compile(module, str(SOURCE), "exec"), self.ns)
+        self.args = SimpleNamespace(resume=self.root, race_id="20261129-JRA-TOKYO-12",
+            history=self.root, reviewed_pages="1", visual_review="fixture review", reviewer="test")
+        self.state = self.root / "publication-state.json"
+
+    def test_published_resume_and_review_rejected_without_mutation(self):
+        for status in ("PUBLISHED", "PROVISIONAL_PUBLISHED"):
+            self.state.write_text(json.dumps(dict(status=status, race_id=self.args.race_id, history=str(self.root))))
+            before = self.state.read_bytes()
+            for method in ("publish", "review"):
+                with self.assertRaisesRegex(ValueError, "immutable"):
+                    self.ns[method](self.args)
+                self.assertEqual(before, self.state.read_bytes())
+
+    def test_forecast_and_issue_windows_are_independent(self):
+        payload = self.root / "inputs.json"
+        for saved, expected in (("2026-11-28T21:00:00+09:00", "PRE_DAY"),
+                                ("2026-11-29T15:40:00+09:00", "POST_RACE"),
+                                ("2026-11-29T09:00:00+09:00", "RACE_DAY_PRE")):
+            payload.write_text(json.dumps(dict(card=dict(off_at="2026-11-29T15:40:00+09:00"), forecast=dict(saved_at=saved))))
+            self.state.write_text(json.dumps(dict(race_id=self.args.race_id, status="PENDING_VISUAL_REVIEW",
+                checklist={"QA": True}, pages=1, artifacts=[], scope="RECORDED_LOCAL_SPECIALISTS", paper_inputs=str(payload))))
+            result = self.ns["review"](self.args)
+            self.assertEqual(result["forecast_window"], expected)
+            self.assertEqual(result["newspaper_window"], "RACE_DAY_PRE")
+            self.assertFalse(result["pre_day_complete"])
+
+if __name__ == "__main__":
+    unittest.main()
