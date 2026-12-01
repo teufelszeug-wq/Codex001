@@ -604,8 +604,12 @@ async function updateForecast({ card, directory, evidence, priorFeedback, modelI
   const winOdds = fieldValues(card, 'win_odds');
   const bodyWeights = fieldValues(card, 'body_weight');
   const trackCondition = card.track_condition ?? null;
+  // Version-local evidence must not survive when absent from the current input.
+  const inheritedMetadata = { ...previous.metadata };
+  delete inheritedMetadata.learning_context;
+  delete inheritedMetadata.unscored_video_observations;
   const metadata = {
-    ...previous.metadata, phase: 'UPDATE', publication_window: 'RACE_DAY_PRE', input_sha256: inputHash,
+    ...inheritedMetadata, phase: 'UPDATE', publication_window: 'RACE_DAY_PRE', input_sha256: inputHash,
     captured_at: card.captured_at, source_sha256: card.source_sha256,
     original_final_sha256: original.content_sha256, supplemental_evidence: facts, entry_status: card.runners,
     win_odds: winOdds, body_weights: bodyWeights, track_condition: trackCondition,
