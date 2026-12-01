@@ -13,9 +13,11 @@ from zipfile import ZipFile
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from fetch_official_result import fetch, verify_saved_source
+from fetch_official_result import fetch, parse_jra, result_record, verify_saved_source
+from fetch_jra_racecard import racecard_identity as jra_identity
+from lxml import html
 from run_race_day import (export_history, refresh_one, require_settlement_checkpoint, restore_history,
-                          saved_editions, settle_one, settle_saved_versions)
+                          saved_editions, settle_one, settle_saved_versions, _saved_results, _select_saved_result)
 
 RACE = '20261108-JRA-FUKUSHIMA-11'
 URL = 'https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1003202603021120261108/0A'
@@ -94,7 +96,7 @@ def test_versions_retries_and_official_corrections_preserve_each_original(tmp_pa
         revised = settle_saved_versions(directory, forecasts, URL, refresh_result=True)
     assert not revised['errors']
     assert all(row['feedback_created'] is True for row in revised['settlements'])
-    assert len(list(directory.glob('official-result-????????????????????????????????????????????????????????????????.json'))) == 2
+    assert len(_saved_results(directory)) == 2
     assert len(list(directory.glob('settlement-v*.json'))) == 4
     assert len(list(directory.glob('post-race-review-v*.json'))) == 4
     assert len(list(directory.glob('learning-feedback-v*.json'))) == 4
@@ -200,7 +202,7 @@ def test_legacy_alias_of_same_source_deduplicates_but_conflicting_payouts_fail(t
     directory, forecasts = originals(tmp_path / 'history')
     with patch('fetch_official_result.read_jra', return_value=source_bytes()):
         first = settle_one(directory, forecasts[0], URL)
-    result_path = directory / f"official-result-{first['result_source_sha256']}.json"
+    result_path = directory / first['result_file']
     legacy = json.loads(result_path.read_text())
     for field in ('source_snapshot', 'observed_at', 'published_at_basis', 'actual_publication_time'):
         legacy.pop(field)
@@ -284,3 +286,63 @@ def test_track_fetch_failure_can_retry_and_preserves_old_measurements(tmp_path):
         assert not (directory / 'racecard-v3.json').exists()
         assert refresh_one(tmp_path, directory, previous, 'synthetic-official-url')['status'] == 'UPDATED'
     assert (directory / 'racecard.json').read_bytes() == original
+
+
+def test_same_raw_v1_and_v2_normalizations_preserve_results_settlements_and_restore(tmp_path):
+    history = tmp_path / 'history'
+    directory, forecasts = originals(history)
+    source = SOURCE.replace('<td class="num">2</td>', '<td class="waku"><img alt="枠1白"></td><td class="num">2</td>')
+    source = source.replace('<td class="num">4</td>', '<td class="waku"><img alt="枠2黒"></td><td class="num">4</td>')
+    source = source.replace('</ul></div>', '<li><dl><dt>枠連</dt><dd><div class="line"><div class="num">1-2</div><div class="yen">170円</div></div></dd></dl></li></ul></div>')
+    with patch('fetch_official_result.read_jra', return_value=source_bytes(source)):
+        normalized = fetch(URL, raw_dir=directory / 'official-sources')
+    race, finishers, payouts = parse_jra(html.fromstring(source), jra_identity(URL, result=True), include_frames=False)
+    legacy = result_record(race, finishers, payouts, URL, source.encode(), normalized['observed_at'], normalization_version=1)
+    legacy['source_snapshot'] = deepcopy(normalized['source_snapshot'])
+    digest = legacy['source_sha256']
+    old_path = directory / f'official-result-{digest}.json'
+    write_json(old_path, legacy)
+    old_settlement = settle_one(directory, forecasts[0], None)
+    assert old_settlement['result_normalization_version'] == 1
+    before = {path: path.read_bytes() for path in directory.glob('*.json')}
+    with patch('run_race_day.fetch_result', return_value=normalized):
+        upgraded = settle_one(directory, forecasts[0], URL, refresh_result=True)
+    assert upgraded['result_source_sha256'] == old_settlement['result_source_sha256']
+    assert upgraded['result_normalization_version'] == 2
+    assert upgraded['result_file'] == f'official-result-{digest}-n2.json'
+    assert upgraded['settlement_file'] != old_settlement['settlement_file']
+    assert upgraded['feedback_id'] != old_settlement['feedback_id']
+    assert upgraded['feedback_created'] is True
+    assert len(_saved_results(directory)) == 2
+    # A compatible legacy alias may have another observation time. It must
+    # not replace the version-bound derivative's retained original bytes.
+    alias = deepcopy(normalized)
+    alias.pop('source_snapshot')
+    alias['published_at'] = '2026-11-10T09:00:00+09:00'
+    alias['observed_at'] = alias['published_at']
+    write_json(directory / 'official-result.json', alias)
+    assert all(path.read_bytes() == payload for path, payload in before.items())
+    assert settle_one(directory, forecasts[0], None)['feedback_created'] is False
+    assert settle_one(directory, forecasts[0], None)['result_normalization_version'] == 2
+    with sqlite3.connect(history / 'learning.sqlite') as con:
+        assert con.execute('SELECT count(*) FROM lf_feedback').fetchone()[0] == 2
+    archive = tmp_path / 'both-normalizations.zip'
+    export_history(history, archive, {'fixture': 'normalization-upgrade-preserves-originals'})
+    originals_bytes = {path.name: path.read_bytes() for path in directory.glob('*.json')}
+    shutil.rmtree(history)
+    restored = tmp_path / 'restored';restored.mkdir()
+    restore_history(restored, archive)
+    restored_race = restored / RACE
+    assert all((restored_race / name).read_bytes() == payload for name, payload in originals_bytes.items())
+    assert len(_saved_results(restored_race)) == 2
+    assert settle_one(restored_race, forecasts[0], None)['result_normalization_version'] == 2
+    with sqlite3.connect(restored / 'learning.sqlite') as con:
+        assert con.execute('SELECT count(*) FROM lf_feedback').fetchone()[0] == 2
+
+
+def test_result_selection_prefers_latest_normalization_within_latest_raw_capture():
+    old = {'source_sha256': 'a' * 64, 'published_at': '2026-11-08T18:00:00+09:00'}
+    modern = {**old, 'normalization_version': 2, 'published_at': '2026-11-08T17:00:00+09:00'}
+    assert _select_saved_result({'old': old, 'modern': modern}) is modern
+    corrected = {'source_sha256': 'b' * 64, 'published_at': '2026-11-08T19:00:00+09:00'}
+    assert _select_saved_result({'old': old, 'modern': modern, 'correction': corrected}) is corrected

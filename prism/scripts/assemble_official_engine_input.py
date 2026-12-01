@@ -12,13 +12,14 @@ from prism_engine.contracts import digest,validate,timestamp
 
 def assemble_engine_input(card, evidence, *, venue, surface, distance_m,
                           direction, class_rating, barrier_count, locked_at):
-    if card.get('schema')!='prism.official_racecard/v1':
+    if card.get('schema') not in {'prism.official_racecard/v1', 'prism.official_racecard/v2'}:
         raise ValueError('normalized official racecard required')
-    if card.get('source_verified') is not True:
+    synthetic = card.get('mode') == 'SYNTHETIC'
+    if card.get('source_verified') is not True and not synthetic:
         raise ValueError('official racecard identity has not been verified')
     # Use the same verified URL field as official_input_gate; never accept
     # a conflicting legacy alias or silently publish an unverified URL.
-    official_url = card.get('source_url')
+    official_url = card.get('source_url') or (card.get('official_url') if synthetic else None)
     if not isinstance(official_url, str) or not official_url.startswith('https://'):
         raise ValueError('verified official source_url required')
     if card.get('official_url') is not None and card['official_url'] != official_url:
@@ -31,11 +32,15 @@ def assemble_engine_input(card, evidence, *, venue, surface, distance_m,
     if timestamp(card['captured_at'])>locked:
         raise ValueError('racecard not available at prediction time')
     active=card['active_runners']
+    v2 = card['schema'] == 'prism.official_racecard/v2'
+    stage = card.get('declaration_stage', 'DRAW_CONFIRMED')
+    if stage not in {'ENTRIES_CONFIRMED', 'DRAW_CONFIRMED'} or not v2 and stage != 'DRAW_CONFIRMED':
+        raise ValueError('declaration stage rejected')
     # Never manufacture a gate position from list order: source-backed position required.
     for horse in active:
-        if type(horse.get('barrier_no')) is not int:
+        if stage == 'DRAW_CONFIRMED' and not v2 and type(horse.get('barrier_no')) is not int:
             raise ValueError('official barrier position required; list order is not evidence')
-    ids={str(r['horse_no']) for r in active}
+    ids={str(r['horse_id']) if v2 else str(r['horse_no']) for r in active}
     # A set comparison alone silently collapses duplicate official horse numbers.
     if len(ids)!=len(active):
         raise ValueError('duplicate horse number in official racecard')
@@ -49,8 +54,9 @@ def assemble_engine_input(card, evidence, *, venue, surface, distance_m,
         raise ValueError('complete evidence required for all active horses')
     runners=[];names={}
     for idx,horse in enumerate(active,1):
-        number=str(horse['horse_no'])
+        number=str(horse['horse_id']) if v2 else str(horse['horse_no'])
         entry=deepcopy(evidence[number])
+        original_evidence_hash = digest(entry)
         if not isinstance(entry,dict) or not entry.get('horse_id') or not entry.get('history'):
             raise ValueError('real horse identity and prior history required')
         if not isinstance(entry['history'],list):
@@ -111,8 +117,9 @@ def assemble_engine_input(card, evidence, *, venue, surface, distance_m,
         for observation in entry['history']:
             for audit_field in ('captured_at', 'observed_at', 'race_date', 'off_at'):
                 observation.pop(audit_field, None)
+        provenance = {'source_url': entry['source_url'], 'available_at': entry['available_at'], 'content_hash': original_evidence_hash}
         # Evidence must not overwrite racecard identities or the assigned barrier.
-        reserved = {'horse_no', 'frame_no', 'barrier_no', 'race_id', 'mode', 'schema'}
+        reserved = {'horse_no', 'frame_no', 'barrier_no', 'race_id', 'mode', 'schema', 'provenance'}
         overlap = reserved.intersection(entry)
         if overlap:
             raise ValueError('horse evidence overrides racecard fields: ' + ','.join(sorted(overlap)))
@@ -127,26 +134,26 @@ def assemble_engine_input(card, evidence, *, venue, surface, distance_m,
         if official_id is None or str(official_id).strip() == '':
             raise ValueError('official horse identity required for verified prediction')
         if str(official_id) != str(horse_id):
-            raise ValueError('horse evidence identity conflicts with official racecard')
+            raise ValueError('horse evidence identity mismatch; conflicts with official racecard')
         entry.pop('source_url');entry.pop('available_at')
         # Normalize identities for uniqueness: 123 and '123' denote one horse.
         # Keep the original ID type in the engine payload for compatibility.
         if str(horse_id) in {str(existing_id) for existing_id in names}:
             raise ValueError('duplicate horse identity')
         names[horse_id]=horse['horse_name']
-        runners.append({'horse_id':horse_id,'horse_no':horse['horse_no'],
-                        'frame_no':horse['frame_no'],
-                        'barrier_no':horse['barrier_no'],
+        runners.append({'horse_id':horse_id,'horse_no':horse.get('horse_no'),
+                        'frame_no':horse.get('frame_no'),
+                        'barrier_no':horse.get('barrier_no', horse.get('horse_no')) if stage == 'DRAW_CONFIRMED' else None,
                         'carried_weight':entry.pop('carried_weight'),
-                        'history':entry.pop('history'),**entry})
-    raw={'schema':'prism.engine.raw/v1','mode':'PRE_AVAILABLE',
+                        'history':entry.pop('history'),'provenance': provenance,**entry})
+    raw={'schema':'prism.engine.raw/v2','mode':'SYNTHETIC' if synthetic else 'PRE_AVAILABLE',
          'race':{'race_id':card['race_id'],'venue':venue,'surface':surface,
                  'distance_m':distance_m,'direction':direction,
                  'class_rating':class_rating,'cutoff':locked_at,
-                 'barrier_count':barrier_count},
+                 'barrier_count':barrier_count,'declaration_stage':stage},
          'runners':runners,
          'source':{'source_id':official_url,'available_at':card['captured_at'],
-                   'content_hash':''}}
+                   'content_hash':'','racecard_sha256':digest(card)}}
     raw['source']['content_hash']=digest({k:v for k,v in raw.items() if k!='source'})
     validate(raw)
     return raw,names

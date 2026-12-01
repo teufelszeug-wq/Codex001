@@ -16,7 +16,7 @@ INK = (0.07, 0.12, 0.18)
 RED = (0.65, 0.07, 0.12)
 PAPER = (1, 0.993, 0.97)
 WIDTH, HEIGHT = 842, 1191
-BET_NAMES = {"WIN": "単勝", "PLACE": "複勝", "QUINELLA": "馬連", "EXACTA": "馬単", "WIDE": "ワイド", "TRIO": "三連複", "TRIFECTA": "三連単"}
+BET_NAMES = {"WIN": "単勝", "PLACE": "複勝", "FRAME": "枠連", "QUINELLA": "馬連", "EXACTA": "馬単", "WIDE": "ワイド", "TRIO": "三連複", "TRIFECTA": "三連単"}
 RECORDED_SCOPES = {"RECORDED_API_FORECASTS", "RECORDED_LOCAL_SPECIALISTS", "RECORDED_MIXED_SPECIALISTS"}
 
 
@@ -56,6 +56,13 @@ def sha(path):
 
 def number(value):
     return "未公表" if value is None else str(value)
+
+
+def ticket_text(ticket):
+    is_frame = ticket["type"] == "FRAME"
+    numbers = ticket["frame_nos"] if is_frame else ticket["horse_nos"]
+    unit = "枠" if is_frame else "番"
+    return f"{BET_NAMES[ticket['type']]}{'－'.join(map(str, numbers))}{unit}{ticket['stake_yen']}円"
 
 
 def paper_time(value):
@@ -327,7 +334,7 @@ class Newspaper:
             marks = "、".join(f"{row['mark']}{row['horse_name']}" for row in record["picks"]) or "判断保留"
             reason = next((row["reason"] for row in record["diagnoses"]
                            if record["picks"] and row["horse_name"] == record["picks"][0]["horse_name"]), record.get("skip_reason") or "")
-            tickets = "、".join(f"{BET_NAMES[row['type']]}{'－'.join(map(str, row['horse_nos']))}番{row['stake_yen']}円" for row in record["tickets"]) or f"買い目は見送り。{record.get('skip_reason') or '保存原本に買い目なし'}"
+            tickets = "、".join(ticket_text(row) for row in record["tickets"]) or f"買い目は見送り。{record.get('skip_reason') or '保存原本に買い目なし'}"
             probability = record.get("win_probabilities")
             top = record["picks"][0] if record["picks"] else None
             probability_note = f"未校正参考確率{probability[str(top['horse_no'])] * 100:.1f}％。" if probability and top else ""
@@ -339,7 +346,7 @@ class Newspaper:
             review_reason = record.get("review_reason")
             if review_reason:
                 reason += "。座談会後の判断理由。" + review_reason
-            supporting_reasons.append((f"評価補足／{record['display_name']}", f"{execution['label']}。{reason}。"))
+            supporting_reasons.append((f"評価補足／{record['display_name']}", f"{reason}。"))
         self.flow("本紙・担当別の結論", paragraphs)
         self.flow("判断の根拠と情報の範囲", [
             ("発行区分", "。".join(publication_description(p))),
@@ -381,8 +388,9 @@ class Newspaper:
                 observations.append((f"調教映像／{record['horse_name']}", f"対象{record['source_date']}。確認{paper_time(record['checked_at'])}。映像内の確認時点{times}。部分確認・採点加算なし。出典・JRA公式の馬別調教映像。"))
                 observations.extend((record["horse_name"], f"観察事実／{row['fact']} 解釈／{row.get('interpretation', '')} 予想への影響／{row.get('prediction_impact', '比較採点は保留。')}") for row in record["observations"])
             self.flow("当日馬場と調教映像の確認", observations)
-        self.flow(f"編集座談会・{len(p['roundtable']['topics'])}議題", [(topic["title"] + "／" + turn["name"], turn["text"])
-                     for topic in p["roundtable"]["topics"] for turn in topic["turns"]])
+        self.flow(f"編集座談会・{len(p['roundtable']['topics'])}議題", [
+            ((topic["title"] + "／" if index == 0 else "") + turn["name"], turn["text"])
+            for topic in p["roundtable"]["topics"] for index, turn in enumerate(topic["turns"])])
         return self.doc
 
 

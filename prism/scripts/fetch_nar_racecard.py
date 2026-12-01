@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from lxml import html as lxml_html
@@ -19,6 +19,60 @@ VENUES = {
     24: ('名古屋', 'NAGOYA'), 27: ('園田', 'SONODA'), 28: ('姫路', 'HIMEJI'),
     31: ('高知', 'KOCHI'), 32: ('佐賀', 'SAGA'),
 }
+NAR_ORIGIN = 'https://www.keiba.go.jp'
+PROFILE_TYPES = {
+    'jockey': ('RiderMark', 'k_riderLicenseNo', 'NAR_RIDER_LICENSE_NUMBER'),
+    'trainer': ('TrainerMark', 'k_trainerLicenseNo', 'NAR_TRAINER_LICENSE_NUMBER'),
+}
+
+
+def profile_fields(links, role):
+    """Read an opaque NAR license only from that role's current-race link.
+
+    A displayed name, horse lineage code, JRA profile key, or historical rider
+    is never a substitute for this official query attribute. Preserve leading
+    zeroes; do not infer an identity when the URL or role is unconfirmed.
+    """
+    endpoint, parameter, identity_type = PROFILE_TYPES[role]
+    profiles = {}
+    for link in links:
+        try:
+            parts = urlsplit(urljoin(NAR_ORIGIN + '/KeibaWeb/TodayRaceInfo/DebaTable', link.get('href', '')))
+            if (parts.scheme != 'https' or parts.hostname != 'www.keiba.go.jp'
+                    or parts.username or parts.password or parts.port not in (None, 443)
+                    or parts.path != '/KeibaWeb/DataRoom/' + endpoint or parts.fragment):
+                continue
+            query = parse_qs(parts.query, keep_blank_values=True)
+            values = query.get(parameter, [])
+            if set(query) != {parameter} or len(values) != 1 or not re.fullmatch(r'[0-9]{1,8}', values[0]):
+                continue
+        except ValueError:
+            continue
+        license_no = values[0]
+        profiles[license_no] = {
+            'id': license_no, 'authority': 'NAR', 'type': identity_type,
+            'license_number': license_no, 'extracted_from': 'HREF_QUERY',
+            'source_url': NAR_ORIGIN + '/KeibaWeb/DataRoom/' + endpoint + '?' + urlencode({parameter: license_no}),
+        }
+    # Multiple role profiles in a single current-race cell cannot be resolved
+    # from names; leave this identity unconfirmed rather than select one.
+    profile = next(iter(profiles.values())) if len(profiles) == 1 else None
+    return {role + '_id': profile['id'] if profile else None, role + '_identity': profile}
+
+
+def current_carried_weight(parts):
+    """Read the second runner row's rider column, never a prior-start row."""
+    if len(parts) < 2 or len(parts[1]) < 4:
+        return None
+    cells = parts[1]
+    # Bind the otherwise unclassed weight cell to the official demographics
+    # preceding it. A changed table layout must not turn a historic weight,
+    # odds, body weight or birth date into the current assigned weight.
+    if (not re.fullmatch(r'(?:牡|牝|セン|セ|騙)\s*\d{1,2}', text(cells[0]))
+            or not re.fullmatch(r'\d{2}\.\d{2}生', text(cells[2]))):
+        return None
+    value = re.fullmatch(r'([1-9]\d{1,3}(?:\.\d)?)(?:\s+\d+-\d+-\d+-\d+)?', text(cells[3]))
+    return float(value[1]) if value else None
 
 
 def racecard_identity(url, *, result=False):
@@ -85,9 +139,13 @@ def parse_runners(page, date, surface):
         if not name or horse_no is None or frame is None or len(rows) < index + 5:
             raise ValueError('incomplete official NAR runner row')
         horse_id = re.search(r'k_lineageLoginCode=(\d+)', links[0].get('href', ''))
-        jockey_links = nodes(row, 'jockeyName')
+        jockey_links = row.xpath('./td/a[contains(concat(" ", normalize-space(@class), " "), " jockeyName ")]')
         jockey = ' '.join(''.join(jockey_links[0].xpath('./text()')).split()) if jockey_links else None
         parts = [row.xpath('./td') for row in rows[index:index + 5]]
+        # The third runner row has a colspan=3 sire cell followed by the
+        # trainer cell. Restrict links to that direct cell, excluding history.
+        trainer_links = (parts[2][1].xpath('./a') if len(parts[2]) >= 2
+                         and parts[2][0].get('colspan') == '3' else [])
         status_text = ' '.join(text(cell) for line in parts for cell in line if 'odds_weight' in cell.get('class', '') or 'info' in cell.get('class', '').split())
         status = 'SCRATCHED' if '取消' in status_text else 'EXCLUDED' if '除外' in status_text else 'DECLARED'
         odds = re.match(r'(\d+(?:\.\d+)?)\b', text(row, 'odds_weight'))
@@ -102,7 +160,9 @@ def parse_runners(page, date, surface):
         runners.append({
             'horse_no': horse_no, 'horse_name': name, 'horse_id': horse_id[1] if horse_id else None,
             'frame_no': frame, 'status': status, 'jockey_name': jockey,
-            'carried_weight': None, 'official_rating': None, 'win_odds': win_odds if win_odds and win_odds >= 1 else None,
+            **profile_fields(jockey_links, 'jockey'), **profile_fields(trainer_links, 'trainer'),
+            'carried_weight': current_carried_weight(parts), 'official_rating': None,
+            'win_odds': win_odds if win_odds and win_odds >= 1 else None,
             'body_weight': body_weight,
             'pedigree': {
                 'sire': text(parts[2][0]) or None,

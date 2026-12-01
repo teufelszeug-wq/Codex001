@@ -308,3 +308,50 @@ def test_unverified_or_incomplete_baseline_history_is_never_application_eligible
     with pytest.raises(ValueError,match="20 train and 10 validation"):
         build_calibration_candidate(db,forecaster_id="SYNTHETIC-SPECIALIST",
             as_of=candidate["as_of"],created_at=candidate["created_at"],min_train=2,min_validation=1)
+
+
+def test_frame_payouts_and_same_frame_scratch_refunds_recalculate_in_fixed_yen(tmp_path):
+    values = fixture()
+    f, r, s, c, _ = values
+    for runner in f['runners'] + r['finishers'] + c['runners']:
+        runner['frame_no'] = 1
+    f['records'][0]['tickets'] = [{'type': 'FRAME', 'frame_nos': [1, 1], 'stake_yen': 100}]
+    r.update(normalization_version=2, complete_payout_types=['WIN', 'FRAME'])
+    r['payouts'].append({'type': 'FRAME', 'frame_nos': [1, 1], 'payout_per_100_yen': 600})
+    s['result_normalization_version'] = 2
+    s['summary'][0].update(payout_yen=600, profit_yen=500)
+    assert put(tmp_path / 'frame.sqlite', values)['created']
+    duplicate = deepcopy(values)
+    duplicate[1]['payouts'].append(duplicate[1]['payouts'][-1])
+    with pytest.raises(ValueError, match='duplicate'):
+        put(tmp_path / 'duplicate.sqlite', duplicate)
+    scratched = deepcopy(values)
+    scratched[1]['payouts'] = scratched[1]['payouts'][:1]
+    scratched[1]['finishers'][1].update(finish=None, status='取消')
+    scratched[1]['refunded_horse_nos'] = [2]
+    scratched[1]['complete_payout_types'] = ['WIN']
+    scratched[2]['summary'][0].update(payout_yen=100, profit_yen=0)
+    assert put(tmp_path / 'scratch.sqlite', scratched)['created']
+
+
+def test_result_renormalization_retains_raw_sha_and_prior_learning_original(tmp_path):
+    db = tmp_path / 'normalized.sqlite'
+    old = fixture()
+    old_receipt = put(db, old)
+    modern = deepcopy(old)
+    modern[1]['normalization_version'] = 2
+    modern[2]['result_normalization_version'] = 2
+    for runner in modern[0]['runners'] + modern[1]['finishers'] + modern[3]['runners']:
+        runner['frame_no'] = 1
+    modern[1]['payouts'].append({'type': 'FRAME', 'frame_nos': [1, 1], 'payout_per_100_yen': 600})
+    modern[1]['complete_payout_types'].append('FRAME')
+    receipt = put(db, modern)
+    assert receipt['id'] != old_receipt['id']
+    assert receipt['result_source_sha256'] == old_receipt['result_source_sha256']
+    assert receipt['result_normalization_version'] == 2
+    assert put(db, modern)['created'] is False
+    with sqlite3.connect(db) as con:
+        assert con.execute('SELECT count(*) FROM lf_feedback').fetchone()[0] == 2
+    context = read_feedback_context(db, as_of='2026-01-02T10:00:00+00:00')
+    assert len(context['reviews']) == 1
+    assert context['reviews'][0]['result_source_sha256'] == modern[1]['source_sha256']

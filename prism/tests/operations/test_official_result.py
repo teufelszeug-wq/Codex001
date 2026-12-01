@@ -122,3 +122,48 @@ class OfficialResultTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 with patch.object(sys, 'argv', ['fetch_official_result.py', '--url', JRA_URL, '--out', str(out), '--raw-dir', str(raw_dir)]), patch('fetch_official_result.read_jra', return_value=(JRA_URL, JRA.encode('utf-8'), JRA)):
                     main()
+
+
+class OfficialFrameResultTests(unittest.TestCase):
+    @staticmethod
+    def jra_frame_source():
+        body = JRA
+        for horse, frame in [(2, 1), (4, 1), (6, 2)]:
+            body = body.replace(f'<td class="num">{horse}</td>', f'<td class="waku"><img alt="枠{frame}白"></td><td class="num">{horse}</td>')
+        return body.replace('</ul></div>', '<li><dl><dt>枠連</dt><dd><div class="line"><div class="num">1-1</div><div class="yen">600円</div></div></dd></dl></li></ul></div>')
+
+    def test_jra_same_frame_payout_and_legacy_raw_reparse_remain_distinct(self):
+        body = self.jra_frame_source()
+        raw = body.encode('utf-8')
+        with tempfile.TemporaryDirectory() as directory, patch('fetch_official_result.read_jra', return_value=(JRA_URL, raw, body)):
+            modern = fetch(JRA_URL, raw_dir=directory)
+            self.assertEqual(modern['normalization_version'], 2)
+            self.assertEqual(modern['finishers'][0]['frame_no'], 1)
+            self.assertEqual(modern['payouts'][-1], {'type': 'FRAME', 'frame_nos': [1, 1], 'payout_per_100_yen': 600})
+            self.assertTrue(verify_source_snapshot(modern))
+            race, finishers, payouts = parse_jra(html.fromstring(body), jra_identity(JRA_URL, result=True), include_frames=False)
+            legacy = result_record(race, finishers, payouts, JRA_URL, raw, modern['observed_at'], normalization_version=1)
+            legacy['source_snapshot'] = modern['source_snapshot']
+            original = json.dumps(legacy)
+            self.assertTrue(verify_source_snapshot(legacy))
+            self.assertEqual(json.dumps(legacy), original)
+            self.assertNotIn('FRAME', legacy['complete_payout_types'])
+            self.assertNotIn('frame_no', legacy['finishers'][0])
+            self.assertEqual(legacy['source_sha256'], modern['source_sha256'])
+
+    def test_nar_frame_quinella_is_never_read_as_horse_quinella(self):
+        before, after = NAR.rsplit('</tbody></table></div>', 1)
+        body = before + '<tr><td class="title">枠連複</td><td>2-4</td><td class="refundMoney">500円</td></tr></tbody></table></div>' + after
+        race, finishers, payouts = parse_nar(html.fromstring(body), nar_identity(NAR_URL, result=True))
+        result = result_record(race, finishers, payouts, NAR_URL, body.encode(), '2026-11-13T08:00:00Z')
+        self.assertEqual(result['payouts'][-1], {'type': 'FRAME', 'frame_nos': [2, 4], 'payout_per_100_yen': 500})
+        self.assertEqual([h['frame_no'] for h in result['finishers']], [2, 4])
+
+    def test_duplicate_or_unavailable_same_frame_payouts_fail(self):
+        body = self.jra_frame_source()
+        race, finishers, payouts = parse_jra(html.fromstring(body), jra_identity(JRA_URL, result=True))
+        with self.assertRaisesRegex(ValueError, 'duplicate equivalent'):
+            result_record(race, finishers, payouts + [payouts[-1]], JRA_URL, body.encode(), '2026-11-08T08:00:00Z')
+        finishers[1]['frame_no'] = 2
+        with self.assertRaisesRegex(ValueError, 'unavailable starting frame'):
+            result_record(race, finishers, payouts, JRA_URL, body.encode(), '2026-11-08T08:00:00Z')

@@ -24,8 +24,27 @@ function jstDay(timestamp) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', dateStyle: 'short' }).format(new Date(timestamp));
 }
 
+function officialNarLicenseIdentity(source, kind) {
+  const rider = kind === 'jockey';
+  const id = source[`${kind}_id`], identity = source[`${kind}_identity`];
+  if (id == null) return {};
+  const endpoint = rider ? 'RiderMark' : 'TrainerMark';
+  const parameter = rider ? 'k_riderLicenseNo' : 'k_trainerLicenseNo';
+  const type = rider ? 'NAR_RIDER_LICENSE_NUMBER' : 'NAR_TRAINER_LICENSE_NUMBER';
+  const url = new URL(identity?.source_url ?? 'https://invalid.example/');
+  if (typeof id !== 'string' || !/^\d{1,8}$/.test(id) || identity?.id !== id ||
+      identity.type !== type || identity.authority !== 'NAR' || identity.license_number !== id || identity.extracted_from !== 'HREF_QUERY' ||
+      url.protocol !== 'https:' || url.hostname !== 'www.keiba.go.jp' ||
+      url.username || url.password || url.port || url.pathname !== `/KeibaWeb/DataRoom/${endpoint}` ||
+      url.searchParams.getAll(parameter).length !== 1 || url.searchParams.get(parameter) !== id) {
+    throw new Error(`unverified official NAR ${kind} identity`);
+  }
+  return { [`${kind}_id`]: id, [`${kind}_identity`]: identity };
+}
+
 function officialJockeyIdentity(source, authority) {
-  if (source.jockey_id === undefined) return {};
+  if (source.jockey_id == null) return {};
+  if (authority === 'NAR') return officialNarLicenseIdentity(source, 'jockey');
   const identity = source.jockey_identity;
   const url = new URL(identity?.source_url ?? 'https://invalid.example/');
   if (authority !== 'JRA' || !/^pw04(?:kmk|krc)\d{6}$/.test(source.jockey_id) ||
@@ -86,6 +105,7 @@ export function verifyRacecard(raw) {
     return {
       ...horse, history, horse_id: source.horse_id ?? null, carried_weight: source.carried_weight ?? null,
       ...officialJockeyIdentity(source, raw.authority),
+      ...(raw.authority === 'NAR' ? officialNarLicenseIdentity(source, 'trainer') : {}),
       official_rating: source.official_rating ?? null, win_odds: source.win_odds ?? null,
       ...(Number.isInteger(source.body_weight) ? { body_weight: source.body_weight } : {}),
       pedigree: { sire: source.pedigree?.sire ?? null, damsire: source.pedigree?.damsire ?? null },

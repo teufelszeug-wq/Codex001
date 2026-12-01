@@ -21,3 +21,22 @@ test('stores explicit local calculations as provisional and rejects false indepe
     assert.throws(() => createPreRaceLedger({ ...base, records: [inconsistent] }), /must not claim independent/);
   }
 });
+
+test('unordered tickets are normalized without changing caller input',()=>{
+  const records=[{...rec,tickets:[{type:'QUINELLA',horse_nos:[2,1],stake_yen:300}]}];
+  const x=createPreRaceLedger({...base,records});
+  assert.deepEqual(x.records[0].tickets[0].horse_nos,[1,2]);
+  assert.deepEqual(records[0].tickets[0].horse_nos,[2,1]);
+  assert.equal(x.independent_execution_verified,false);
+});
+test('duplicate combinations are rejected and frame identities are not horse numbers',()=>{
+  assert.throws(()=>createPreRaceLedger({...base,records:[{...rec,tickets:[{type:'QUINELLA',horse_nos:[1,2],stake_yen:100},{type:'QUINELLA',horse_nos:[2,1],stake_yen:100}]}]}),/duplicate ticket/);
+  assert.throws(()=>createPreRaceLedger({...base,records:[{...rec,tickets:[{type:'FRAME',horse_nos:[1,2],stake_yen:100}]}]}),/invalid/);
+  const framed=runner.map(r=>({...r,frame_no:1}));
+  const x=createPreRaceLedger({...base,runners:framed,records:[{...rec,tickets:[{type:'FRAME',frame_nos:[1,1],stake_yen:100}]}]});
+  assert.deepEqual(x.records[0].tickets[0].frame_nos,[1,1]);
+});
+test('revision rejects a modified prior snapshot',()=>{
+  const previous=createPreRaceLedger(base);previous.records[0].tickets[0].stake_yen=200;
+  assert.throws(()=>appendRevision(previous,{records:[rec],saved_at:'2026-11-09T14:59:30+09:00'}),/hash mismatch/);
+});

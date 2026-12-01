@@ -7,7 +7,7 @@ import pytest
 fitz = pytest.importorskip("fitz")
 pytest.importorskip("PIL")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from prism_paper.newspaper import comparison_text, publication_description, render_newspaper, verify_newspaper
+from prism_paper.newspaper import comparison_text, publication_description, render_newspaper, ticket_text, verify_newspaper
 
 
 def payload():
@@ -75,13 +75,28 @@ def test_provider_labels_keep_provisional_and_recorded_executions_distinct():
     assert publication_description({"scope": "RECORDED_MIXED_SPECIALISTS"})[0] == "専門予測実行版"
 
 
-def test_saved_time_execution_completion_and_exact_ticket_stake_are_printed(tmp_path):
+def test_saved_time_and_all_eight_ticket_types_survive_real_render(tmp_path):
     font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
     if not font.exists():
         pytest.skip("Japanese font needed")
     value = payload()
+    tickets = [
+        {"type": "WIN", "horse_nos": [1], "stake_yen": 100},
+        {"type": "PLACE", "horse_nos": [2], "stake_yen": 200},
+        {"type": "QUINELLA", "horse_nos": [1, 2], "stake_yen": 300},
+        {"type": "EXACTA", "horse_nos": [2, 1], "stake_yen": 400},
+        {"type": "WIDE", "horse_nos": [1, 3], "stake_yen": 500},
+        {"type": "TRIO", "horse_nos": [1, 2, 3], "stake_yen": 600},
+        {"type": "TRIFECTA", "horse_nos": [3, 2, 1], "stake_yen": 700},
+        {"type": "FRAME", "frame_nos": [2, 3], "stake_yen": 800},
+    ]
+    # Preserve the exact UTF-8 ticket descriptions previously published for
+    # horse-number bets while using frame numbers for the eighth bet type.
+    expected = ["単勝1番100円", "複勝2番200円", "馬連1－2番300円", "馬単2－1番400円",
+                "ワイド1－3番500円", "三連複1－2－3番600円", "三連単3－2－1番700円", "枠連2－3枠800円"]
+    assert [ticket_text(row).encode("utf-8") for row in tickets] == [text.encode("utf-8") for text in expected]
     value["forecast"]["records"][0].update(
-        tickets=[{"type": "QUINELLA", "horse_nos": [1, 2], "stake_yen": 100}],
+        tickets=tickets,
         review_reason="合成試験で質問への回答を記録し、判断を維持。")
     value["forecast"]["records"][0]["execution"]["finished_at"] = "2026-11-28T17:59:00+09:00"
     pdf, pngs, layout = render_newspaper(value, tmp_path, font)
@@ -90,5 +105,6 @@ def test_saved_time_execution_completion_and_exact_ticket_stake_are_printed(tmp_
         text = comparison_text("".join(page.get_text() for page in doc))
     assert comparison_text("実行完了11月28日17時59分") in text
     assert comparison_text("予想保存11月28日18時00分") in text
-    assert comparison_text("馬連1－2番100円") in text
+    assert all(comparison_text(description) in text for description in expected)
+    assert comparison_text("枠連2－3番800円") not in text
     assert comparison_text("座談会後の判断理由。合成試験で質問への回答を記録し、判断を維持。") in text

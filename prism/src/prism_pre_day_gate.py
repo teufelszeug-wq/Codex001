@@ -7,7 +7,7 @@ import subprocess
 
 JST = ZoneInfo("Asia/Tokyo")
 
-def check_publication(race, preliminary, discussions, final, published_at):
+def _check_compat_publication(race, preliminary, discussions, final, published_at):
     """Return actionable errors; never infer an AI run from simulated dialogue."""
     errors = []
     start = datetime.fromisoformat(race["start_at"])
@@ -61,7 +61,7 @@ def check_publication(race, preliminary, discussions, final, published_at):
             errors.append(f"NO_PICKS_OR_SKIP:{author}")
     return {"ready": not errors, "errors": errors, "race_id": race["race_id"]}
 
-def append_revision(history, revision):
+def _append_compat_revision(history, revision):
     """Append-only update: keep preceding-day version for outcome comparisons."""
     if not history:
         raise ValueError("previous-day version required")
@@ -70,3 +70,20 @@ def append_revision(history, revision):
     if datetime.fromisoformat(revision["saved_at"]) <= datetime.fromisoformat(history[-1]["saved_at"]):
         raise ValueError("revision timestamp must increase")
     return [*history, revision]
+
+
+# The legacy prism_ops workflow has a distinct, complete receipt/bundle schema.
+# Preserve it without requiring API receipts from the current local-program path.
+from prism_legacy_publication_gate import DAY_DELTA_FIELDS, content_hash, _paper
+
+def check_publication(race, preliminary, discussions, final, published_at, **bound_options):
+    if bound_options:
+        from prism_legacy_publication_gate import check_publication as check_bound_publication
+        return check_bound_publication(race, preliminary, discussions, final, published_at, **bound_options)
+    return _check_compat_publication(race, preliminary, discussions, final, published_at)
+
+def append_revision(history, revision, *, legacy=None):
+    if legacy is not None or any(key in revision for key in ('base_sha256', 'previous_sha256', 'changes')):
+        from prism_legacy_publication_gate import append_revision as append_bound_revision
+        return append_bound_revision(history, revision, legacy=legacy is True)
+    return _append_compat_revision(history, revision)

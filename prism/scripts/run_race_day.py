@@ -95,6 +95,28 @@ def _result_key(result, race_id):
     return key
 
 
+def _normalization_version(value):
+    version = value.get('normalization_version', 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('unsupported official result normalization version')
+    return version
+
+
+def _normalization_key(source_sha256, version):
+    return source_sha256 if version == 1 else f'{source_sha256}-n{version}'
+
+
+def _result_artifact_key(result, race_id):
+    # The raw capture remains identical. A newer parser produces a separate
+    # derived normalization, never a correction to the preserved source bytes.
+    return _normalization_key(_result_key(result, race_id), _normalization_version(result))
+
+
+def _same_result_normalization(value, result):
+    version = value.get('result_normalization_version', 1)
+    return type(version) is int and version == _normalization_version(result)
+
+
 def _verify_result_source(directory, result):
     snapshot = result.get('source_snapshot')
     if snapshot is None:
@@ -115,7 +137,7 @@ def _verify_result_source(directory, result):
     if save_bytes_once(portable, data) != data:
         raise ValueError('portable official result raw source conflict')
     metadata_original = Path(snapshot.get('metadata_path', ''))
-    metadata_portable = directory / f'official-result-source-{key}.json'
+    metadata_portable = directory / f'official-result-source-{_result_artifact_key(result, directory.name)}.json'
     metadata_source = metadata_original if metadata_original.is_file() else metadata_portable
     if not metadata_source.is_file():
         metadata_source = directory / 'official-sources' / metadata_original.name
@@ -134,27 +156,32 @@ def _result_semantics(result):
     # Retain the first complete normalized original; never backdate the new fetch.
     transient = {'published_at', 'published_at_basis', 'actual_publication_time',
                  'observed_at', 'first_observed_at', 'captured_at', 'source_snapshot'}
-    return {key: value for key, value in result.items() if key not in transient}
+    semantics = {key: value for key, value in result.items() if key not in transient}
+    semantics['normalization_version'] = _normalization_version(result)
+    return semantics
 
 
 def _saved_results(directory):
     paths = [directory / 'official-result.json', *sorted(directory.glob('official-result-*.json'))]
-    values = {}
+    values, priorities = {}, {}
     for path in paths:
         if not path.is_file() or path.name == 'official-result-raw.json' or path.name.startswith('official-result-raw-'):
             continue
         value = read_json(path)
         if value.get('schema') != 'prism.official_result/v1':
             continue
-        key = _result_key(value, directory.name)
-        if path.name not in {'official-result.json', f'official-result-{key}.json'}:
+        source_key = _result_key(value, directory.name)
+        key = _result_artifact_key(value, directory.name)
+        if path.name not in {'official-result.json', f'official-result-{source_key}.json', f'official-result-{key}.json'}:
             continue
         if key in values and _result_semantics(values[key]) != _result_semantics(value):
             raise ValueError('same saved result source has conflicting originals')
         # A retained canonical original may have a different observation time
         # from its hash-named capture. Prefer the hash-named original which
         # settle_one will bind, while preserving both files byte for byte.
-        values[key] = value
+        priority = 2 if path.name == f'official-result-{key}.json' else 1 if path.name == f'official-result-{source_key}.json' else 0
+        if key not in values or priority > priorities[key]:
+            values[key], priorities[key] = value, priority
     return values
 
 
@@ -162,10 +189,19 @@ def _result_observed_at(value):
     return datetime.fromisoformat(value.get('observed_at') or value.get('first_observed_at') or value['published_at'])
 
 
+def _select_saved_result(saved):
+    # Across raw sources use the latest observed result (official corrections).
+    # For that source prefer the newest supported normalization even if a later
+    # retry preserved an older parser's observation timestamp.
+    latest_source = max(saved.values(), key=_result_observed_at)['source_sha256']
+    candidates = [value for value in saved.values() if value['source_sha256'] == latest_source]
+    return max(candidates, key=lambda value: (_normalization_version(value), _result_observed_at(value)))
+
+
 def _load_result(directory, forecast, result_url, *, refresh_result=False):
     saved = _saved_results(directory)
     if saved and not refresh_result:
-        result = max(saved.values(), key=_result_observed_at)
+        result = _select_saved_result(saved)
     else:
         if '-NAR-' in directory.name:
             for source in forecast['source_refs']:
@@ -179,7 +215,7 @@ def _load_result(directory, forecast, result_url, *, refresh_result=False):
         if not result_url:
             return None
         result = fetch_result(result_url, raw_dir=directory / 'official-sources')
-        key = _result_key(result, directory.name)
+        key = _result_artifact_key(result, directory.name)
         # Validate this new observation, but only create portable references for
         # the retained result below. Identical HTML can have several different
         # observation records; a retry must not replace the first one.
@@ -194,7 +230,7 @@ def _load_result(directory, forecast, result_url, *, refresh_result=False):
             if _result_semantics(saved[key]) != _result_semantics(result):
                 raise ValueError('same official source hash changed normalized result content')
             result = saved[key]
-    key = _result_key(result, directory.name)
+    key = _result_artifact_key(result, directory.name)
     _verify_result_source(directory, result)
     result_path = directory / f'official-result-{key}.json'
     _save_original(result_path, result)
@@ -204,6 +240,7 @@ def _load_result(directory, forecast, result_url, *, refresh_result=False):
 def _bound_settlement(value, forecast, result):
     return (value.get('forecast_sha256') == forecast['content_sha256'] and
             value.get('official_result_source_sha256') == result['source_sha256'] and
+            _same_result_normalization(value, result) and
             value.get('race_id') == forecast['race_id'])
 
 
@@ -222,11 +259,11 @@ def _feedback_paths(directory, receipt):
     if receipt.get('result_file'):
         result = read_json(exact(receipt['result_file']))
     else:
-        result = _saved_results(directory).get(receipt['result_source_sha256'])
+        result = _saved_results(directory).get(_normalization_key(receipt['result_source_sha256'], receipt.get('result_normalization_version', 1)))
         if result is None:
             raise ValueError('feedback result original missing during restore')
     _result_key(result, directory.name)
-    if result['source_sha256'] != receipt['result_source_sha256']:
+    if result['source_sha256'] != receipt['result_source_sha256'] or not _same_result_normalization(receipt, result):
         raise ValueError('feedback result original binding mismatch')
     if receipt.get('settlement_file'):
         settlement = read_json(exact(receipt['settlement_file']))
@@ -249,7 +286,7 @@ def restore_feedback_history(history):
         paths = [directory / 'learning-feedback.json', *sorted(directory.glob('learning-feedback-v*.json'))]
         receipts = [read_json(path) for path in paths if path.is_file()]
         for receipt in sorted(receipts, key=lambda value: datetime.fromisoformat(value['recorded_at'])):
-            identity = (receipt['forecast_sha256'], receipt['result_source_sha256'], receipt['recorded_at'])
+            identity = (receipt['forecast_sha256'], receipt['result_source_sha256'], receipt.get('result_normalization_version', 1), receipt['recorded_at'])
             if receipt['id'] in seen:
                 if seen[receipt['id']] != identity:
                     raise ValueError('conflicting duplicate feedback receipt')
@@ -451,7 +488,7 @@ def settle_one(directory, previous, result_url, *, refresh_result=False):
     if loaded is None:
         return {'race_id': directory.name, 'version': previous['version'], 'status': 'AWAITING_OFFICIAL_RESULT_URL'}
     official, result_path = loaded
-    suffix = f"v{previous['version']}-{official['source_sha256']}"
+    suffix = f"v{previous['version']}-{_result_artifact_key(official, directory.name)}"
     output = directory / f'settlement-{suffix}.json'
     legacy_output = directory / 'settlement.json'
     if not output.exists() and legacy_output.is_file():
@@ -469,32 +506,37 @@ def settle_one(directory, previous, result_url, *, refresh_result=False):
     if not review_path.exists():
         legacy_review = directory / 'post-race-review.json'
         review = read_json(legacy_review) if legacy_review.is_file() else None
-        if not review or (review.get('forecast_sha256'), review.get('result_source_sha256')) != (previous['content_sha256'], official['source_sha256']):
+        if (not review or not _same_result_normalization(review, official) or
+                (review.get('forecast_sha256'), review.get('result_source_sha256')) != (previous['content_sha256'], official['source_sha256'])):
             review = review_race(previous, official, settlement)
         _save_original(review_path, review)
     else:
         review = read_json(review_path)
-        if (review.get('forecast_sha256'), review.get('result_source_sha256')) != (previous['content_sha256'], official['source_sha256']):
+        if (not _same_result_normalization(review, official) or
+                (review.get('forecast_sha256'), review.get('result_source_sha256')) != (previous['content_sha256'], official['source_sha256'])):
             raise ValueError('post-race review original binding mismatch')
     feedback_path = directory / f'learning-feedback-{suffix}.json'
     receipt = read_json(feedback_path) if feedback_path.is_file() else None
     legacy_feedback = directory / 'learning-feedback.json'
     if receipt is None and legacy_feedback.is_file():
         old = read_json(legacy_feedback)
-        if (old.get('forecast_sha256'), old.get('result_source_sha256')) == (previous['content_sha256'], official['source_sha256']):
+        if (_same_result_normalization(old, official) and
+                (old.get('forecast_sha256'), old.get('result_source_sha256')) == (previous['content_sha256'], official['source_sha256'])):
             receipt = old
     card_path = _card_for_forecast(directory, previous)
     feedback = ingest_feedback(history_db := directory.parent / 'learning.sqlite', previous, official, settlement,
                                recorded_at=receipt['recorded_at'] if receipt else datetime.now(JST).isoformat(),
                                card=read_json(card_path) if card_path.is_file() else None)
-    if receipt and receipt['id'] != feedback['id']:
+    if receipt and (receipt['id'] != feedback['id'] or not _same_result_normalization(receipt, official)):
         raise ValueError('saved learning feedback receipt mismatch')
     if not feedback_path.exists():
         _save_original(feedback_path, {**feedback, 'database': str(history_db),
+            'result_normalization_version': _normalization_version(official),
             'forecast_file': f"v{previous['version']}.json", 'result_file': result_path.name,
             'settlement_file': output.name, 'card_file': card_path.name if card_path.is_file() else None})
     return {'race_id': directory.name, 'status': 'SETTLED', 'version': previous['version'],
-            'result_source_sha256': official['source_sha256'], 'settlement_file': output.name,
+            'result_source_sha256': official['source_sha256'],
+            'result_normalization_version': _normalization_version(official), 'result_file': result_path.name, 'settlement_file': output.name,
             'review_file': review_path.name, 'feedback_file': feedback_path.name,
             'forecasters': len(settlement['summary']), 'feedback_id': feedback['id'],
             'learning_available': feedback['available_for_learning'], 'feedback_created': feedback['created']}
@@ -535,6 +577,7 @@ def review_race(forecast, result, settlement):
         })
     return {'schema': 'prism.post_race_review/v1', 'race_id': forecast['race_id'], 'forecast_version': forecast['version'],
             'forecast_sha256': forecast['content_sha256'], 'result_source_sha256': result['source_sha256'],
+            'result_normalization_version': _normalization_version(result),
             'reviewed_at': datetime.now(JST).isoformat(), 'forecasters': review}
 
 

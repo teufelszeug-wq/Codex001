@@ -1,4 +1,4 @@
-"""Read final horse-number payouts for a verified JRA or NAR race."""
+"""Read final horse-number and frame-quinella payouts for a verified JRA/NAR race."""
 import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -17,30 +17,39 @@ from jra_forecast_card import date_digits, nodes, number, text
 
 TYPES = {'単勝': ('WIN', 1), '複勝': ('PLACE', 1), '馬連': ('QUINELLA', 2), '馬連複': ('QUINELLA', 2),
          '馬単': ('EXACTA', 2), '馬連単': ('EXACTA', 2), 'ワイド': ('WIDE', 2), '3連複': ('TRIO', 3),
-         '三連複': ('TRIO', 3), '3連単': ('TRIFECTA', 3), '三連単': ('TRIFECTA', 3)}
+         '三連複': ('TRIO', 3), '3連単': ('TRIFECTA', 3), '三連単': ('TRIFECTA', 3),
+         '枠連': ('FRAME', 2), '枠連複': ('FRAME', 2)}
 REFUNDED = {'取消', '出走取消', '除外', '競走除外'}
 
 
 def payout(label, legs, amount):
     kind, length = TYPES[label]
-    if not re.fullmatch(r'\d{1,2}(?:\s*[-–]\s*\d{1,2})*', legs):
+    legs = normalize('NFKC', legs)
+    if not re.fullmatch(r'\d{1,2}(?:\s*[-–−]\s*\d{1,2})*', legs):
         raise ValueError(f'unreadable official {label} combination')
     numbers = [int(value) for value in re.findall(r'\d+', legs)]
     yen = number(amount.replace(',', ''), r'(\d+)\s*円')
-    if len(numbers) != length or len(set(numbers)) != length or not yen or min(numbers) < 1:
+    if (len(numbers) != length or (kind != 'FRAME' and len(set(numbers)) != length) or
+            not yen or min(numbers) < 1 or (kind == 'FRAME' and max(numbers) > 8)):
         raise ValueError(f'invalid official {label} payout')
-    return {'type': kind, 'horse_nos': numbers, 'payout_per_100_yen': yen}
+    return {'type': kind, 'frame_nos' if kind == 'FRAME' else 'horse_nos': numbers, 'payout_per_100_yen': yen}
 
 
-def finish(position, horse_no, name):
+def finish(position, horse_no, name, frame=None):
     horse_no = number(normalize('NFKC', horse_no), r'(\d{1,2})')
     place = number(normalize('NFKC', position), r'(\d{1,2})(?:\s*(?:着|同着))?')
     if not horse_no or not name or place == 0 or not position:
         raise ValueError('incomplete official finisher identity')
-    return {'horse_no': horse_no, 'horse_name': name, 'finish': place, 'status': position}
+    result = {'horse_no': horse_no, 'horse_name': name, 'finish': place, 'status': position}
+    if frame not in (None, ''):
+        frame_no = number(normalize('NFKC', frame), r'[^0-9]*([1-8])[^0-9]*')
+        if frame_no is None:
+            raise ValueError('invalid official frame identity')
+        result['frame_no'] = frame_no
+    return result
 
 
-def parse_jra(page, identity):
+def parse_jra(page, identity, *, include_frames=True):
     date, venue, venue_id, meeting, day, race = identity
     headers = nodes(page, 'race_header')
     if len(headers) != 1:
@@ -54,12 +63,17 @@ def parse_jra(page, identity):
     units = nodes(page, 'refund_unit')
     if len(tables) != 1 or len(units) != 1:
         raise ValueError('final JRA finish and payout tables required')
-    finishers = [finish(*(text(row, key) for key in ('place', 'num', 'horse')))
-                 for row in tables[0].xpath('./tbody/tr[td]')]
+    finishers = []
+    for row in tables[0].xpath('./tbody/tr[td]'):
+        frame = None
+        if include_frames:
+            labels = row.xpath('.//td[@class="waku"]//img/@alt')
+            frame = labels[0] if labels else text(row, 'waku')
+        finishers.append(finish(*(text(row, key) for key in ('place', 'num', 'horse')), frame))
     payouts = []
     for item in units[0].xpath('.//li[dl/dt]'):
         label = item.xpath('normalize-space(./dl/dt)')
-        if label in TYPES:
+        if label in TYPES and (include_frames or TYPES[label][0] != 'FRAME'):
             for line in nodes(item, 'line'):
                 legs, amount = text(line, 'num'), text(line, 'yen')
                 if legs in {'', '－', '-'} and amount in {'', '－', '-'}:
@@ -68,7 +82,7 @@ def parse_jra(page, identity):
     return f'{date}-JRA-{venue_id}-{race:02d}', finishers, payouts
 
 
-def parse_nar(page, identity):
+def parse_nar(page, identity, *, include_frames=True):
     date, venue_code, race = identity
     venue, venue_id = VENUES[venue_code]
     headers = nodes(page, 'raceTitle')
@@ -86,7 +100,7 @@ def parse_nar(page, identity):
         cells = row.xpath('./td')
         if len(cells) < 4:
             raise ValueError('incomplete NAR finisher row')
-        finishers.append(finish(text(cells[0]), text(cells[2]), text(cells[3])))
+        finishers.append(finish(text(cells[0]), text(cells[2]), text(cells[3]), text(cells[1]) if include_frames else None))
     payouts = []
     for table in dividends[0].xpath('.//table'):
         label = None
@@ -96,7 +110,7 @@ def parse_nar(page, identity):
                 continue
             if 'title' in (cells[0].get('class') or '').split():
                 label = text(cells.pop(0))
-            if label in TYPES:
+            if label in TYPES and (include_frames or TYPES[label][0] != 'FRAME'):
                 legs, amount = text(cells[0]), text(row, 'refundMoney')
                 if legs in {'', '－', '-'} and amount in {'', '－', '-'}:
                     continue
@@ -183,7 +197,7 @@ def fetch(url, timeout=15, raw_dir=None):
             snapshot = _source_snapshot(raw_dir, f'{day.replace("-", "")}-NAR-{venue}-{race_no:02d}',
                                         url, final_url, raw, captured_at, 'utf-8-sig')
         race, finishers, payouts = parse_nar(html.fromstring(raw.decode('utf-8-sig')), identity)
-    record = result_record(race, finishers, payouts, final_url, raw, captured_at)
+    record = result_record(race, finishers, payouts, final_url, raw, captured_at, normalization_version=2)
     if snapshot is not None:
         record['source_snapshot'] = snapshot
         verify_source_snapshot(record)
@@ -210,14 +224,17 @@ def verify_source_snapshot(result, *, raw_path=None, metadata_path=None, name_co
             snapshot['race_id'] != result.get('race_id') or
             snapshot['captured_at'] != result.get('observed_at')):
         raise ValueError('official result snapshot identity or observation mismatch')
+    version = result.get('normalization_version', 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('unsupported official result normalization version')
     page = html.fromstring(raw.decode(snapshot['encoding'], errors='strict'))
     if urlsplit(snapshot['official_url']).hostname in {'jra.go.jp', 'www.jra.go.jp'}:
         identity = jra_identity(snapshot['official_url'], result=True)
-        race, finishers, payouts = parse_jra(page, identity)
+        race, finishers, payouts = parse_jra(page, identity, include_frames=version >= 2)
     else:
         identity = nar_identity(snapshot['official_url'], result=True)
-        race, finishers, payouts = parse_nar(page, identity)
-    parsed = result_record(race, finishers, payouts, snapshot['official_url'], raw, snapshot['captured_at'])
+        race, finishers, payouts = parse_nar(page, identity, include_frames=version >= 2)
+    parsed = result_record(race, finishers, payouts, snapshot['official_url'], raw, snapshot['captured_at'], normalization_version=version)
     if result.get('name_corrections'):
         if not name_correction_card or result['name_corrections'] != name_correction_card.get('name_corrections'):
             raise ValueError('result full-name corrections need their retained pre-race source')
@@ -241,7 +258,9 @@ def verify_saved_source(result, directory, *, card=None):
     original_raw = Path(snapshot.get('raw_path', ''))
     original_metadata = Path(snapshot.get('metadata_path', ''))
     raw_path = original_raw if original_raw.is_file() else directory / f'official-result-source-{digest}.html'
-    metadata_path = original_metadata if original_metadata.is_file() else directory / f'official-result-source-{digest}.json'
+    version = result.get('normalization_version', 1)
+    suffix = f'-n{version}' if version >= 2 else ''
+    metadata_path = original_metadata if original_metadata.is_file() else directory / f'official-result-source-{digest}{suffix}.json'
     if not raw_path.is_file():
         raw_path = directory / 'official-sources' / f'{digest}.html'
     if not metadata_path.is_file():
@@ -250,7 +269,7 @@ def verify_saved_source(result, directory, *, card=None):
                                   name_correction_card=card)
 
 
-def result_record(race, finishers, payouts, url, raw, timestamp):
+def result_record(race, finishers, payouts, url, raw, timestamp, *, normalization_version=None):
     if not finishers or len({row['horse_no'] for row in finishers}) != len(finishers):
         raise ValueError('complete unique official finisher list required')
     winners = {row['horse_no'] for row in finishers if row['finish'] == 1}
@@ -259,9 +278,32 @@ def result_record(race, finishers, payouts, url, raw, timestamp):
         raise ValueError('official win payouts do not match all first-place finishers')
     returned = {row['horse_no'] for row in finishers if row['status'] in REFUNDED}
     starting = {row['horse_no'] for row in finishers} - returned
-    if any(not set(row['horse_nos']) <= starting for row in payouts):
+    if any(row['type'] != 'FRAME' and not set(row['horse_nos']) <= starting for row in payouts):
         raise ValueError('official payout refers to a missing or refunded entrant')
-    return {
+    frames = {}
+    active = [row for row in finishers if row['horse_no'] in starting]
+    for row in active:
+        frame = row.get('frame_no')
+        if frame is not None:
+            if type(frame) is not int or not 1 <= frame <= 8:
+                raise ValueError('invalid official frame identity')
+            frames[frame] = frames.get(frame, 0) + 1
+    seen = set()
+    for row in payouts:
+        frame_ticket = row['type'] == 'FRAME'
+        numbers = row['frame_nos' if frame_ticket else 'horse_nos']
+        if frame_ticket and (any('frame_no' not in runner for runner in active) or
+                any(n not in frames for n in numbers) or numbers[0] == numbers[1] and frames.get(numbers[0], 0) < 2):
+            raise ValueError('official frame payout refers to unavailable starting frame')
+        unordered = row['type'] in {'FRAME', 'QUINELLA', 'WIDE', 'TRIO'}
+        key = (row['type'], tuple(sorted(numbers) if unordered else numbers))
+        if key in seen:
+            raise ValueError('duplicate equivalent official payout')
+        seen.add(key)
+    version = normalization_version if normalization_version is not None else (2 if any('frame_no' in row for row in finishers) or any(row['type'] == 'FRAME' for row in payouts) else 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError('unsupported official result normalization version')
+    record = {
         'schema': 'prism.official_result/v1', 'race_id': race, 'official_source': url,
         'source_sha256': sha256(raw).hexdigest(), 'published_at': timestamp,
         # published_at is retained for legacy settlement callers. It has never
@@ -271,6 +313,9 @@ def result_record(race, finishers, payouts, url, raw, timestamp):
         'refunded_horse_nos': sorted(returned), 'complete_payout_types': sorted({row['type'] for row in payouts}),
         'complete_payouts': False,
     }
+    if version >= 2:
+        record['normalization_version'] = version
+    return record
 
 
 def main():

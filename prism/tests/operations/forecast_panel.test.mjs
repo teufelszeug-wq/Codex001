@@ -115,6 +115,33 @@ test('keeps official rider namespaces and source links without adding IDs to leg
   });
 });
 
+test('keeps NAR rider and trainer licenses in separate verified official namespaces', async () => {
+  const { verifyRacecard } = await import('../../src/operations/forecast_panel.mjs');
+  const card = { ...fixture(), authority: 'NAR', race_id: '20261115-NAR-OI-11', venue: '大井',
+    official_url: 'https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?k_raceDate=2026%2F11%2F15&k_raceNo=11&k_babaCode=20',
+    source_verification: 'NAR_RACECARD_IDENTITY_MATCH' };
+  for (const [kind, id, type, endpoint, parameter] of [
+    ['jockey', '00123', 'NAR_RIDER_LICENSE_NUMBER', 'RiderMark', 'k_riderLicenseNo'],
+    ['trainer', '00456', 'NAR_TRAINER_LICENSE_NUMBER', 'TrainerMark', 'k_trainerLicenseNo'],
+  ]) {
+    card.runners[0][`${kind}_id`] = id;
+    card.runners[0][`${kind}_identity`] = { id, type, authority: 'NAR', license_number: id, extracted_from: 'HREF_QUERY',
+      source_url: `https://www.keiba.go.jp/KeibaWeb/DataRoom/${endpoint}?${parameter}=${id}` };
+  }
+  card.runners[1].jockey_id = null;
+  card.runners[1].trainer_id = null;
+  const normalized = verifyRacecard(card);
+  assert.equal(normalized.active_runners[0].jockey_id, '00123');
+  assert.equal(normalized.active_runners[0].trainer_id, '00456');
+  assert.equal(Object.hasOwn(normalized.active_runners[1], 'jockey_id'), false);
+  assert.equal(Object.hasOwn(normalized.active_runners[1], 'trainer_id'), false);
+  card.runners[0].jockey_identity.source_url += '&k_riderLicenseNo=99999';
+  assert.throws(() => verifyRacecard(card), /unverified official NAR jockey identity/);
+  card.runners[0].jockey_identity.source_url = 'https://www.keiba.go.jp/KeibaWeb/DataRoom/RiderMark?k_riderLicenseNo=00123';
+  card.runners[0].trainer_identity.type = 'NAR_RIDER_LICENSE_NUMBER';
+  assert.throws(() => verifyRacecard(card), /unverified official NAR trainer identity/);
+});
+
 test('loads prior-race feedback for audit without pretending an improvement rule was adopted', async t => {
   const card = fixture();
   const context = { schema: 'prism.local_feedback_context/v1', current_race_id: card.race_id,

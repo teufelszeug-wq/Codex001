@@ -123,11 +123,20 @@ def _source(url):
 
 
 def _ticket_key(kind, numbers):
-    lengths = {"WIN": 1, "PLACE": 1, "QUINELLA": 2, "WIDE": 2, "EXACTA": 2, "TRIO": 3, "TRIFECTA": 3}
+    kind = "FRAME" if kind == "FRAME_QUINELLA" else kind
+    lengths = {"WIN": 1, "PLACE": 1, "QUINELLA": 2, "WIDE": 2, "EXACTA": 2, "TRIO": 3, "TRIFECTA": 3, "FRAME": 2}
     if (kind not in lengths or not isinstance(numbers, list) or len(numbers) != lengths[kind] or
-            any(type(n) is not int or n <= 0 for n in numbers) or len(set(numbers)) != len(numbers)):
-        raise ValueError("invalid horse-number ticket")
-    return kind, tuple(sorted(numbers) if kind in {"QUINELLA", "WIDE", "TRIO"} else numbers)
+            any(type(n) is not int or n <= 0 or kind == "FRAME" and n > 8 for n in numbers) or
+            kind != "FRAME" and len(set(numbers)) != len(numbers)):
+        raise ValueError("invalid horse-number or frame ticket")
+    return kind, tuple(sorted(numbers) if kind in {"FRAME", "QUINELLA", "WIDE", "TRIO"} else numbers)
+
+
+def _row_ticket_key(row):
+    frame = row.get("type") in {"FRAME", "FRAME_QUINELLA"}
+    if ("horse_nos" if frame else "frame_nos") in row:
+        raise ValueError("frame and horse numbers must be distinct")
+    return _ticket_key(row.get("type"), row.get("frame_nos" if frame else "horse_nos"))
 
 
 def _probabilities(record, numbers, field_changed):
@@ -196,6 +205,12 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
     race_id = _text(forecast.get("race_id"), "race_id")
     forecast_hash = _hash(forecast.get("content_sha256"), "forecast hash")
     result_hash = _hash(result.get("source_sha256"), "result source hash")
+    normalization = result.get("normalization_version", 1)
+    if type(normalization) is not int or normalization not in (1, 2):
+        raise ValueError("unsupported official result normalization version")
+    # Keep legacy IDs/rows intact. New normalized derivatives have distinct DB
+    # identities while payload.result_source_sha256 remains the actual raw SHA.
+    result_identity = result_hash if normalization == 1 else digest([result_hash, "normalization", normalization])
     saved = _time(forecast.get("saved_at"), "forecast saved_at")
     off = _time(forecast.get("off_at"), "off_at")
     if forecast.get("schema") != "prism.forecast_history/v1" or saved >= off or recorded < off:
@@ -213,6 +228,7 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
             settlement.get("official_result_source_sha256") != result_hash or
             settlement.get("official_source") != result["official_source"] or
             settlement.get("result_published_at") != published_at or
+            settlement.get("result_normalization_version", 1) != normalization or
             settled < off or settled > recorded or (published is not None and settled < published)):
         raise ValueError("settlement must bind these forecast/result originals and timestamps")
     runners = forecast.get("runners", [])
@@ -229,17 +245,49 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
     winners = {n for n, r in by_finish.items() if r.get("finish") == 1}
     if not winners or not winners <= set(by_number) or winners & refunded:
         raise ValueError("valid official first-place finishers required")
+    if card and card.get("race_id") != race_id:
+        raise ValueError("racecard identity mismatch")
+    card_runners = {r["horse_no"]: r for r in (card or {}).get("active_runners", (card or {}).get("runners", []))}
+    frames, active_frames = {}, {}
+    frame_by_number = {}
+    for n, horse in by_number.items():
+        saved_frame = horse.get("frame_no", card_runners.get(n, {}).get("frame_no"))
+        official_frame = by_finish.get(n, {}).get("frame_no")
+        if saved_frame is not None and official_frame is not None and saved_frame != official_frame:
+            raise ValueError("official frame identity differs from saved racecard")
+        frame = saved_frame if saved_frame is not None else official_frame
+        if frame is not None:
+            if type(frame) is not int or not 1 <= frame <= 8:
+                raise ValueError("invalid official frame identity")
+            frame_by_number[n] = frame
+            frames[frame] = frames.get(frame, 0) + 1
+            if n not in refunded:
+                active_frames[frame] = active_frames.get(frame, 0) + 1
+
+    def check_frame(numbers, *, active=False):
+        counts = active_frames if active else frames
+        return (len(frame_by_number) == len(by_number) and all(n in counts for n in numbers) and
+                (numbers[0] != numbers[1] or counts.get(numbers[0], 0) >= 2))
+
     payouts = {}
     for payout in result.get("payouts", []):
-        key = _ticket_key(payout["type"], payout["horse_nos"])
+        key = _row_ticket_key(payout)
+        kind, numbers = key
+        if kind == "FRAME" and not check_frame(numbers, active=True):
+            raise ValueError("official frame payout refers to unavailable starting frame")
+        if kind != "FRAME" and not set(numbers) <= set(by_finish) - refunded:
+            raise ValueError("official payout refers to unknown or refunded runner")
         amount = payout.get("payout_per_100_yen")
-        if key in payouts or type(amount) is not int or amount < 0:
+        if key in payouts or type(amount) is not int or amount <= 0:
             raise ValueError("invalid or duplicate official payout")
         payouts[key] = amount
     if {numbers[0] for kind, numbers in payouts if kind == "WIN"} != winners:
         raise ValueError("official win payouts must match all first-place finishers")
-    refunds = {_ticket_key(t["type"], t["horse_nos"]) for t in result.get("refunds", [])}
-    complete = set(result.get("complete_payout_types", []))
+    refund_rows = result.get("refunds", [])
+    refunds = {_row_ticket_key(t) for t in refund_rows}
+    if len(refunds) != len(refund_rows) or refunds & set(payouts):
+        raise ValueError("duplicate refund or conflicting payout/refund")
+    complete = {"FRAME" if kind == "FRAME_QUINELLA" else kind for kind in result.get("complete_payout_types", [])}
     summaries = {s["forecaster_id"]: s for s in settlement.get("summary", [])}
     records = forecast.get("records", [])
     if (not records or len(summaries) != len(settlement.get("summary", [])) or
@@ -260,11 +308,16 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
         stake, paid, returned, hits = 0, 0, 0, 0
         ticket_reviews = []
         for ticket in record.get("tickets", []):
-            key = _ticket_key(ticket["type"], ticket["horse_nos"])
-            if ticket.get("stake_yen") != 100 or type(ticket.get("stake_yen")) is not int or not set(ticket["horse_nos"]) <= set(by_number):
-                raise ValueError("feedback requires fixed 100-yen saved tickets")
-            is_refund = bool(set(ticket["horse_nos"]) & refunded) or key in refunds
-            if not is_refund and key not in payouts and result.get("complete_payouts") is not True and ticket["type"] not in complete:
+            key = _row_ticket_key(ticket)
+            kind, numbers = key
+            if (ticket.get("stake_yen") != 100 or type(ticket.get("stake_yen")) is not int or
+                    kind == "FRAME" and not check_frame(numbers) or kind != "FRAME" and not set(numbers) <= set(by_number)):
+                raise ValueError("feedback requires fixed 100-yen saved tickets and official frame identities")
+            unavailable = not check_frame(numbers, active=True) if kind == "FRAME" else bool(set(numbers) & refunded)
+            is_refund = unavailable or key in refunds
+            if is_refund and key in payouts:
+                raise ValueError("conflicting official payout and scratch refund")
+            if not is_refund and key not in payouts and result.get("complete_payouts") is not True and kind not in complete:
                 raise ValueError("official payout coverage incomplete")
             payment = 100 if is_refund else payouts.get(key, 0)
             stake += 100; paid += payment; returned += 100 if is_refund else 0
@@ -315,9 +368,10 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
                                        {**entry, "jockey_name": source.get("jockey_name"),
                                         "claim_scope": "RELATED_HORSE_RESULT_NOT_ISOLATED_RIDER_SKILL"}))
     input_hash = digest({"forecast": forecast, "result": result, "settlement": settlement, "card": card})
-    feedback_id = "feedback_" + digest([race_id, forecast_hash, result_hash])
+    feedback_id = "feedback_" + digest([race_id, forecast_hash, result_identity])
     payload = {"schema": "prism.local_feedback/v1", "id": feedback_id, "race_id": race_id,
                "forecast_sha256": forecast_hash, "result_source_sha256": result_hash,
+               "result_normalization_version": normalization, "result_identity_sha256": result_identity,
                "official_source": result["official_source"], "result_published_at": published_at,
                "result_time_basis": result.get("published_at_basis", "LEGACY_RECORDED_TIMESTAMP"),
                "actual_result_publication_time": result.get("actual_publication_time"),
@@ -332,7 +386,7 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
                 raise ValueError("same original identity has changed content; preserve originals and use a correction version")
             return {**json.loads(old["payload_json"]), "created": False}
         connection.execute("INSERT INTO lf_feedback VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                           (feedback_id, race_id, forecast_hash, result_hash, input_hash, forecast["saved_at"],
+                           (feedback_id, race_id, forecast_hash, result_identity, input_hash, forecast["saved_at"],
                             forecast["off_at"], published_at, recorded_at, recorded_at if published else None,
                             encode(conditions), encode(payload)))
         connection.execute("INSERT INTO lf_input_originals VALUES(?,?)", (feedback_id,
@@ -372,7 +426,7 @@ def read_feedback_context(db_path, *, as_of, current_race_id=None, forecaster_id
             review = json.loads(row["review_json"])
             reviews.append({"feedback_id": row["id"], "race_id": row["race_id"], "available_at": row["eligible_at"],
                 "forecast_saved_at": row["forecast_saved_at"], "off_at": row["off_at"],
-                "forecast_sha256": row["forecast_hash"], "result_source_sha256": row["result_hash"], **review})
+                "forecast_sha256": row["forecast_hash"], "result_source_sha256": json.loads(row["payload_json"]).get("result_source_sha256", row["result_hash"]), **review})
             key = row["agent_id"] + ":" + row["condition_json"]
             group = groups.setdefault(key, {"agent_id": row["agent_id"], "conditions": json.loads(row["condition_json"]),
                                             "races": 0, "stake_yen": 0, "payout_yen": 0, "profit_yen": 0,
@@ -468,7 +522,7 @@ def _application_scope(scope, history):
 def _history_row(row, review):
     return {"feedback_id": row["id"], "race_id": row["race_id"], "available_at": row["eligible_at"],
             "forecast_saved_at": row["forecast_saved_at"], "off_at": row["off_at"],
-            "forecast_sha256": row["forecast_hash"], "result_source_sha256": row["result_hash"],
+            "forecast_sha256": row["forecast_hash"], "result_source_sha256": json.loads(row["payload_json"]).get("result_source_sha256", row["result_hash"]),
             "probabilities": review.get("baseline_win_probabilities", review["win_probabilities"]),
             "probability_provenance_verified": review.get("probability_provenance_verified", False),
             "winner_horse_nos": review["winner_horse_nos"], "runner_identities": review.get("runner_identities", []),

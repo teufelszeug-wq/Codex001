@@ -11,3 +11,7 @@
 
 ## M-LOCAL
 0 必須条件撤廃、1 データ取得、2 DB、3 専門予測、4 学習、5 座談会、6 映像、7 新聞、8 精算、9 全工程試験。既存仕様・人物設定・履歴を保持する。外部APIの追加契約はユーザー承認なしに要求しない。
+
+## 回収した旧運用資産
+
+`prism_ops`、`prism_operations.py`、`prism_legacy_publication_gate.py` は旧API実行原本の監査・互換用に保持する。旧receipt/transcript検査はその旧形式を読む際だけ適用し、現在の専門プログラム・ローカルモデルの実行や正式完成判定にAPI応答ID、API契約、外部時刻証明を要求しない。既定入口は `publish_newspaper.py --model auto` と `run_forecast_panel.mjs --model specialists`。旧外部署名・証明関連の資産も保管対象であり、今後の必須条件へ復活させない。
