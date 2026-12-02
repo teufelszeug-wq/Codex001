@@ -198,9 +198,23 @@ def _select_saved_result(saved):
     return max(candidates, key=lambda value: (_normalization_version(value), _result_observed_at(value)))
 
 
+def _missing_result_finishers(directory, forecast, result):
+    """Recognize a valid partial table without accepting an identity mismatch."""
+    card_path = _card_for_forecast(directory, forecast)
+    card = read_json(card_path) if card_path.is_file() else None
+    runners = card['runners'] if card else forecast.get('metadata', {}).get('entry_status') or forecast['runners']
+    expected = {row['horse_no']: row['horse_name'] for row in runners}
+    actual = {row['horse_no']: row['horse_name'] for row in result['finishers']}
+    if (not actual or len(actual) != len(result['finishers']) or
+            any(expected.get(number) != name for number, name in actual.items())):
+        return None  # Keep unknown or changed identities on the ordinary error path.
+    return sorted(expected.keys() - actual.keys())
+
+
 def _load_result(directory, forecast, result_url, *, refresh_result=False):
     saved = _saved_results(directory)
-    if saved and not refresh_result:
+    partial_saved = bool(saved and _missing_result_finishers(directory, forecast, _select_saved_result(saved)))
+    if saved and not refresh_result and not partial_saved:
         result = _select_saved_result(saved)
     else:
         if '-NAR-' in directory.name:
@@ -508,6 +522,36 @@ def settle_one(directory, previous, result_url, *, refresh_result=False):
     if loaded is None:
         return {'race_id': directory.name, 'version': previous['version'], 'status': 'AWAITING_OFFICIAL_RESULT_URL'}
     official, result_path = loaded
+    missing = _missing_result_finishers(directory, previous, official)
+    if missing:
+        _verify_result_source(directory, official)
+        snapshot = official.get('source_snapshot')
+        if not snapshot:
+            raise ValueError('incomplete official result requires retained raw source')
+        # A byte-identical retry retains the first normalized original. Bind
+        # this pending observation to the newest matching capture metadata.
+        stable = {key: value for key, value in snapshot.items() if key not in {'captured_at', 'metadata_path'}}
+        candidates = [snapshot]
+        for path in (directory / 'official-sources').glob(f'{official["source_sha256"]}-*.json'):
+            value = read_json(path)
+            if {key: item for key, item in value.items() if key != 'captured_at'} == stable:
+                candidates.append({**value, 'metadata_path': str(path.resolve())})
+        snapshot = max(candidates, key=lambda value: datetime.fromisoformat(value['captured_at']))
+        observation_key = hashlib.sha256(snapshot['captured_at'].encode()).hexdigest()[:16]
+        path = directory / f'official-result-pending-v{previous["version"]}-{official["source_sha256"]}-{observation_key}.json'
+        _save_original(path, {
+            'schema': 'prism.official_result_pending/v1', 'race_id': directory.name,
+            'status': 'PENDING_OFFICIAL_RESULT', 'forecast_version': previous['version'],
+            'forecast_sha256': previous['content_sha256'], 'reason': 'OFFICIAL_FINISHERS_INCOMPLETE',
+            'missing_horse_nos': missing, 'official_source': snapshot['official_url'],
+            'observed_at': snapshot['captured_at'], 'actual_publication_time': None,
+            'source_sha256': official['source_sha256'], 'source_snapshot': snapshot,
+            'partial_result_file': result_path.name, 'settlement_created': False, 'learning_feedback_created': False,
+        })
+        return {'race_id': directory.name, 'version': previous['version'], 'status': 'PENDING_OFFICIAL_RESULT',
+                'pending_file': path.name, 'observed_at': snapshot['captured_at'],
+                'source_sha256': official['source_sha256'], 'reason': 'OFFICIAL_FINISHERS_INCOMPLETE',
+                'missing_horse_nos': missing}
     suffix = f"v{previous['version']}-{_result_artifact_key(official, directory.name)}"
     output = directory / f'settlement-{suffix}.json'
     legacy_output = directory / 'settlement.json'

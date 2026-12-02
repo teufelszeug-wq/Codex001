@@ -12,11 +12,114 @@ from lxml import html
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
 from discover_official_races import jra_links, nar_racecard_links
-from run_race_day import export_history, race_day_changes, restore_history, refresh_one, settle_one
+from fetch_official_result import fetch as fetch_official_result
+from run_race_day import _load_result, export_history, race_day_changes, restore_history, refresh_one, settle_one
 from run_forecast_batch import validate_panel_output
 
 
 class RaceDayTests(unittest.TestCase):
+    @staticmethod
+    def _result_fixture(directory):
+        race = directory.name
+        url = ('https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?'
+               'k_babaCode=27&k_raceDate=2026%2F11%2F13&k_raceNo=11')
+        runners = [{'horse_no': n, 'horse_name': f'架空馬{n}', 'status': 'DECLARED'} for n in (1, 2, 3)]
+        forecast = {'race_id': race, 'version': 3, 'source_refs': [], 'content_sha256': 'a' * 64,
+                    'metadata': {'phase': 'UPDATE', 'entry_status': runners}, 'runners': runners,
+                    'off_at': '2026-11-13T15:00:00+09:00'}
+        # The update's retained card is authoritative for this edition. The
+        # original card had an additional entrant that is absent from v3.
+        card = {'race_id': race, 'runners': runners}
+        (directory / 'racecard-v3.json').write_text(json.dumps(card), encoding='utf-8')
+        (directory / 'racecard.json').write_text(json.dumps({**card, 'runners': [*runners,
+            {'horse_no': 4, 'horse_name': '架空馬4', 'status': 'DECLARED'}]}), encoding='utf-8')
+        (directory / 'v3.json').write_text(json.dumps(forecast), encoding='utf-8')
+        return forecast, url
+
+    @staticmethod
+    def _result_source(directory, url, finishers):
+        rows = ''.join(f'<tr><td>{place}</td><td>{number}</td><td>{number}</td><td>{name}</td></tr>'
+                       for place, number, name in finishers)
+        winner = finishers[0][1]
+        raw = (f'<div><h4>2026年11月13日（金） 園 田 第11競走 競走成績</h4>'
+               f'<section class="raceTitle"></section></div>'
+               f'<div class="gradeTable"><table><tbody>{rows}</tbody></table></div>'
+               f'<div class="newRefundTable"><table><tbody><tr><td class="title">単勝</td>'
+               f'<td>{winner}</td><td class="refundMoney">260円</td></tr></tbody></table></div>').encode('utf-8')
+        with patch('fetch_official_result.build_opener') as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.geturl.return_value = url
+            response.read.return_value = raw
+            return fetch_official_result(url, raw_dir=directory / 'official-sources')
+
+    def test_partial_finishers_are_pending_without_settlement_or_learning(self):
+        with TemporaryDirectory() as temp:
+            history = Path(temp)
+            directory = history / '20261113-NAR-SONODA-11'
+            directory.mkdir()
+            forecast, url = self._result_fixture(directory)
+            originals = {path.name: path.read_bytes() for path in directory.glob('*.json')}
+            partial = self._result_source(directory, url, [(1, 1, '架空馬1')])
+            with patch('run_race_day.fetch_result', return_value=partial), \
+                 patch('run_race_day.subprocess.run') as settle, \
+                 patch('run_race_day.ingest_feedback') as feedback:
+                row = settle_one(directory, forecast, url)
+            self.assertEqual(row['status'], 'PENDING_OFFICIAL_RESULT')
+            pending = json.loads((directory / row['pending_file']).read_text(encoding='utf-8'))
+            self.assertEqual(pending['reason'], 'OFFICIAL_FINISHERS_INCOMPLETE')
+            self.assertEqual(pending['forecast_sha256'], forecast['content_sha256'])
+            self.assertEqual(pending['source_snapshot'], partial['source_snapshot'])
+            self.assertFalse(pending['settlement_created'])
+            self.assertFalse(pending['learning_feedback_created'])
+            for filename, original in originals.items():
+                self.assertEqual((directory / filename).read_bytes(), original)
+            for pattern in ('settlement*.json', 'post-race-review*.json', 'learning-feedback*.json'):
+                self.assertEqual(list(directory.glob(pattern)), [])
+            self.assertFalse((history / 'learning.sqlite').exists())
+            settle.assert_not_called()
+            feedback.assert_not_called()
+
+    def test_partial_cached_result_is_polled_again_until_all_version_local_runners_arrive(self):
+        for completed in (False, True):
+            with self.subTest(completed=completed), TemporaryDirectory() as temp:
+                directory = Path(temp) / '20261113-NAR-SONODA-11'
+                directory.mkdir()
+                forecast, url = self._result_fixture(directory)
+                partial = self._result_source(directory, url, [(1, 1, '架空馬1')])
+                cached = directory / f'official-result-{partial["source_sha256"]}-n2.json'
+                cached.write_text(json.dumps(partial), encoding='utf-8')
+                original_bytes = cached.read_bytes()
+                finishers = [(1, 1, '架空馬1'), (2, 2, '架空馬2'), (3, 3, '架空馬3')] if completed else [(1, 1, '架空馬1')]
+                latest = self._result_source(directory, url, finishers)
+                with patch('run_race_day.fetch_result', return_value=latest) as poll:
+                    result, result_path = _load_result(directory, forecast, url)
+                poll.assert_called_once_with(url, raw_dir=directory / 'official-sources')
+                self.assertEqual(len(result['finishers']), 3 if completed else 1)
+                self.assertEqual(json.loads(result_path.read_text(encoding='utf-8'))['source_sha256'], latest['source_sha256'])
+                self.assertEqual(cached.read_bytes(), original_bytes)
+                # A completed response becomes the cache used by later polls.
+                if completed:
+                    with patch('run_race_day.fetch_result') as unnecessary_poll:
+                        reused, _ = _load_result(directory, forecast, url)
+                    unnecessary_poll.assert_not_called()
+                    self.assertEqual(len(reused['finishers']), 3)
+
+    def test_unknown_finisher_identity_is_never_downgraded_to_pending(self):
+        for finisher in ((1, 1, '誤った馬名'), (1, 4, '架空馬4')):
+            with self.subTest(finisher=finisher), TemporaryDirectory() as temp:
+                directory = Path(temp) / '20261113-NAR-SONODA-11'
+                directory.mkdir()
+                forecast, url = self._result_fixture(directory)
+                wrong = self._result_source(directory, url, [finisher])
+                with patch('run_race_day.fetch_result', return_value=wrong), \
+                     patch('run_race_day.subprocess.run', side_effect=ValueError('official runner identity mismatch')), \
+                     patch('run_race_day.ingest_feedback') as feedback:
+                    with self.assertRaisesRegex(ValueError, 'identity|runner|match'):
+                        settle_one(directory, forecast, url)
+                self.assertEqual(list(directory.glob('official-result-pending-*.json')), [])
+                self.assertFalse((Path(temp) / 'learning.sqlite').exists())
+                feedback.assert_not_called()
+
     def test_unpublished_official_result_is_saved_as_pending_without_settlement_or_learning(self):
         race = '20261113-NAR-SONODA-11'
         url = ('https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?'
