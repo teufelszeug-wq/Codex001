@@ -1,0 +1,2576 @@
+{
+  "schema": "prism.public_operational_evidence/v1",
+  "race_date": "2026-12-02",
+  "operations_as_of": "2026-12-02T14:42:12.699760+09:00",
+  "report_generated_at": "2026-12-02T05:50:00.331889+00:00",
+  "formal_production_complete": false,
+  "backtest": false,
+  "fixture": false,
+  "code_commit": "945123306f70ef381d5a0b0dead00651b8c698f3",
+  "verification": {
+    "python_passed": 1078,
+    "node_passed": 144,
+    "failures": 0,
+    "skipped": 0,
+    "python_log_sha256": "15af1ab3d124a63a1eba7efb1e7f29c463492726061eaa72505ac0ce0a8edc96",
+    "node_log_sha256": "e7c8d41a73e078f675ef39d0784091faa373ead2c3047975ddf01860ee017363"
+  },
+  "pre_day_originals": {
+    "races_checked": 36,
+    "races_passed": 36,
+    "new_races": 35,
+    "resumed_races": 1,
+    "total_executions": 1368,
+    "unique_execution_ids": 1368,
+    "new_executions": 1330,
+    "resumed_executions": 38,
+    "replay_verified": 1368,
+    "all_runner_diagnosis_rows": 14858,
+    "assessed_diagnosis_rows": 5916,
+    "missing_score_diagnosis_rows": 8942,
+    "roundtables": 36,
+    "topics": 180,
+    "turns": 3141,
+    "spoken_characters": 137082,
+    "tickets_both_phases": 600,
+    "reasoned_no_bet_records_both_phases": 768,
+    "final_tickets": 300,
+    "final_no_bet_records": 384,
+    "api_forecasts": 0,
+    "independent_llm_forecasts": 0,
+    "real_settlements": 0,
+    "learning_adoptions": 0,
+    "failure_count": 0,
+    "calibration_applied_records": 0,
+    "official_raw_receipts_verified": 36,
+    "official_raw_new_receipts_verified": 35
+  },
+  "pre_day_by_phase": {
+    "preliminary": {
+      "records": 684,
+      "tickets": 300,
+      "stake_yen": 30000,
+      "reasoned_no_bet_records": 384,
+      "diagnosis_rows": 7429,
+      "assessed_rows": 2958,
+      "missing_score_rows": 4471,
+      "api_forecasts": 0,
+      "independent_llm_forecasts": 0,
+      "calibration_applied_records": 0,
+      "learning_applied_rules": 0
+    },
+    "final": {
+      "records": 684,
+      "tickets": 300,
+      "stake_yen": 30000,
+      "reasoned_no_bet_records": 384,
+      "diagnosis_rows": 7429,
+      "assessed_rows": 2958,
+      "missing_score_rows": 4471,
+      "api_forecasts": 0,
+      "independent_llm_forecasts": 0,
+      "calibration_applied_records": 0,
+      "learning_applied_rules": 0
+    }
+  },
+  "pre_day_by_forecaster": [
+    {
+      "forecaster_id": "HONSHI",
+      "display_name": "本紙",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-REPORTER-01",
+      "display_name": "りお",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-VIDEO-01",
+      "display_name": "三崎 レイ",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-STATE-01",
+      "display_name": "佐伯 恒一",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-LEARNING-01",
+      "display_name": "児玉 栞",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-ABILITY-01",
+      "display_name": "堂前 岳",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-COURSE-01",
+      "display_name": "宮坂 直矩",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 366,
+          "missing_score_rows": 25,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 366,
+          "missing_score_rows": 25,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-VALUE-01",
+      "display_name": "御影 透",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-START-01",
+      "display_name": "戸倉 迅",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-PACE-01",
+      "display_name": "早瀬 展",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 386,
+          "missing_score_rows": 5,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-JOCKEY-01",
+      "display_name": "桐生 駿",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 35,
+          "stake_yen": 3500,
+          "reasoned_no_bet_records": 1,
+          "diagnosis_rows": 391,
+          "assessed_rows": 265,
+          "missing_score_rows": 126,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 35,
+          "stake_yen": 3500,
+          "reasoned_no_bet_records": 1,
+          "diagnosis_rows": 391,
+          "assessed_rows": 265,
+          "missing_score_rows": 126,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-BIAS-01",
+      "display_name": "橘 潮",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-REPORT-01",
+      "display_name": "牧野 俊介",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-BLOOD-01",
+      "display_name": "白峰 遥",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 13,
+          "stake_yen": 1300,
+          "reasoned_no_bet_records": 23,
+          "diagnosis_rows": 391,
+          "assessed_rows": 31,
+          "missing_score_rows": 360,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 13,
+          "stake_yen": 1300,
+          "reasoned_no_bet_records": 23,
+          "diagnosis_rows": 391,
+          "assessed_rows": 31,
+          "missing_score_rows": 360,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-VALUE-01",
+      "display_name": "穴見 爆",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-WEATHER-01",
+      "display_name": "藤代 環",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-SECTIONAL-01",
+      "display_name": "高梨 慧",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 366,
+          "missing_score_rows": 25,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 36,
+          "stake_yen": 3600,
+          "reasoned_no_bet_records": 0,
+          "diagnosis_rows": 391,
+          "assessed_rows": 366,
+          "missing_score_rows": 25,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "PRISM-WORKOUT-01",
+      "display_name": "鷹取 美冬",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    },
+    {
+      "forecaster_id": "RIO-DATA-01",
+      "display_name": "黒川 統司",
+      "phases": {
+        "preliminary": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        },
+        "final": {
+          "executions": 36,
+          "tickets": 0,
+          "stake_yen": 0,
+          "reasoned_no_bet_records": 36,
+          "diagnosis_rows": 391,
+          "assessed_rows": 0,
+          "missing_score_rows": 391,
+          "replay_verified": 36
+        }
+      }
+    }
+  ],
+  "discussion_note": "PROGRAM_ASSEMBLED; character total is measured raw text, not deduplicated training or independent model utterances.",
+  "papers": {
+    "published": 36,
+    "pages": 252,
+    "previous_day_published": 34,
+    "race_day_pre_published": 2,
+    "unfinished": 0,
+    "all_newspapers_pre_day": false,
+    "production_system_complete": false
+  },
+  "paper_races": [
+    {
+      "race_id": "20261202-NAR-KASAMATSU-01",
+      "published_at": "2026-12-01T12:33:12.534576+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "4bbda30d84920e634a9efc80ae69adf51d8b3a3585e85003a837e9aab4e350c6"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-02",
+      "published_at": "2026-12-01T12:33:34.985083+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "491f6c2eb21fecc27450e2eefe33e0caf6746701cb14ea65690e53d28c9b5dc5"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-03",
+      "published_at": "2026-12-01T12:33:54.770280+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "70b9c38c31567f9417b2a121b4d8c2ce06a89c71ae71208e261c1fe8817b0f34"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-04",
+      "published_at": "2026-12-01T12:34:10.918613+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "a2d4b0bece4d64a994b84137cce7e9a14c6a7497a3d5437c809cc32a26398954"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-05",
+      "published_at": "2026-12-01T12:34:30.949242+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "4c64329672819ac4166c2a413cf231df5cf1fc75eeb8225451e03edf76f0ec64"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-06",
+      "published_at": "2026-12-01T12:33:01.794827+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "7b05308a1816e354951f3a49ccc6e6531a066a03589f97cfcf155c92f08f7103"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-07",
+      "published_at": "2026-12-01T12:33:35.610015+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "e0a9b06107652072a32b7d053be561520f08320408149fe6afc03b7f981a5e49"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-08",
+      "published_at": "2026-12-01T12:34:12.270402+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "3437f0d7cf2fca16d43af0fb90ea6ab0f41e45ee93ba152c66c65ea7e833235e"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-09",
+      "published_at": "2026-12-01T12:34:24.632772+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "5a6bf71dd026281e1c0aa679b5fcea06a9c9e421c2be024b030dc56ccbcc6aac"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-10",
+      "published_at": "2026-12-01T12:34:37.435160+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "f1c7818023424d15674227a45294c20ca332e196fda406d8123e311e7ced6f72"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-11",
+      "published_at": "2026-12-01T11:27:41.562835+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "094f3a1efb8e94b0db66a3f937ffb8183ee8adde416a03fbd3aa5e44b9c8abd5"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-12",
+      "published_at": "2026-12-01T12:34:56.623301+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "fbf06513c06117451b25be87897faf8001061aa2d6d736777e94fa4ad7f6b30d"
+    },
+    {
+      "race_id": "20261202-NAR-OI-01",
+      "published_at": "2026-12-01T12:32:49.785271+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "b15eb7eeaa550f6019ffe2ae8f993ec505d3a4cd09e5dd8be09a863e50f08321"
+    },
+    {
+      "race_id": "20261202-NAR-OI-02",
+      "published_at": "2026-12-01T12:33:19.439060+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "fab8c2bb83f244701786c8b34d45d5e2338660ad73d3e80f0448e6836275125e"
+    },
+    {
+      "race_id": "20261202-NAR-OI-03",
+      "published_at": "2026-12-01T12:33:59.410463+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "2f7e95c3580cf6464c0495f4f84f82d4c2f32a6abe54013abc1498d1132f06c8"
+    },
+    {
+      "race_id": "20261202-NAR-OI-04",
+      "published_at": "2026-12-01T12:34:28.737679+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "e04c921e5b48fccf4babbf05889a194ad860cd0c63a5aaab713db7f33540c4ab"
+    },
+    {
+      "race_id": "20261202-NAR-OI-05",
+      "published_at": "2026-12-01T12:35:03.737973+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "b06b23b9dfc02f003292a270efa0ae6a52595eedc470af6f615910bc6411bc1c"
+    },
+    {
+      "race_id": "20261202-NAR-OI-06",
+      "published_at": "2026-12-01T12:35:39.365213+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "4b4c8983fdac10de08c1bb0100b7e1c1c1378912eb26cbf20cb930d4f2fb7d81"
+    },
+    {
+      "race_id": "20261202-NAR-OI-07",
+      "published_at": "2026-12-01T12:34:13.852733+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "1027a252f8cfc3af946298b65c4a7f8a64840868525ca563340a55361a05ba71"
+    },
+    {
+      "race_id": "20261202-NAR-OI-08",
+      "published_at": "2026-12-01T12:34:38.229871+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "ae21f81f8ebcd3d718da1bb0757f1540f3a97528b205a6603af7914bf504f3ef"
+    },
+    {
+      "race_id": "20261202-NAR-OI-09",
+      "published_at": "2026-12-01T12:35:08.341873+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "0f7ccb504ea4b9995897aab5e96c9b3c4fd213403748767b0cf0f3edf5895341"
+    },
+    {
+      "race_id": "20261202-NAR-OI-10",
+      "published_at": "2026-12-01T12:35:33.554394+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "21b7d91d53eff99b1869b43dd8c7a6b0ce00393dbd23075a433277e0d1efb4a6"
+    },
+    {
+      "race_id": "20261202-NAR-OI-11",
+      "published_at": "2026-11-30T20:40:22.415888+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "a18249951939458280d0f996a04eb6553601909c5017bfa5c13a20eec9d460cd"
+    },
+    {
+      "race_id": "20261202-NAR-OI-12",
+      "published_at": "2026-12-02T04:25:17.478668+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "RACE_DAY_PRE",
+      "pre_day_complete": false,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "ee770af2ca377662e85930a7655261e6528a6e792c4e3a552fbd12fe44fdab83"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-01",
+      "published_at": "2026-12-01T12:33:03.515227+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "2421c2a9a8c4dffae417d4c5500400589b42e76b5a48cebc38b74bdd5e7623a9"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-02",
+      "published_at": "2026-12-01T12:34:01.748037+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "d451d31fac4ea0dbdf6be0141fbbc55e86898b1efe60a40e7c3403e04ac9b794"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-03",
+      "published_at": "2026-12-01T12:34:33.417333+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "c51616f6f100798c952dbe1ef5619809cc6aa6144d2ca1973e7e58c8b5764c73"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-04",
+      "published_at": "2026-12-01T12:35:00.460129+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "a35c15b8b949d54408d96431cb970c622a16195c724aefbbd4be9a3608f3e3c6"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-05",
+      "published_at": "2026-12-01T12:35:36.814094+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "5afc0282ed44a2a9716b46ddf15ce917dc15aabdf1c944fedf1a652f7e13cb38"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-06",
+      "published_at": "2026-12-01T12:36:08.780116+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "d8a8bc4a4ac89de23cc570f61176b534e70b42ebbf108de7b7620082edbae6d6"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-07",
+      "published_at": "2026-12-01T12:34:01.467304+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "4bde0765d90c9e9b2cdce166e2d5aedd91d5a6326ce2a119d7c8ebe2f9a9e8a6"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-08",
+      "published_at": "2026-12-01T12:34:45.344215+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "c48d403804edaff6bfa60a457acd4e5ec4adea1eb9f0d97aaf6ebc61758900f1"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-09",
+      "published_at": "2026-12-01T12:35:25.162381+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "ed2bf57da3b4a145acb68f58473040416451e0cba1ff01424b69ccecba484270"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-10",
+      "published_at": "2026-12-01T12:36:05.400863+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "3c8998dcb1fa93a5fc09224623bfd054287b7a31f4a06bb030bc06fb88a126e7"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-11",
+      "published_at": "2026-12-01T11:27:41.869209+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "PRE_DAY",
+      "pre_day_complete": true,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "29a1f7d1db2d54b472771541311c299805c1af0e4b160ce3614c027ba7035f34"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-12",
+      "published_at": "2026-12-02T04:24:40.835257+00:00",
+      "forecast_version": 2,
+      "forecast_window": "PRE_DAY",
+      "newspaper_window": "RACE_DAY_PRE",
+      "pre_day_complete": false,
+      "pages": 7,
+      "qa_passed": true,
+      "all_pages_visually_reviewed": true,
+      "pdf_sha256": "512e0f7a6b7925b949f375a4b3a8dfb837fb298b84a5551f4e23ae67d0739a45"
+    }
+  ],
+  "race_day": {
+    "new_initial_forecast_races": 0,
+    "updated_races": 24,
+    "updated_race_versions": 24,
+    "new_forecast_record_executions": 456,
+    "settled_races": 17,
+    "settled_race_versions": 22,
+    "settled_forecaster_reviews": 418,
+    "generation_api_requests": 0,
+    "real_purchases": 0
+  },
+  "race_status": [
+    {
+      "race_id": "20261202-NAR-KASAMATSU-01",
+      "off_at": "2026-12-02T10:30:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-02",
+      "off_at": "2026-12-02T11:00:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-03",
+      "off_at": "2026-12-02T11:30:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-04",
+      "off_at": "2026-12-02T12:00:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-05",
+      "off_at": "2026-12-02T12:30:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-06",
+      "off_at": "2026-12-02T13:00:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-07",
+      "off_at": "2026-12-02T13:30:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [
+        2,
+        3
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-08",
+      "off_at": "2026-12-02T14:00:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [
+        2,
+        3
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-09",
+      "off_at": "2026-12-02T14:35:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "PENDING_OFFICIAL_RESULT"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-10",
+      "off_at": "2026-12-02T15:10:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-11",
+      "off_at": "2026-12-02T15:45:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-KASAMATSU-12",
+      "off_at": "2026-12-02T16:15:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-01",
+      "off_at": "2026-12-02T14:30:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [
+        2,
+        3
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-02",
+      "off_at": "2026-12-02T15:02:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-03",
+      "off_at": "2026-12-02T15:35:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-04",
+      "off_at": "2026-12-02T16:07:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-05",
+      "off_at": "2026-12-02T16:40:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-06",
+      "off_at": "2026-12-02T17:12:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-07",
+      "off_at": "2026-12-02T17:45:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-08",
+      "off_at": "2026-12-02T18:20:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-09",
+      "off_at": "2026-12-02T18:55:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-10",
+      "off_at": "2026-12-02T19:30:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-11",
+      "off_at": "2026-12-02T20:10:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-OI-12",
+      "off_at": "2026-12-02T20:50:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-01",
+      "off_at": "2026-12-02T10:40:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-02",
+      "off_at": "2026-12-02T11:10:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-03",
+      "off_at": "2026-12-02T11:40:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-04",
+      "off_at": "2026-12-02T12:10:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-05",
+      "off_at": "2026-12-02T12:40:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-06",
+      "off_at": "2026-12-02T13:10:00+09:00",
+      "saved_final_update_versions": [
+        2
+      ],
+      "settled_versions": [
+        2
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-07",
+      "off_at": "2026-12-02T13:40:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [
+        2,
+        3
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-08",
+      "off_at": "2026-12-02T14:10:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [
+        2,
+        3
+      ],
+      "status": "SETTLED_ALL_SAVED_FINAL_UPDATE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-09",
+      "off_at": "2026-12-02T14:45:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-10",
+      "off_at": "2026-12-02T15:20:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-11",
+      "off_at": "2026-12-02T15:55:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    },
+    {
+      "race_id": "20261202-NAR-SONODA-12",
+      "off_at": "2026-12-02T16:30:00+09:00",
+      "saved_final_update_versions": [
+        2,
+        3
+      ],
+      "settled_versions": [],
+      "status": "SCHEDULED_NOT_YET_DUE"
+    }
+  ],
+  "performance_comparisons": {
+    "all_saved_editions_virtual_sum": {
+      "race_count": 17,
+      "race_version_count": 22,
+      "forecaster_review_count": 418,
+      "totals": {
+        "stake_yen": 18900,
+        "payout_yen": 11790,
+        "profit_yen": -7110,
+        "refund_yen": 200,
+        "hit_tickets": 39,
+        "metrics_count": 100,
+        "mean_brier_score": 0.8855151754699686,
+        "mean_log_loss": 2.3347262207211807
+      },
+      "by_forecaster": [
+        {
+          "forecaster_id": "HONSHI",
+          "name": "本紙",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 960,
+          "profit_yen": -1240,
+          "refund_yen": 0,
+          "hit_tickets": 6,
+          "metrics_count": 15,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 4,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.8626489582179456,
+          "mean_log_loss": 2.164691994147866
+        },
+        {
+          "forecaster_id": "RIO-REPORTER-01",
+          "name": "りお",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 830,
+          "profit_yen": -1370,
+          "refund_yen": 0,
+          "hit_tickets": 5,
+          "metrics_count": 15,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 4,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.8355555889926375,
+          "mean_log_loss": 2.073783899038977
+        },
+        {
+          "forecaster_id": "RIO-VIDEO-01",
+          "name": "三崎 レイ",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-STATE-01",
+          "name": "佐伯 恒一",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 620,
+          "profit_yen": -1580,
+          "refund_yen": 0,
+          "hit_tickets": 3,
+          "metrics_count": 15,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 4,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.8988070564112297,
+          "mean_log_loss": 2.50633411525301
+        },
+        {
+          "forecaster_id": "PRISM-LEARNING-01",
+          "name": "児玉 栞",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-ABILITY-01",
+          "name": "堂前 岳",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-COURSE-01",
+          "name": "宮坂 直矩",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 1710,
+          "profit_yen": -490,
+          "refund_yen": 0,
+          "hit_tickets": 7,
+          "metrics_count": 9,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 11,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.7587698431807492,
+          "mean_log_loss": 1.9818416203753826
+        },
+        {
+          "forecaster_id": "PRISM-VALUE-01",
+          "name": "御影 透",
+          "race_versions": 22,
+          "stake_yen": 400,
+          "payout_yen": 190,
+          "profit_yen": -210,
+          "refund_yen": 0,
+          "hit_tickets": 1,
+          "metrics_count": 4,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 18
+          },
+          "mean_brier_score": 1.1057138760627092,
+          "mean_log_loss": 5.349776862611125
+        },
+        {
+          "forecaster_id": "PRISM-START-01",
+          "name": "戸倉 迅",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 880,
+          "profit_yen": -1320,
+          "refund_yen": 0,
+          "hit_tickets": 2,
+          "metrics_count": 15,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 4,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.9975384874906305,
+          "mean_log_loss": 2.4490878998177785
+        },
+        {
+          "forecaster_id": "RIO-PACE-01",
+          "name": "早瀬 展",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 3350,
+          "profit_yen": 1150,
+          "refund_yen": 100,
+          "hit_tickets": 6,
+          "metrics_count": 15,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 4,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.9036777316269812,
+          "mean_log_loss": 2.141496577559559
+        },
+        {
+          "forecaster_id": "RIO-JOCKEY-01",
+          "name": "桐生 駿",
+          "race_versions": 22,
+          "stake_yen": 2000,
+          "payout_yen": 1460,
+          "profit_yen": -540,
+          "refund_yen": 0,
+          "hit_tickets": 4,
+          "metrics_count": 3,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 19
+          },
+          "mean_brier_score": 0.5295478346113316,
+          "mean_log_loss": 0.8996326430123035
+        },
+        {
+          "forecaster_id": "RIO-BIAS-01",
+          "name": "橘 潮",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-REPORT-01",
+          "name": "牧野 俊介",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-BLOOD-01",
+          "name": "白峰 遥",
+          "race_versions": 22,
+          "stake_yen": 600,
+          "payout_yen": 1220,
+          "profit_yen": 620,
+          "refund_yen": 0,
+          "hit_tickets": 2,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-VALUE-01",
+          "name": "穴見 爆",
+          "race_versions": 22,
+          "stake_yen": 500,
+          "payout_yen": 0,
+          "profit_yen": -500,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-WEATHER-01",
+          "name": "藤代 環",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-SECTIONAL-01",
+          "name": "高梨 慧",
+          "race_versions": 22,
+          "stake_yen": 2200,
+          "payout_yen": 570,
+          "profit_yen": -1630,
+          "refund_yen": 100,
+          "hit_tickets": 3,
+          "metrics_count": 9,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 11,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.9152969565771022,
+          "mean_log_loss": 2.3896805357778157
+        },
+        {
+          "forecaster_id": "PRISM-WORKOUT-01",
+          "name": "鷹取 美冬",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-DATA-01",
+          "name": "黒川 統司",
+          "race_versions": 22,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 22
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        }
+      ]
+    },
+    "preday_v2_one_edition_per_race": {
+      "race_count": 17,
+      "race_version_count": 17,
+      "forecaster_review_count": 323,
+      "totals": {
+        "stake_yen": 14000,
+        "payout_yen": 7130,
+        "profit_yen": -6870,
+        "refund_yen": 200,
+        "hit_tickets": 27,
+        "metrics_count": 71,
+        "mean_brier_score": 0.9169068001794239,
+        "mean_log_loss": 2.4112596838335048
+      },
+      "by_forecaster": [
+        {
+          "forecaster_id": "HONSHI",
+          "name": "本紙",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 770,
+          "profit_yen": -930,
+          "refund_yen": 0,
+          "hit_tickets": 5,
+          "metrics_count": 11,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.8644893635652874,
+          "mean_log_loss": 2.2519980515341094
+        },
+        {
+          "forecaster_id": "RIO-REPORTER-01",
+          "name": "りお",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 640,
+          "profit_yen": -1060,
+          "refund_yen": 0,
+          "hit_tickets": 4,
+          "metrics_count": 11,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.8857946702539231,
+          "mean_log_loss": 2.341889669430674
+        },
+        {
+          "forecaster_id": "RIO-VIDEO-01",
+          "name": "三崎 レイ",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-STATE-01",
+          "name": "佐伯 恒一",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 430,
+          "profit_yen": -1270,
+          "refund_yen": 0,
+          "hit_tickets": 2,
+          "metrics_count": 11,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.9572435649158181,
+          "mean_log_loss": 2.8609328315189924
+        },
+        {
+          "forecaster_id": "PRISM-LEARNING-01",
+          "name": "児玉 栞",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-ABILITY-01",
+          "name": "堂前 岳",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-COURSE-01",
+          "name": "宮坂 直矩",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 1080,
+          "profit_yen": -620,
+          "refund_yen": 0,
+          "hit_tickets": 5,
+          "metrics_count": 7,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 8,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.8069929791493407,
+          "mean_log_loss": 2.1838724915991805
+        },
+        {
+          "forecaster_id": "PRISM-VALUE-01",
+          "name": "御影 透",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-START-01",
+          "name": "戸倉 迅",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 440,
+          "profit_yen": -1260,
+          "refund_yen": 0,
+          "hit_tickets": 1,
+          "metrics_count": 11,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 1.0829557440030129,
+          "mean_log_loss": 2.7489597923850067
+        },
+        {
+          "forecaster_id": "RIO-PACE-01",
+          "name": "早瀬 展",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 1860,
+          "profit_yen": 160,
+          "refund_yen": 100,
+          "hit_tickets": 4,
+          "metrics_count": 11,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 3
+          },
+          "mean_brier_score": 0.9060196786543894,
+          "mean_log_loss": 2.234839694771043
+        },
+        {
+          "forecaster_id": "RIO-JOCKEY-01",
+          "name": "桐生 駿",
+          "race_versions": 17,
+          "stake_yen": 1600,
+          "payout_yen": 730,
+          "profit_yen": -870,
+          "refund_yen": 0,
+          "hit_tickets": 2,
+          "metrics_count": 2,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 15
+          },
+          "mean_brier_score": 0.6908263511635189,
+          "mean_log_loss": 1.1114257931586402
+        },
+        {
+          "forecaster_id": "RIO-BIAS-01",
+          "name": "橘 潮",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-REPORT-01",
+          "name": "牧野 俊介",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-BLOOD-01",
+          "name": "白峰 遥",
+          "race_versions": 17,
+          "stake_yen": 500,
+          "payout_yen": 610,
+          "profit_yen": 110,
+          "refund_yen": 0,
+          "hit_tickets": 1,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-VALUE-01",
+          "name": "穴見 爆",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-WEATHER-01",
+          "name": "藤代 環",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-SECTIONAL-01",
+          "name": "高梨 慧",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 570,
+          "profit_yen": -1130,
+          "refund_yen": 100,
+          "hit_tickets": 3,
+          "metrics_count": 7,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 8,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.915463717292846,
+          "mean_log_loss": 2.4092368698041726
+        },
+        {
+          "forecaster_id": "PRISM-WORKOUT-01",
+          "name": "鷹取 美冬",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-DATA-01",
+          "name": "黒川 統司",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        }
+      ]
+    },
+    "latest_settled_edition_one_per_race": {
+      "race_count": 17,
+      "race_version_count": 17,
+      "forecaster_review_count": 323,
+      "totals": {
+        "stake_yen": 14900,
+        "payout_yen": 7320,
+        "profit_yen": -7580,
+        "refund_yen": 200,
+        "hit_tickets": 28,
+        "metrics_count": 80,
+        "mean_brier_score": 0.9423836439206322,
+        "mean_log_loss": 2.554486564716007
+      },
+      "by_forecaster": [
+        {
+          "forecaster_id": "HONSHI",
+          "name": "本紙",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 770,
+          "profit_yen": -930,
+          "refund_yen": 0,
+          "hit_tickets": 5,
+          "metrics_count": 12,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.8968059929979876,
+          "mean_log_loss": 2.305306526335189
+        },
+        {
+          "forecaster_id": "RIO-REPORTER-01",
+          "name": "りお",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 640,
+          "profit_yen": -1060,
+          "refund_yen": 0,
+          "hit_tickets": 4,
+          "metrics_count": 12,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.9157953564641578,
+          "mean_log_loss": 2.349729718344673
+        },
+        {
+          "forecaster_id": "RIO-VIDEO-01",
+          "name": "三崎 レイ",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-STATE-01",
+          "name": "佐伯 恒一",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 430,
+          "profit_yen": -1270,
+          "refund_yen": 0,
+          "hit_tickets": 2,
+          "metrics_count": 12,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.9857520566868296,
+          "mean_log_loss": 2.8743801995578337
+        },
+        {
+          "forecaster_id": "PRISM-LEARNING-01",
+          "name": "児玉 栞",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-ABILITY-01",
+          "name": "堂前 岳",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-COURSE-01",
+          "name": "宮坂 直矩",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 1080,
+          "profit_yen": -620,
+          "refund_yen": 0,
+          "hit_tickets": 5,
+          "metrics_count": 7,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 8,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.8069929791493407,
+          "mean_log_loss": 2.1838724915991805
+        },
+        {
+          "forecaster_id": "PRISM-VALUE-01",
+          "name": "御影 透",
+          "race_versions": 17,
+          "stake_yen": 400,
+          "payout_yen": 190,
+          "profit_yen": -210,
+          "refund_yen": 0,
+          "hit_tickets": 1,
+          "metrics_count": 4,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 13
+          },
+          "mean_brier_score": 1.1057138760627092,
+          "mean_log_loss": 5.349776862611125
+        },
+        {
+          "forecaster_id": "PRISM-START-01",
+          "name": "戸倉 迅",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 440,
+          "profit_yen": -1260,
+          "refund_yen": 0,
+          "hit_tickets": 1,
+          "metrics_count": 12,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 1.0633359159363243,
+          "mean_log_loss": 2.6224088176570617
+        },
+        {
+          "forecaster_id": "RIO-PACE-01",
+          "name": "早瀬 展",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 1860,
+          "profit_yen": 160,
+          "refund_yen": 100,
+          "hit_tickets": 4,
+          "metrics_count": 12,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 3,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.9323928805794844,
+          "mean_log_loss": 2.2302747889965175
+        },
+        {
+          "forecaster_id": "RIO-JOCKEY-01",
+          "name": "桐生 駿",
+          "race_versions": 17,
+          "stake_yen": 1600,
+          "payout_yen": 730,
+          "profit_yen": -870,
+          "refund_yen": 0,
+          "hit_tickets": 2,
+          "metrics_count": 2,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 15
+          },
+          "mean_brier_score": 0.6908263511635189,
+          "mean_log_loss": 1.1114257931586402
+        },
+        {
+          "forecaster_id": "RIO-BIAS-01",
+          "name": "橘 潮",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-REPORT-01",
+          "name": "牧野 俊介",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-BLOOD-01",
+          "name": "白峰 遥",
+          "race_versions": 17,
+          "stake_yen": 500,
+          "payout_yen": 610,
+          "profit_yen": 110,
+          "refund_yen": 0,
+          "hit_tickets": 1,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-VALUE-01",
+          "name": "穴見 爆",
+          "race_versions": 17,
+          "stake_yen": 500,
+          "payout_yen": 0,
+          "profit_yen": -500,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-WEATHER-01",
+          "name": "藤代 環",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "PRISM-SECTIONAL-01",
+          "name": "高梨 慧",
+          "race_versions": 17,
+          "stake_yen": 1700,
+          "payout_yen": 570,
+          "profit_yen": -1130,
+          "refund_yen": 100,
+          "hit_tickets": 3,
+          "metrics_count": 7,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 8,
+            "FIELD_CHANGED_AFTER_FORECAST": 2
+          },
+          "mean_brier_score": 0.915463717292846,
+          "mean_log_loss": 2.4092368698041726
+        },
+        {
+          "forecaster_id": "PRISM-WORKOUT-01",
+          "name": "鷹取 美冬",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        },
+        {
+          "forecaster_id": "RIO-DATA-01",
+          "name": "黒川 統司",
+          "race_versions": 17,
+          "stake_yen": 0,
+          "payout_yen": 0,
+          "profit_yen": 0,
+          "refund_yen": 0,
+          "hit_tickets": 0,
+          "metrics_count": 0,
+          "brier_sum": 0.0,
+          "log_loss_sum": 0.0,
+          "metrics_unavailable_reasons": {
+            "WIN_PROBABILITIES_NOT_RECORDED": 17
+          },
+          "mean_brier_score": null,
+          "mean_log_loss": null
+        }
+      ]
+    }
+  },
+  "learning": {
+    "feedback_receipts": 22,
+    "calibration_candidates": 0,
+    "adopted_candidates": 0,
+    "new_forecasts_with_applied_calibration": 0,
+    "new_forecast_versions_with_available_prior_feedback": 2,
+    "next_forecast_inputs": [
+      {
+        "race_id": "20261202-NAR-OI-12",
+        "version": 3,
+        "as_of": "2026-12-02T04:28:51.809836+00:00",
+        "available_reflections": 228,
+        "per_forecaster_available_reflections": {
+          "HONSHI": 12,
+          "RIO-REPORTER-01": 12,
+          "RIO-VIDEO-01": 12,
+          "PRISM-STATE-01": 12,
+          "PRISM-LEARNING-01": 12,
+          "RIO-ABILITY-01": 12,
+          "RIO-COURSE-01": 12,
+          "PRISM-VALUE-01": 12,
+          "PRISM-START-01": 12,
+          "RIO-PACE-01": 12,
+          "RIO-JOCKEY-01": 12,
+          "RIO-BIAS-01": 12,
+          "RIO-REPORT-01": 12,
+          "RIO-BLOOD-01": 12,
+          "RIO-VALUE-01": 12,
+          "PRISM-WEATHER-01": 12,
+          "PRISM-SECTIONAL-01": 12,
+          "PRISM-WORKOUT-01": 12,
+          "RIO-DATA-01": 12
+        },
+        "applied_rule_count": 0,
+        "usage": "AUDIT_CONTEXT_NOT_SCORE_ADOPTION"
+      },
+      {
+        "race_id": "20261202-NAR-SONODA-12",
+        "version": 3,
+        "as_of": "2026-12-02T04:28:50.567954+00:00",
+        "available_reflections": 228,
+        "per_forecaster_available_reflections": {
+          "HONSHI": 12,
+          "RIO-REPORTER-01": 12,
+          "RIO-VIDEO-01": 12,
+          "PRISM-STATE-01": 12,
+          "PRISM-LEARNING-01": 12,
+          "RIO-ABILITY-01": 12,
+          "RIO-COURSE-01": 12,
+          "PRISM-VALUE-01": 12,
+          "PRISM-START-01": 12,
+          "RIO-PACE-01": 12,
+          "RIO-JOCKEY-01": 12,
+          "RIO-BIAS-01": 12,
+          "RIO-REPORT-01": 12,
+          "RIO-BLOOD-01": 12,
+          "RIO-VALUE-01": 12,
+          "PRISM-WEATHER-01": 12,
+          "PRISM-SECTIONAL-01": 12,
+          "PRISM-WORKOUT-01": 12,
+          "RIO-DATA-01": 12
+        },
+        "applied_rule_count": 0,
+        "usage": "AUDIT_CONTEXT_NOT_SCORE_ADOPTION"
+      }
+    ]
+  },
+  "entity_reviews": {
+    "HORSE": {
+      "review_rows": 4142,
+      "distinct_source_identities": 172,
+      "official_source_identity_rows": 4142,
+      "race_entry_fallback_rows": 0
+    },
+    "JOCKEY": {
+      "review_rows": 4142,
+      "distinct_source_identities": 51,
+      "official_source_identity_rows": 4142,
+      "race_entry_fallback_rows": 0
+    }
+  },
+  "forecast_performance_validation": "UNVALIDATED",
+  "integrity": {
+    "pre_day_original_files_unchanged": 1512,
+    "previous_34_papers_unchanged": true,
+    "failed_oi12_attempt_preserved": true,
+    "checkpoint_index_sha256": "1bba78fa4fa1c155f2ef8d557bb50ebec7d720cb041add542a8d3ebfb18ce64c"
+  },
+  "evidence_sha256": {
+    "independent-summary.json": "74199e162454ce16cac75bd0860c411d9055cc0de7b8c81588a57ddd978cbb1d",
+    "operations-summary-20261202T054426895621Z.json": "a975732c57cff8347db09f07b8d1a5a77ec745887bd49ffb0135138e34532892",
+    "newspaper-publication-ledger-20261202.json": "8f61307cec0278ede12e36dd63f0e038fe72c7857844920c7f9909c188adbd6b"
+  },
+  "notion": {
+    "progress_write": "PENDING_CONNECTED_SERVICE_RESPONSE",
+    "private_attachments": "BLOCKED_AUTOMATIC_REVIEW_AWAITING_EXPLICIT_USER_APPROVAL"
+  },
+  "remaining": [
+    "Official results for remaining races at the cutoff",
+    "Validated learning-rule adoption and subsequent performance",
+    "Actual JRA forward cycle",
+    "Full 2026 historical validation and asset recovery",
+    "Notion progress and private artifact synchronization"
+  ],
+  "pre_day_audit_as_of": "2026-12-01T11:22:03.803Z",
+  "source_checkpoint": {
+    "parts": 7,
+    "archive_bytes": 32047694,
+    "files_verified": 2837,
+    "sqlite_backup_kind": "DERIVED_CONSISTENT_SQLITE_BACKUP",
+    "independent_hash_verification_passed": true
+  }
+}
