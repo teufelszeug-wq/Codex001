@@ -1,5 +1,16 @@
 # PRISM Development Master Plan v3
 
+Latest operational evidence: [2026-12-02 live run](docs/LOCAL_OPERATIONS_20261202.md)
+and [measured counts / per-forecaster results](reports/local-operations-20261202.json).
+The default route uses 19 distinct local specialist programs without API keys.
+All 36 NAR race papers were issued (34 pre-day, 2 race-day); the audited cutoff
+has 17 races / 22 editions officially settled. Full regressions pass in clean
+and actual GitHub environments: Python 1083, Node 144, with 220 native subtests
+counted separately ([CI evidence](reports/ci-verification-20261202.json)).
+Predictive performance, validated rule adoption, the next JRA
+forward cycle and production acceptance remain open. Dated sections below are
+retained history, not additional API prerequisites for the current route.
+
 2026-11-15 operational implementation: [runbook](docs/OPERATIONS_RUNBOOK.md).
 The preceding-day API workflow, immutable day revisions, official settlement and
 vertical PDF/PNG path have software/layout acceptance evidence. Real independent

@@ -1,4 +1,23 @@
-# PRISM status — 2026-10-19
+# PRISM status — latest evidence 2026-12-02
+
+## Current API-free operation — 2026-12-02
+
+See [the live operational record](LOCAL_OPERATIONS_20261202.md) and
+[the machine-readable evidence](../reports/local-operations-20261202.json).
+Thirty-six prospective NAR race forecasts were saved: 1368 distinct program
+executions, followed by 456 race-day executions in 24 new editions. All 36
+newspapers / 252 pages were visually reviewed and issued, with 34 PRE_DAY and
+2 RACE_DAY_PRE. The audited 14:42 JST cutoff has 17 unique races / 22 editions
+settled, 418 forecaster reflections and two later forecast inputs containing
+prior reflections. Validated calibration adoption remains zero.
+
+Python 1083 and Node 144 regressions pass without API keys in clean and actual
+GitHub Actions environments; 220 native subtests are separate. See the
+[CI evidence](../reports/ci-verification-20261202.json). Originals remain
+unchanged. API execution, external time certificates and WORM are optional
+extensions, not completion prerequisites. The following dated sections retain
+older research and compatibility evidence. They do not certify production,
+new trained-model performance or a newly completed JRA forward cycle.
 
 ## Operational update — 2026-11-15
 

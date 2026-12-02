@@ -6,14 +6,15 @@
   "formal_production_complete": false,
   "backtest": false,
   "fixture": false,
-  "code_commit": "945123306f70ef381d5a0b0dead00651b8c698f3",
+  "code_commit": "e398eceb0dc8d006f074e89981926050cd3e935b",
   "verification": {
-    "python_passed": 1078,
+    "scope": "CLEAN_ENVIRONMENT_AND_ACTUAL_GITHUB_ACTIONS",
+    "python_passed": 1083,
+    "native_subtests_passed_separately": 220,
     "node_passed": 144,
     "failures": 0,
     "skipped": 0,
-    "python_log_sha256": "15af1ab3d124a63a1eba7efb1e7f29c463492726061eaa72505ac0ce0a8edc96",
-    "node_log_sha256": "e7c8d41a73e078f675ef39d0784091faa373ead2c3047975ddf01860ee017363"
+    "legacy_auxiliary_checks_not_added_to_unique_counts": 20
   },
   "pre_day_originals": {
     "races_checked": 36,
@@ -2555,8 +2556,10 @@
     "newspaper-publication-ledger-20261202.json": "8f61307cec0278ede12e36dd63f0e038fe72c7857844920c7f9909c188adbd6b"
   },
   "notion": {
-    "progress_write": "PENDING_CONNECTED_SERVICE_RESPONSE",
-    "private_attachments": "BLOCKED_AUTOMATIC_REVIEW_AWAITING_EXPLICIT_USER_APPROVAL"
+    "progress_write": "REQUESTED_UNCONFIRMED_NO_SERVICE_RECEIPT",
+    "private_attachments": "BLOCKED_AUTOMATIC_REVIEW_AWAITING_EXPLICIT_USER_APPROVAL",
+    "progress_marker": "PRISM-LIVE-20261202-144212",
+    "prepared_text_sha256": "bb3dea6e6033a81e8239409c730a02baeb05408d29f9dd4348dbb22cdd14851a"
   },
   "remaining": [
     "Official results for remaining races at the cutoff",
@@ -2572,5 +2575,83 @@
     "files_verified": 2837,
     "sqlite_backup_kind": "DERIVED_CONSISTENT_SQLITE_BACKUP",
     "independent_hash_verification_passed": true
-  }
+  },
+  "automation_sync": {
+    "updated": 5,
+    "schedules_unchanged": true,
+    "all_service_receipts_success": true,
+    "receipt_sha256": "00db737f4b37e2f4f638b10a1a449820ca4e73399fbd7f8ee02d657b9cae9f69",
+    "future_execution_verified": false
+  },
+  "ci_verification": {
+    "status": "VERIFIED",
+    "corrective_commit": "e398eceb0dc8d006f074e89981926050cd3e935b",
+    "receipt_sha256": "6c6df689888e40aa9a239f09d4383654b74d525d21e9a032cccf8b7a00222d9b",
+    "report": "ci-verification-20261202.json",
+    "runs": [
+      {
+        "id": 46822729938,
+        "name": "PRISM forecast history regression",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/46822729938"
+      },
+      {
+        "id": 46822730075,
+        "name": "PRISM publication regression",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/46822730075"
+      },
+      {
+        "id": 46822730098,
+        "name": "PRISM operational integration",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/46822730098"
+      },
+      {
+        "id": 46822722299,
+        "name": "PRISM publication regression",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/46822722299"
+      },
+      {
+        "id": 46822722315,
+        "name": "PRISM prediction-to-preday regression",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/46822722315"
+      },
+      {
+        "id": 46822722294,
+        "name": "PRISM forecast history regression",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/46822722294"
+      }
+    ],
+    "resolved_failures": [
+      46819632759,
+      46819632757
+    ]
+  },
+  "previous_local_verification": {
+    "python_passed": 1078,
+    "node_passed": 144,
+    "failures": 0,
+    "skipped": 0,
+    "python_log_sha256": "15af1ab3d124a63a1eba7efb1e7f29c463492726061eaa72505ac0ce0a8edc96",
+    "node_log_sha256": "e7c8d41a73e078f675ef39d0784091faa373ead2c3047975ddf01860ee017363",
+    "scope": "SELECTED_CLOUD_WORKSPACE_FULL_LOCAL_RUN"
+  },
+  "operational_code_commit": "945123306f70ef381d5a0b0dead00651b8c698f3",
+  "report_updated_at": "2026-12-02T06:17:05.796827+00:00"
 }
