@@ -269,6 +269,41 @@ test('prepares declarations with horse IDs and carries the early record forward 
   assert.ok(final.records.some(row => row.tickets.length));
 });
 
+test('race-day revision drops absent learning and video inputs while preserving their original edition', async t => {
+  // These are synthetic audit fixtures, never real observations or learning.
+  const output = await directory(t), card = fixture();
+  card.video_observations = [{ schema: 'prism.local_video_evidence/v1', evidence_id: 'SYNTHETIC-PRIOR-VIDEO',
+    race_id: card.race_id, horse_no: 1, horse_name: '架空馬1',
+    source_url: 'https://jra.webcdn.stream.ne.jp/web/jra/onetag2020/eqPcPlayer2.html?target=synthetic',
+    source_date: '2026-11-12', checked_at: '2026-11-13T18:15:00+09:00', status: 'PARTIAL_REVIEW',
+    method: 'BROWSER_VISUAL_SAMPLES', material_kind: 'REAL', whole_video_review_verified: false,
+    video_duration_seconds: 40, frames: [{ sha256: 'a'.repeat(64) }],
+    confirmed_intervals: [{ start_seconds: 8, end_seconds: 8 }],
+    observations: [{ start_seconds: 8, end_seconds: 8, fact: '合成試験の点サンプル。' }] }];
+  const priorFeedback = { schema: 'prism.local_feedback_context/v1', current_race_id: card.race_id,
+    racecard_source_sha256: card.source_sha256, source_database_sha256: 'e'.repeat(64),
+    as_of: '2026-11-13T18:30:00+09:00', reviews: [{ agent_id: 'HONSHI', feedback_id: 'synthetic-prior',
+      race_id: '20261112-JRA-TOKYO-11', available_at: '2026-11-12T20:00:00+09:00' }],
+    validated_calibration_candidates: [] };
+  const { final } = await runForecastPanel({ rawRacecard: card, directory: output,
+    now: clock(), localProgram: true, priorFeedback });
+  assert.equal(final.metadata.learning_context.available_reviews, 1);
+  assert.equal(final.metadata.unscored_video_observations.length, 1);
+  const original = await readFile(join(output, card.race_id, 'v2.json'), 'utf8');
+  const day = structuredClone(card);
+  delete day.video_observations;
+  day.captured_at = '2026-11-15T12:30:00+09:00';
+  day.runners[1].win_odds = 8;
+  let ms = Date.parse('2026-11-15T13:00:00+09:00');
+  const revised = (await runForecastPanel({ rawRacecard: day, directory: output, localProgram: true,
+    now: () => new Date(ms++).toISOString(), updateFrom: 2 })).final;
+  assert.equal(revised.version, 3);
+  assert.equal(Object.hasOwn(revised.metadata, 'learning_context'), false);
+  assert.equal(Object.hasOwn(revised.metadata, 'unscored_video_observations'), false);
+  assert.equal(revised.previous_sha256, final.content_sha256);
+  assert.equal(await readFile(join(output, card.race_id, 'v2.json'), 'utf8'), original);
+});
+
 test('race-day revision keeps the prior edition and removes scratched horses from every ticket', async t => {
   const output = await directory(t);
   const card = fixture();

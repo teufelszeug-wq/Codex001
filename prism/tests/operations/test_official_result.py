@@ -10,6 +10,7 @@ from unittest.mock import patch
 from lxml import html
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
+import fetch_official_result as official_results
 from fetch_official_result import fetch, main, parse_jra, parse_nar, result_record, verify_source_snapshot
 from fetch_jra_racecard import racecard_identity as jra_identity
 from fetch_nar_racecard import racecard_identity as nar_identity
@@ -43,6 +44,46 @@ NAR = """
 
 
 class OfficialResultTests(unittest.TestCase):
+    def test_unpublished_nar_result_retains_raw_evidence_and_has_a_distinct_pending_error(self):
+        raw = ('<html><head><title>エラー</title></head><body>'
+               '<p>ご指定のレース成績の情報がありません</p></body></html>').encode('utf-8')
+        with tempfile.TemporaryDirectory() as directory, patch('fetch_official_result.build_opener') as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.geturl.return_value = NAR_URL
+            response.read.return_value = raw
+            with self.assertRaises(ValueError) as caught:
+                fetch(NAR_URL, raw_dir=directory)
+            pending = caught.exception
+            self.assertEqual(type(pending).__name__, 'OfficialResultPending')
+            self.assertEqual(pending.race_id, '20261113-NAR-SONODA-11')
+            snapshot = pending.source_snapshot
+            self.assertEqual(Path(snapshot['raw_path']).read_bytes(), raw)
+            self.assertEqual(snapshot['sha256'], sha256(raw).hexdigest())
+            self.assertEqual(snapshot['race_id'], pending.race_id)
+            self.assertEqual(snapshot['official_url'], NAR_URL)
+            self.assertEqual(snapshot['timestamp_basis'], 'observed_at_collection')
+            metadata = json.loads(Path(snapshot['metadata_path']).read_text(encoding='utf-8'))
+            self.assertEqual(metadata, {key: value for key, value in snapshot.items() if key != 'metadata_path'})
+            self.assertTrue(official_results.verify_pending_source(pending))
+            raw_path = Path(snapshot['raw_path'])
+            raw_path.write_bytes(b'changed official bytes')
+            with self.assertRaisesRegex(ValueError, 'raw source hash mismatch'):
+                official_results.verify_pending_source(pending)
+            raw_path.write_bytes(raw)
+            Path(snapshot['metadata_path']).write_text('{}', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'capture metadata mismatch'):
+                official_results.verify_pending_source(pending)
+
+    def test_unknown_missing_nar_header_remains_a_parse_error(self):
+        raw = '<html><head><title>エラー</title></head><body>予期しない応答</body></html>'.encode('utf-8')
+        with tempfile.TemporaryDirectory() as directory, patch('fetch_official_result.build_opener') as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.geturl.return_value = NAR_URL
+            response.read.return_value = raw
+            with self.assertRaisesRegex(ValueError, 'header required') as caught:
+                fetch(NAR_URL, raw_dir=directory)
+            self.assertIs(type(caught.exception), ValueError)
+
     def test_accepts_both_official_jra_result_routes(self):
         identity = jra_identity(JRA_URL, result=True)
         self.assertEqual(jra_identity(JRA_URL.replace('pw01sde10', 'pw01sde01'), result=True), identity)

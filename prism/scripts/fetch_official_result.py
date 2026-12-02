@@ -22,6 +22,47 @@ TYPES = {'単勝': ('WIN', 1), '複勝': ('PLACE', 1), '馬連': ('QUINELLA', 2)
 REFUNDED = {'取消', '出走取消', '除外', '競走除外'}
 
 
+class OfficialResultPending(ValueError):
+    """The verified official selection explicitly has no published result yet."""
+
+    def __init__(self, race_id, source_snapshot=None):
+        super().__init__('official NAR result is not yet published')
+        self.race_id = race_id
+        self.source_snapshot = source_snapshot
+
+
+def _nar_result_pending(page):
+    message = re.sub(r'\s+', '', page.text_content())
+    return ('ご指定のレース成績の情報がありません' in message
+            and not any(nodes(page, name) for name in ('raceTitle', 'gradeTable', 'newRefundTable')))
+
+
+def verify_pending_source(pending):
+    """Validate retained no-result evidence without inventing a final result."""
+    snapshot = pending.source_snapshot
+    if not isinstance(snapshot, dict):
+        raise ValueError('pending official result raw source required')
+    raw = Path(snapshot['raw_path']).read_bytes()
+    if sha256(raw).hexdigest() != snapshot.get('sha256'):
+        raise ValueError('pending official result raw source hash mismatch')
+    metadata = json.loads(Path(snapshot['metadata_path']).read_text(encoding='utf-8'))
+    if metadata != {key: value for key, value in snapshot.items() if key != 'metadata_path'}:
+        raise ValueError('pending official result capture metadata mismatch')
+    day, venue_code, race_no = nar_identity(snapshot['official_url'], result=True)
+    race_id = f'{day.replace("-", "")}-NAR-{VENUES[venue_code][1]}-{race_no:02d}'
+    if pending.race_id != race_id or snapshot.get('race_id') != race_id:
+        raise ValueError('pending official result race identity mismatch')
+    if nar_identity(snapshot['requested_url'], result=True) != (day, venue_code, race_no):
+        raise ValueError('pending official result request identity mismatch')
+    observed = datetime.fromisoformat(snapshot['captured_at'])
+    if observed.tzinfo is None:
+        raise ValueError('pending official result observation timestamp requires timezone')
+    page = html.fromstring(raw.decode(snapshot['encoding'], errors='strict'))
+    if not _nar_result_pending(page):
+        raise ValueError('pending official result message missing from retained source')
+    return True
+
+
 def payout(label, legs, amount):
     kind, length = TYPES[label]
     legs = normalize('NFKC', legs)
@@ -196,7 +237,12 @@ def fetch(url, timeout=15, raw_dir=None):
             venue = VENUES[venue_code][1]
             snapshot = _source_snapshot(raw_dir, f'{day.replace("-", "")}-NAR-{venue}-{race_no:02d}',
                                         url, final_url, raw, captured_at, 'utf-8-sig')
-        race, finishers, payouts = parse_nar(html.fromstring(raw.decode('utf-8-sig')), identity)
+        page = html.fromstring(raw.decode('utf-8-sig'))
+        if _nar_result_pending(page):
+            day, venue_code, race_no = identity
+            race_id = f'{day.replace("-", "")}-NAR-{VENUES[venue_code][1]}-{race_no:02d}'
+            raise OfficialResultPending(race_id, snapshot)
+        race, finishers, payouts = parse_nar(page, identity)
     record = result_record(race, finishers, payouts, final_url, raw, captured_at, normalization_version=2)
     if snapshot is not None:
         record['source_snapshot'] = snapshot

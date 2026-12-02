@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from prism_learning.local_feedback import ingest_feedback
 
 from discover_official_races import discover_jra, discover_nar, nar_result_url
-from fetch_official_result import fetch as fetch_result, verify_saved_source
+from fetch_official_result import OfficialResultPending, fetch as fetch_result, verify_pending_source, verify_saved_source
 from jra_forecast_card import JST
 from run_forecast_batch import read_json, run as forecast_batch, run_panel, save_bytes_once, save_input, target, validate_panel_output
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
@@ -484,7 +484,27 @@ def require_settlement_checkpoint(directory, forecast):
 
 def settle_one(directory, previous, result_url, *, refresh_result=False):
     require_settlement_checkpoint(directory, previous)
-    loaded = _load_result(directory, previous, result_url, refresh_result=refresh_result)
+    try:
+        loaded = _load_result(directory, previous, result_url, refresh_result=refresh_result)
+    except OfficialResultPending as pending:
+        if pending.race_id != directory.name:
+            raise ValueError('pending result does not match saved forecast')
+        verify_pending_source(pending)
+        snapshot = pending.source_snapshot
+        observation_key = hashlib.sha256(snapshot['captured_at'].encode()).hexdigest()[:16]
+        path = directory / f'official-result-pending-v{previous["version"]}-{snapshot["sha256"]}-{observation_key}.json'
+        _save_original(path, {
+            'schema': 'prism.official_result_pending/v1', 'race_id': directory.name,
+            'status': 'PENDING_OFFICIAL_RESULT', 'forecast_version': previous['version'],
+            'forecast_sha256': previous['content_sha256'],
+            'reason': 'OFFICIAL_RESULT_NOT_YET_PUBLISHED',
+            'official_source': snapshot['official_url'], 'observed_at': snapshot['captured_at'],
+            'actual_publication_time': None, 'source_sha256': snapshot['sha256'],
+            'source_snapshot': snapshot, 'settlement_created': False, 'learning_feedback_created': False,
+        })
+        return {'race_id': directory.name, 'version': previous['version'],
+                'status': 'PENDING_OFFICIAL_RESULT', 'pending_file': path.name,
+                'observed_at': snapshot['captured_at'], 'source_sha256': snapshot['sha256']}
     if loaded is None:
         return {'race_id': directory.name, 'version': previous['version'], 'status': 'AWAITING_OFFICIAL_RESULT_URL'}
     official, result_path = loaded

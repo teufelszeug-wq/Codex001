@@ -70,12 +70,76 @@ def paper_time(value):
     return f"{stamp.month}月{stamp.day}日{stamp.hour}時{stamp.minute:02d}分"
 
 
+def validate_video_observations(records, card, saved, race_id):
+    """Retain the forecast's unscored partial-evidence boundary during layout."""
+    identities = {r["horse_no"]: r["horse_name"] for r in card["runners"]
+                  if r.get("status") not in ("SCRATCHED", "EXCLUDED")}
+    off = datetime.fromisoformat(card["off_at"].replace("Z", "+00:00"))
+    seen = set()
+    if not isinstance(records, list):
+        raise ValueError("paper video observations must be an array")
+    finite = lambda value: type(value) in (int, float) and math.isfinite(value)
+    hashed = lambda value: isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
+    for record in records:
+        source = urlsplit(record["source_url"])
+        checked = datetime.fromisoformat(record["checked_at"].replace("Z", "+00:00"))
+        local = record.get("method") == "LOCAL_OPENCV_FRAME_SAMPLING"
+        source_valid = source.hostname == "jra.webcdn.stream.ne.jp" or (local and source.hostname in {
+            "www.jra.go.jp", "jra.go.jp", "www.jra.jp", "jra.jp", "www.keiba.go.jp", "keiba.go.jp"})
+        evidence_id = record.get("evidence_id")
+        frames, intervals, notes = (record.get(key) for key in ("frames", "confirmed_intervals", "observations"))
+        if (record.get("schema") != "prism.local_video_evidence/v1" or record.get("race_id") != race_id
+                or type(record.get("horse_no")) is not int
+                or identities.get(record.get("horse_no")) != record.get("horse_name")
+                or not isinstance(evidence_id, str) or not evidence_id.strip() or evidence_id in seen
+                or record.get("method") not in ("BROWSER_VISUAL_SAMPLES", "LOCAL_OPENCV_FRAME_SAMPLING")
+                or record.get("status") != "PARTIAL_REVIEW" or record.get("material_kind") != "REAL"
+                or record.get("whole_video_review_verified") is not False
+                or source.scheme != "https" or not source_valid or source.username or source.password or source.port is not None
+                or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", record.get("source_date", ""))
+                or record["source_date"] > card["race_date"]
+                or checked.tzinfo is None or checked > saved or checked >= off
+                or not isinstance(frames, list) or not frames or any(not hashed(f.get("sha256")) for f in frames)
+                or not isinstance(intervals, list) or not intervals or not isinstance(notes, list) or not notes
+                or "score" in record or "components" in record):
+            raise ValueError("paper video identity, review scope, source, or availability mismatch")
+        duration = record.get("video_duration_seconds")
+        def interval_valid(row):
+            start, end = row.get("start_seconds"), row.get("end_seconds")
+            return finite(start) and finite(end) and 0 <= start <= end <= duration
+        if (not finite(duration) or duration <= 0 or not all(map(interval_valid, intervals))
+                or any(not interval_valid(note) or not isinstance(note.get("fact"), str) or not note["fact"].strip()
+                       or not any(i["start_seconds"] <= note["start_seconds"] <= note["end_seconds"] <= i["end_seconds"]
+                                  for i in intervals) for note in notes)):
+            raise ValueError("paper video observation exceeds confirmed samples")
+        if local:
+            fps, requested = record.get("fps"), record.get("requested_interval", {})
+            if (not hashed(record.get("video_sha256"))
+                    or not finite(record.get("api_requests")) or record["api_requests"] != 0
+                    or not finite(record.get("verified_playback_seconds")) or record["verified_playback_seconds"] != 0
+                    or record.get("semantic_horse_analysis_verified") is not False
+                    or not finite(fps) or fps <= 0 or not interval_valid(requested)
+                    or requested["start_seconds"] >= requested["end_seconds"]):
+                raise ValueError("paper local video observation lacks verifiable point samples")
+            if any(type(f.get("frame_index")) is not int or f["frame_index"] < 0
+                   or not finite(f.get("approx_seconds")) or abs(f["approx_seconds"] - f["frame_index"] / fps) > 1e-6
+                   or not requested["start_seconds"] <= f["approx_seconds"] < requested["end_seconds"] for f in frames):
+                raise ValueError("paper local video observation frame time mismatch")
+            if any(row["start_seconds"] != row["end_seconds"]
+                   or not any(abs(f["approx_seconds"] - row["start_seconds"]) <= 1e-6 for f in frames)
+                   for row in [*intervals, *notes]):
+                raise ValueError("paper local video observation exceeds sampled points")
+        seen.add(evidence_id)
+
+
 class Newspaper:
     def __init__(self, payload, font_file):
         self.payload = payload
         self.doc = fitz.open()
         self.font_file = str(font_file)
         self.font = fitz.Font(fontfile=self.font_file)
+        self.font_xrefs = set()
+        self.source_glyphs = {}
         self.chunks = []
         self.orientation = []
         self.page_sections = []
@@ -86,18 +150,10 @@ class Newspaper:
         self.supplementary = payload["card"].get("supplementary_facts", {})
         self.video_observations = payload["forecast"].get("metadata", {}).get("unscored_video_observations", [])
         self.track = payload["card"].get("official_track_observations", {})
-        identities = {r["horse_no"]: r["horse_name"] for r in payload["card"]["runners"]}
         saved = datetime.fromisoformat(payload["forecast"]["saved_at"].replace("Z", "+00:00"))
         if payload["card"].get("video_observations", []) != self.video_observations:
             raise ValueError("paper video observations differ from the saved inputs")
-        for record in self.video_observations:
-            source = urlsplit(record["source_url"])
-            checked = datetime.fromisoformat(record["checked_at"].replace("Z", "+00:00"))
-            if (record.get("race_id") != payload["race_id"] or identities.get(record["horse_no"]) != record["horse_name"]
-                    or record.get("status") != "PARTIAL_REVIEW" or record.get("whole_video_review_verified") is not False
-                    or checked.tzinfo is None or checked > saved or source.scheme != "https"
-                    or source.hostname != "jra.webcdn.stream.ne.jp"):
-                raise ValueError("paper video identity, review scope, or availability mismatch")
+        validate_video_observations(self.video_observations, payload["card"], saved, payload["race_id"])
         if self.track:
             if (self.track.get("race_id") != payload["race_id"] or self.track.get("race_date") != payload["card"]["race_date"]
                     or self.track.get("venue") != payload["card"].get("venue")):
@@ -136,8 +192,12 @@ class Newspaper:
         # TextWriter preserves these exact vertical positions in one write.
         writer = fitz.TextWriter(page.rect)
         for index, char in enumerate(value):
-            if not self.font.has_glyph(ord(char)):
+            glyph = self.font.has_glyph(ord(char))
+            if not glyph:
                 raise ValueError(f"font lacks source character: {char}")
+            previous = self.source_glyphs.setdefault(glyph, char)
+            if comparison_text(previous) != comparison_text(char):
+                raise ValueError(f"font shares a glyph between distinct source characters: {previous}/{char}")
             column, row = divmod(index, rows)
             x = right - size * 1.32 * column - size
             y = top + size + size * 1.10 * row
@@ -148,11 +208,38 @@ class Newspaper:
             self.orientation.append({"page": page.number + 1, "characters": len(value), "vertical": True})
         return math.ceil(len(value) / rows) * size * 1.32
 
+    def preserve_source_unicode(self):
+        """Map the actual rendered glyphs to source text, including UTF-16 pairs.
+
+        MuPDF's font-wide reverse cmap may choose an unused CJK alias outside
+        the BMP and encode it as a five-digit PDF string. For example, Noto's
+        glyph for 逸 also maps to U+284DC, which then extracts as U+284D. The
+        visible glyph is correct; a source-bound ToUnicode map fixes copying
+        and strict body QA without changing the drawing or comparison rules.
+        """
+        mappings = sorted(self.source_glyphs.items())
+        lines = ["/CIDInit /ProcSet findresource begin", "12 dict begin", "begincmap",
+                 "/CIDSystemInfo <</Registry(Adobe)/Ordering(UCS)/Supplement 0>> def",
+                 "/CMapName /PRISM-Source-UCS def", "/CMapType 2 def",
+                 "1 begincodespacerange", "<0000> <FFFF>", "endcodespacerange"]
+        for start in range(0, len(mappings), 100):
+            group = mappings[start:start + 100]
+            lines.append(f"{len(group)} beginbfchar")
+            lines.extend(f"<{glyph:04X}> <{char.encode('utf-16-be').hex().upper()}>"
+                         for glyph, char in group)
+            lines.append("endbfchar")
+        lines.extend(["endcmap", "CMapName currentdict /CMap defineresource pop", "end", "end"])
+        cmap = self.doc.get_new_xref()
+        self.doc.update_object(cmap, "<<>>")
+        self.doc.update_stream(cmap, "\n".join(lines).encode("ascii"))
+        for font_xref in self.font_xrefs:
+            self.doc.xref_set_key(font_xref, "ToUnicode", f"{cmap} 0 R")
+
     def page(self, title, front=False):
         page = self.doc.new_page(width=WIDTH, height=HEIGHT)
         self.page_sections.append({"page": page.number + 1, "title": title, "front": front,
                                    "column_order": "right-to-left"})
-        page.insert_font(fontname="prism-jp", fontfile=self.font_file)
+        self.font_xrefs.add(page.insert_font(fontname="prism-jp", fontfile=self.font_file))
         page.draw_rect(page.rect, color=None, fill=PAPER)
         page.draw_line((29, 25), (WIDTH - 29, 25), color=INK, width=3)
         page.draw_line((29, HEIGHT - 38), (WIDTH - 29, HEIGHT - 38), color=INK, width=1)
@@ -399,6 +486,7 @@ def render_newspaper(payload, output, font_file):
     output.mkdir(parents=True, exist_ok=True)
     paper = Newspaper(payload, font_file)
     document = paper.render()
+    paper.preserve_source_unicode()
     pdf = output / "PRISM_M_PAPER.pdf"
     document.save(pdf, deflate=True)
     document.close()

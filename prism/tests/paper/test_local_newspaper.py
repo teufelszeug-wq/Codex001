@@ -7,7 +7,7 @@ import pytest
 fitz = pytest.importorskip("fitz")
 pytest.importorskip("PIL")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from prism_paper.newspaper import comparison_text, publication_description, render_newspaper, ticket_text, verify_newspaper
+from prism_paper.newspaper import Newspaper, comparison_text, publication_description, render_newspaper, ticket_text, verify_newspaper
 
 
 def payload():
@@ -73,6 +73,46 @@ def test_provider_labels_keep_provisional_and_recorded_executions_distinct():
     assert publication_description({"scope": "EDITORIAL_PROVISIONAL"})[0] == "編集部暫定版"
     assert publication_description({"scope": "RECORDED_LOCAL_SPECIALISTS"})[0] == "専門プログラム実行版"
     assert publication_description({"scope": "RECORDED_MIXED_SPECIALISTS"})[0] == "専門予測実行版"
+
+
+def test_cjk_alias_unicode_map_preserves_source_and_visible_glyphs(tmp_path):
+    font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if not font.exists():
+        pytest.skip("Japanese font needed")
+    paper = Newspaper(payload(), font)
+    page = paper.page("合成文字検証")
+    # Noto maps 逸 and its non-BMP alias U+284DC to the same visible glyph.
+    # They appear on separate documents because a glyph has one ToUnicode value.
+    for source in ("奔逸絶塵賞Ｂ２Ｂ３選定馬・5着・上がり37.6秒", "補助漢字\U000284dc検証"):
+        current = paper if source.startswith("奔") else Newspaper(payload(), font)
+        current_page = page if current is paper else current.page("合成補助文字検証")
+        current.vertical(current_page, source, 800, 169, 750, 280)
+        before = current_page.get_pixmap().samples
+        current.preserve_source_unicode()
+        path = tmp_path / ("source.pdf" if current is paper else "non-bmp.pdf")
+        current.doc.save(path)
+        current.doc.close()
+        with fitz.open(path) as reopened:
+            assert comparison_text(source) in comparison_text(reopened[0].get_text())
+            assert reopened[0].get_pixmap().samples == before
+    collision = Newspaper(payload(), font)
+    with pytest.raises(ValueError, match="distinct source characters"):
+        collision.vertical(collision.page("合成衝突検証"), "逸\U000284dc", 800, 169, 750, 280)
+    collision.doc.close()
+
+
+def test_real_render_keeps_cjk_history_text_and_still_rejects_missing_body(tmp_path):
+    font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if not font.exists():
+        pytest.skip("Japanese font needed")
+    value = payload()
+    value["card"]["runners"][0]["history"][0]["race_name"] = "奔逸絶塵賞Ｂ２Ｂ３選定馬"
+    pdf, pngs, layout = render_newspaper(value, tmp_path, font)
+    assert verify_newspaper(value, pdf, pngs, layout)["passed"]
+    with fitz.open(pdf) as doc:
+        assert "奔逸絶塵賞B2B3選定馬" in comparison_text("".join(p.get_text() for p in doc))
+    layout["text_chunks"].append("合成試験の未描画本文・逸")
+    assert "BODY_TEXT_MISSING:合成試験の未描画本文・逸" in verify_newspaper(value, pdf, pngs, layout)["failures"]
 
 
 def test_saved_time_and_all_eight_ticket_types_survive_real_render(tmp_path):

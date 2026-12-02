@@ -1,4 +1,6 @@
 from datetime import date
+from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -10,11 +12,69 @@ from lxml import html
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
 from discover_official_races import jra_links, nar_racecard_links
-from run_race_day import export_history, race_day_changes, restore_history, refresh_one
+from run_race_day import export_history, race_day_changes, restore_history, refresh_one, settle_one
 from run_forecast_batch import validate_panel_output
 
 
 class RaceDayTests(unittest.TestCase):
+    def test_unpublished_official_result_is_saved_as_pending_without_settlement_or_learning(self):
+        race = '20261113-NAR-SONODA-11'
+        url = ('https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?'
+               'k_babaCode=27&k_raceDate=2026%2F11%2F13&k_raceNo=11')
+        raw = ('<html><head><title>エラー</title></head><body>'
+               '<p>ご指定のレース成績の情報がありません</p></body></html>').encode('utf-8')
+        forecast = {'race_id': race, 'version': 2, 'source_refs': [], 'content_sha256': 'a' * 64,
+                    'metadata': {'phase': 'FINAL'}, 'off_at': '2026-11-13T15:00:00+09:00'}
+        with TemporaryDirectory() as temp:
+            history = Path(temp)
+            directory = history / race
+            directory.mkdir()
+            original = directory / 'v2.json'
+            original.write_text(json.dumps(forecast), encoding='utf-8')
+            original_bytes = original.read_bytes()
+            with patch('fetch_official_result.build_opener') as opener, \
+                 patch('run_race_day.subprocess.run') as settle, \
+                 patch('run_race_day.ingest_feedback') as feedback:
+                response = opener.return_value.open.return_value.__enter__.return_value
+                response.geturl.return_value = url
+                response.read.return_value = raw
+                row = settle_one(directory, forecast, url)
+            self.assertEqual((row['race_id'], row['version'], row['status']),
+                             (race, 2, 'PENDING_OFFICIAL_RESULT'))
+            pending_path = directory / row['pending_file']
+            self.assertTrue(pending_path.is_file())
+            pending = json.loads(pending_path.read_text(encoding='utf-8'))
+            self.assertEqual(pending['race_id'], race)
+            self.assertEqual(pending['forecast_sha256'], forecast['content_sha256'])
+            self.assertEqual(pending['forecast_version'], 2)
+            self.assertFalse(pending['settlement_created'])
+            self.assertFalse(pending['learning_feedback_created'])
+            snapshot = pending['source_snapshot']
+            self.assertEqual(Path(snapshot['raw_path']).read_bytes(), raw)
+            self.assertEqual(snapshot['sha256'], sha256(raw).hexdigest())
+            self.assertEqual(snapshot['official_url'], url)
+            metadata = json.loads(Path(snapshot['metadata_path']).read_text(encoding='utf-8'))
+            self.assertEqual(metadata, {key: value for key, value in snapshot.items() if key != 'metadata_path'})
+            self.assertEqual(original.read_bytes(), original_bytes)
+            self.assertEqual(sorted(path.name for path in directory.glob('v*.json')), ['v2.json'])
+            self.assertEqual(list(directory.glob('official-result-*.json')), [pending_path])
+            self.assertFalse((directory / 'official-result.json').exists())
+            for pattern in ('settlement*.json', 'post-race-review*.json', 'learning-feedback*.json'):
+                self.assertEqual(list(directory.glob(pattern)), [])
+            self.assertFalse((history / 'learning.sqlite').exists())
+            settle.assert_not_called()
+            feedback.assert_not_called()
+
+    def test_unknown_official_result_parse_error_is_not_classified_as_pending(self):
+        forecast = {'race_id': '20261113-NAR-SONODA-11', 'version': 2}
+        with TemporaryDirectory() as temp, \
+             patch('run_race_day._load_result', side_effect=ValueError('official NAR result header required')):
+            directory = Path(temp) / forecast['race_id']
+            directory.mkdir()
+            with self.assertRaisesRegex(ValueError, 'header required'):
+                settle_one(directory, forecast, 'synthetic-official-url')
+            self.assertEqual(list(directory.iterdir()), [])
+
     def test_refresh_retains_old_articles_and_partial_observations_and_fetches_current_track(self):
         import json
         race = '20301129-JRA-TOKYO-12'
