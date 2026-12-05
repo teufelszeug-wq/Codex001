@@ -13,7 +13,7 @@ Saturday JRA covers 36 races / 81 editions / 1539 reflections. Per-race and
 all-edition virtual portfolios are separated; validated rule adoption is zero.
 New source-bound immutable inputs, exact archived models, lossless feedback
 storage and the [shared runtime entry](docs/OPERATIONS_RUNTIME.md) preserve originals.
-Latest local regression: **1135 Python / 160 Node**, no failures or skips.
+Latest verified CI regression: **1136 Python / 160 Node**, no failures or skips.
 
 Five roles run at staggered 03/09/15/21 JST times. Fresh JRA day data currently
 returns HTTP403 via GET, form POST and normal Chromium navigation: day updates

@@ -2214,24 +2214,34 @@
   "software_tests": {
     "base_commit": "061cbe072952103350c761dc75584b8a12600220",
     "tested_working_tree": true,
-    "python_regular": 1135,
+    "python_regular": 1136,
     "node": 160,
     "node_files": 25,
     "failed": 0,
     "skipped": 0,
-    "python_seconds": 51.133,
-    "source_files_unchanged_during_test": 401,
-    "python_junit_sha256": "06542a4c350b02f19087c5ff728b17cd6d59062718b636975ba5d18059f2af09",
-    "node_log_sha256": "551445fad95c35f96e222e5118a444f335bf8b60b2333bd04d4b037f0406005f",
     "raw_staged_targeted_cases": 61,
-    "runtime_targeted_cases": 25,
+    "runtime_targeted_cases": 26,
     "targeted_cases_also_in_full_suite_not_added_again": true,
-    "new_commit_ci": "PENDING_UNTIL_ACTUAL_RUN",
+    "new_commit_ci": "SUCCESS_VERIFIED_FOR_SOURCE_4bba22f",
     "previous_commit_actual_ci_runs": [
       47489008052,
       47489008046,
       47489008122
-    ]
+    ],
+    "local_baseline_python_regular": 1135,
+    "local_baseline_source_files_unchanged": 401,
+    "verified_source_commit": "4bba22f7c026e7ea266b31e77f0a3c96d106947f",
+    "python_native_subtests_separately": 225,
+    "actual_ci_runs": [
+      47555428942,
+      47555429116,
+      47555429006
+    ],
+    "prior_failed_operational_ci_preserved": 47554513571,
+    "local_baseline_python_seconds": 51.133,
+    "local_baseline_python_junit_sha256": "06542a4c350b02f19087c5ff728b17cd6d59062718b636975ba5d18059f2af09",
+    "local_node_log_sha256": "551445fad95c35f96e222e5118a444f335bf8b60b2333bd04d4b037f0406005f",
+    "forecast_history_ci_python_seconds": 42.62
   },
   "bootstrap": {
     "integrated_commit": "aa2a808b9d26f75a28af8321de93142ffa41d77b",
@@ -2866,12 +2876,12 @@
   "runtime_recovery": {
     "status": "IMPLEMENTED_AND_PREFLIGHT_VERIFIED",
     "dedicated_tests": {
-      "tests": 25,
+      "tests": 26,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
-    "test_scope": "25 dedicated cases are now included in the full 1135 Python cases; not added a second time.",
+    "test_scope": "26 dedicated cases are included in the full 1136 CI Python cases; not added again.",
     "latest_actual_preflights": 2,
     "earlier_retained_preflights": 2,
     "forecast_executions_by_preflight": 0,
@@ -2885,7 +2895,8 @@
     "shared_run_lock_delegated": true,
     "seven_days": "DESIGN",
     "thirty_days": "DESIGN",
-    "production_certified": false
+    "production_certified": false,
+    "post_commit_real_preflight_receipts": 1
   },
   "jra_saturday_settlement": {
     "status": "COMPLETE_ALL_36_RACES_81_SAVED_EDITIONS",

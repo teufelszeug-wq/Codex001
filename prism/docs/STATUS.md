@@ -13,7 +13,7 @@ Saturday36 / 81 editions are settled into 1539 reflections; December2 NAR36 /
 
 Raw capture before execution, staged-day recovery and source-bound settlement
 cards are implemented; the shared path/config/lock entry has real preflight
-receipts. Full regression is Python1135 / Node160, failures/skips zero. Source
+receipts. Full regression is Python1136 / Node160, failures/skips zero. Source
 HTTP403 prevents fresh day updates (0 executed); previous-day originals remain.
 Notion needs reauthentication. Validated rule adoption, Sunday post-race closure,
 full history/video/specialist coverage and real seven/thirty-day production
