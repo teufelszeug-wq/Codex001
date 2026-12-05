@@ -157,8 +157,8 @@ test('allows actual numbered normalized cards to issue tickets and keeps declara
   assert.equal(legacy.tickets.length, 1);
   const local = await forecastSpecialist({ ...args, localProgram: true });
   assert.equal(local.tickets.length, 1);
-  const early = { ...card, entry_stage: 'DECLARATIONS', active_runners: card.active_runners.map(row => ({ ...row, frame_no: null })) };
-  assert.equal((await forecastSpecialist({ ...args, card: early, localProgram: true })).tickets.length, 0);
+  const early = { ...card, entry_stage: 'DECLARATIONS', active_runners: card.active_runners.map(row => ({ ...row, horse_id: `202200000${row.horse_no}`, frame_no: null })) };
+  assert.equal((await forecastSpecialist({ ...args, card: early, phase: 'DECLARATIONS', localProgram: true })).tickets.length, 0);
   await assert.rejects(forecastSpecialist({ ...args, localProgram: true, model: () => {} }), /not both/);
 });
 

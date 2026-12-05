@@ -107,6 +107,34 @@ class OfficialResultTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'does not match'):
             parse_nar(html.fromstring(NAR.replace('第11競走', '第10競走')), identity)
 
+    def test_nar_blank_rank_uses_only_explicit_official_nonfinisher_status(self):
+        for status in ('中止', '競走中止', '失格'):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                row = ('<tr><td></td><td>6</td><td>6</td><td>架空馬丙</td>'
+                       f'<td class="l">{status}</td></tr>')
+                body = NAR.replace('</tbody></table></div>', row + '</tbody></table></div>', 1)
+                raw = body.encode('utf-8')
+                with patch('fetch_official_result.build_opener') as opener:
+                    response = opener.return_value.open.return_value.__enter__.return_value
+                    response.geturl.return_value = NAR_URL
+                    response.read.return_value = raw
+                    result = fetch(NAR_URL, raw_dir=directory)
+                self.assertEqual(result['finishers'][-1], {
+                    'horse_no': 6, 'horse_name': '架空馬丙', 'finish': None,
+                    'status': status, 'frame_no': 6,
+                })
+                self.assertNotIn(6, result['refunded_horse_nos'])
+                self.assertTrue(verify_source_snapshot(result))
+                self.assertEqual(Path(result['source_snapshot']['raw_path']).read_bytes(), raw)
+
+        for status in ('', '調査中'):
+            with self.subTest(status=status):
+                row = ('<tr><td></td><td>6</td><td>6</td><td>架空馬丙</td>'
+                       f'<td class="l">{status}</td></tr>')
+                body = NAR.replace('</tbody></table></div>', row + '</tbody></table></div>', 1)
+                with self.assertRaisesRegex(ValueError, 'incomplete official finisher identity'):
+                    parse_nar(html.fromstring(body), nar_identity(NAR_URL, result=True))
+
     def test_raw_snapshot_preserves_original_bytes_and_observation_basis(self):
         raw = JRA.encode('cp932')
         with tempfile.TemporaryDirectory() as directory, patch('fetch_official_result.read_jra', return_value=(JRA_URL, raw, JRA)):

@@ -8,7 +8,7 @@ import { METHODS, forecastSpecialist, loadForecastRoster, restoreSupplementalEvi
   validateSupplementalEvidence } from './specialist_forecasts.mjs';
 import { mapDeclarationEvidence } from './declaration_evidence.mjs';
 import { FORECAST_CONTRACT_SHA256 } from './forecaster_contracts.mjs';
-import { LOCAL_PROGRAMS_SHA256 } from './local_specialist_programs.mjs';
+import { localProgramsSha256 } from './local_specialist_programs.mjs';
 import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
 import { validateVideoObservationInputs } from './video_observation_inputs.mjs';
 
@@ -139,6 +139,29 @@ export function verifyDeclarations(record, raceId) {
   if (payload.schema !== 'prism.forecast_declarations/v1' || payload.race_id !== raceId ||
       hash(payload) !== contentHash) {
     throw new Error('stored declarations identity or content hash mismatch');
+  }
+  // Local-program declaration receipts are replayable at this public boundary.
+  // Internal execution caches use match indexes; published rows use horse IDs.
+  if (payload.model_backend === 'local_program' || payload.records?.some(row => row.execution?.provider === 'local_program')) {
+    const ids = new Set(payload.runners?.map(horse => horse.horse_id));
+    const publishedRunners = card => card.active_runners.map(({ horse_no, history, ...horse }) => ({ ...horse, horse_no: null }));
+    if (!Array.isArray(payload.runners) || !payload.runners.length || ids.size !== payload.runners.length ||
+        !payload.runners.every(horse => /^\d{10}$/.test(horse.horse_id) && horse.horse_no === null && horse.frame_no === null) ||
+        !Array.isArray(payload.records) || payload.records.length !== METHODS.size ||
+        new Set(payload.records.map(row => row.forecaster_id)).size !== METHODS.size ||
+        !payload.records.every(row => {
+          const run = row.execution, card = run?.replay_input?.card;
+          return run?.provider === 'local_program' && run.program_version === '1.0.2' && run.phase === 'DECLARATIONS' &&
+            card?.race_id === raceId && card.source_sha256 === payload.source_sha256 && card.captured_at === payload.captured_at &&
+            card.off_at === payload.off_at && hash(card.course) === hash(payload.course) &&
+            hash(publishedRunners(card)) === hash(payload.runners) &&
+            row.diagnoses?.length === ids.size && new Set(row.diagnoses.map(horse => horse.horse_id)).size === ids.size &&
+            [...row.diagnoses, ...row.picks].every(horse => horse.horse_no === null && ids.has(horse.horse_id)) &&
+            row.tickets?.length === 0 && row.stake_yen === 0 && row.ticket_status === 'NO_BET' &&
+            typeof row.skip_reason === 'string' && row.skip_reason.trim() && verifyLocalSpecialistRecord(row);
+        })) {
+      throw new Error('stored declaration specialist provenance or public horse identity mismatch');
+    }
   }
   return record;
 }
@@ -323,7 +346,7 @@ export async function runForecastPanel({
   const inputHash = hash({ card, evidence, roster, modelIdentity,
     ...(model?.contract ? { model_contract: model.contract } : {}),
     ...(priorFeedback ? { prior_feedback_sha256: hash(priorFeedback) } : {}),
-    ...(localProgram ? { localProgram: true, local_programs_sha256: LOCAL_PROGRAMS_SHA256 } : {}) });
+    ...(localProgram ? { localProgram: true, local_programs_sha256: localProgramsSha256(card) } : {}) });
   const runnerList = card.active_runners.map(({ horse_no, horse_name, frame_no, jockey_name, horse_id, jockey_id, jockey_identity }) =>
     ({ horse_no, horse_name, frame_no, jockey_name, ...(horse_id ? { horse_id } : {}),
       ...(jockey_id ? { jockey_id, jockey_identity } : {}) }));

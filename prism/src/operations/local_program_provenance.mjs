@@ -72,7 +72,11 @@ export function inspectLocalSpecialistRecord(record, { agent, card, evidence, sc
     if (!card) return fail(run.program_version === '1.0.0' ? 'LEGACY_DESCRIPTOR_ONLY' : 'REPLAY_INPUT_REQUIRED', 'original normalized racecard required');
     evidence ??= [];
     const started = time(run.started_at), finished = time(run.finished_at), off = time(card.off_at);
-    if (![ 'PRELIMINARY', 'FINAL', 'UPDATE' ].includes(run.phase) || [started, finished, off].includes(null) ||
+    const declarationProgram = run.program_version === '1.0.2';
+    const phaseMatches = declarationProgram
+      ? run.phase === 'DECLARATIONS' && card.entry_stage === 'DECLARATIONS'
+      : ['PRELIMINARY', 'FINAL', 'UPDATE'].includes(run.phase);
+    if (!phaseMatches || [started, finished, off].includes(null) ||
         started > finished || finished >= off) {
       return fail('EXECUTION_CLOCK_MISMATCH', 'forecast phase and ordered pre-race execution timestamps required');
     }

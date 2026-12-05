@@ -20,6 +20,7 @@ TYPES = {'単勝': ('WIN', 1), '複勝': ('PLACE', 1), '馬連': ('QUINELLA', 2)
          '三連複': ('TRIO', 3), '3連単': ('TRIFECTA', 3), '三連単': ('TRIFECTA', 3),
          '枠連': ('FRAME', 2), '枠連複': ('FRAME', 2)}
 REFUNDED = {'取消', '出走取消', '除外', '競走除外'}
+NAR_UNRANKED_STATUSES = frozenset({'中止', '競走中止', '失格'})
 
 
 class OfficialResultPending(ValueError):
@@ -141,7 +142,14 @@ def parse_nar(page, identity, *, include_frames=True):
         cells = row.xpath('./td')
         if len(cells) < 4:
             raise ValueError('incomplete NAR finisher row')
-        finishers.append(finish(text(cells[0]), text(cells[2]), text(cells[3]), text(cells[1]) if include_frames else None))
+        position = text(cells[0])
+        # NAR leaves the rank blank for a nonfinisher and publishes its status
+        # in the margin column. Retain that explicit official status; an empty
+        # rank without a recognized status remains an incomplete identity.
+        margin = text(row, 'l')
+        if not position and margin in NAR_UNRANKED_STATUSES:
+            position = margin
+        finishers.append(finish(position, text(cells[2]), text(cells[3]), text(cells[1]) if include_frames else None))
     payouts = []
     for table in dividends[0].xpath('.//table'):
         label = None

@@ -135,8 +135,10 @@ test('rejects another race and foreign providers instead of labelling their outp
   const swapped = fixture(); swapped.record.forecaster_id = 'HONSHI';
   assert.equal(build(swapped).probability_model.reason, 'PROGRAM_PROVENANCE_MISMATCH');
   const declarations = fixture(); declarations.card.entry_stage = 'DECLARATIONS';
-  const rerun = executeLocalProgram({ agent, card: declarations.card, asOf: declarations.record.execution.started_at, phase: 'UPDATE' });
-  declarations.record.execution = { ...declarations.record.execution, ...rerun.trace };
+  declarations.card.active_runners = declarations.card.active_runners.map((horse, index) =>
+    ({ ...horse, frame_no: null, horse_id: `202200000${index + 1}` }));
+  const rerun = executeLocalProgram({ agent, card: declarations.card, asOf: declarations.record.execution.started_at, phase: 'DECLARATIONS' });
+  declarations.record.execution = { ...declarations.record.execution, ...rerun.trace, phase: 'DECLARATIONS' };
   declarations.record.diagnoses = rerun.diagnoses;
   const held = attached(declarations);
   assert.equal(held.win_probabilities, null);
