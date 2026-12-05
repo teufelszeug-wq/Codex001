@@ -100,16 +100,24 @@ def discover_jra(days, seeds=(), *, result=False):
         if url not in seen and code[-11:-3] not in {key[0] for key in urls}:
             read(url, jra_index if use_form else jra_page)
     # Navigation within one numbered race exposes the remaining races at that venue.
-    meetings = {}
-    for (day, venue, race), url in urls.items():
-        meetings.setdefault((day, venue), []).append((race, url))
-    for rows in meetings.values():
-        if len(rows) < 12:
-            choices = sorted(rows, key=lambda row: row[0] != 11)
-            remaining = [url for _, url in choices if url not in seen]
-            for url in remaining:
-                if read(url, jra_page):
-                    break
+    expanded = set()
+    while True:
+        meetings = {}
+        for (day, venue, race), url in urls.items():
+            meetings.setdefault((day, venue), []).append((race, url))
+        pending = [(meeting, rows) for meeting, rows in meetings.items() if meeting not in expanded]
+        if not pending:
+            break
+        for meeting, rows in pending:
+            expanded.add(meeting)
+            if len(rows) < 12:
+                choices = sorted(rows, key=lambda row: row[0] != 11)
+                remaining = [url for _, url in choices if url not in seen]
+                for url in remaining:
+                    if read(url, jra_page):
+                        break
+        # A race page can be the first place another venue is linked. Expand
+        # that newly observed meeting as well, without guessing race URLs.
     if not result:
         for day, venue in meetings:
             if sum(key[:2] == (day, venue) for key in urls) != 12:

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runForecastPanel } from '../../src/operations/forecast_panel.mjs';
@@ -51,4 +51,96 @@ test('major-race editing adds distinct topics while preserving diagnosis, bets a
   const missing = structuredClone(roundtable);
   missing.topics = missing.topics.filter(row => row.id !== 'COURSE');
   assert.throws(() => validateRoundtable(missing, initial, roster), /five-topic coverage/);
+
+  await t.test('binds every utterance to the cached canonical settings without certifying a live recheck', async () => {
+    const profiles = JSON.parse(await readFile(new URL('../../data/operations/character_profiles_20261129.json', import.meta.url)));
+    const roles = JSON.parse(await readFile(new URL('../../data/operations/character_roles_20261123.json', import.meta.url)));
+    const participants = roundtable.character_registry.participants;
+    assert.equal(participants.length, 20);
+    const editor = participants.find(row => row.speaker_id === 'PRISM-EDITOR-01');
+    const rio = participants.find(row => row.speaker_id === 'RIO-REPORTER-01');
+    assert.equal(editor.profile_status, '確定');
+    assert.match(editor.character_provenance.canonical_role, /^司会。/);
+    assert.equal(rio.role, '新人記者');
+    assert.match(rio.character_provenance.canonical_role, /^司会ではなく質問/);
+    assert.equal(participants.filter(row => row.character_provenance.voice_status === 'SOURCE_CONFIRMED').length, 2);
+    assert.equal(participants.filter(row => row.character_provenance.voice_status === 'UNCONFIRMED').length, 18);
+    const statistician = participants.find(row => row.speaker_id === 'RIO-DATA-01');
+    assert.equal(statistician.character_provenance.confirmed_voice, null);
+    assert.equal(statistician.profile_status, '要照合');
+    assert.equal(participants.find(row => row.speaker_id === 'HONSHI').profile_status, 'EDITORIAL_SLOT');
+    for (const turn of roundtable.topics.flatMap(topic => topic.turns)) {
+      const provenance = turn.character_provenance;
+      assert.equal(provenance.settings_version, roundtable.character_registry.settings_version);
+      assert.equal(provenance.profile_snapshot.source_checked_at, profiles.source_checked_at);
+      if (turn.speaker_id !== 'HONSHI') {
+        assert.equal(provenance.role_snapshot.captured_at, roles.captured_at);
+        assert.ok(roles.rows.some(row => row.url === provenance.canonical_page_url));
+      } else assert.equal(provenance.role_snapshot, null);
+      assert.notEqual(provenance.profile_snapshot.source_checked_at, roundtable.recorded_at);
+      assert.equal(provenance.source_access.mode, 'CACHE_REUSED');
+      assert.equal(provenance.source_access.live_status, 'NOT_RECHECKED');
+      assert.equal(provenance.source_access.observed_at, null);
+      assert.equal(turn.evidence_basis.initial_sha256, initial.content_sha256);
+      assert.equal(turn.evidence_basis.initial_execution_id, turn.execution_id ?? null);
+    }
+  });
+
+  await t.test('rejects altered or missing utterance provenance, invented voices and refreshed source times', () => {
+    for (const mutate of [
+      value => { delete value.topics[0].turns[0].character_provenance; },
+      value => { value.topics[0].turns[0].character_provenance.canonical_page_url = 'https://example.com/invented'; },
+      value => { value.topics[0].turns[0].character_provenance.profile_snapshot.source_checked_at = value.recorded_at; },
+      value => { value.topics[0].turns[0].character_provenance.settings_version = 'f'.repeat(64); },
+      value => { value.topics[0].turns[0].character_provenance.confirmed_voice = 'invented'; },
+      value => { value.topics[0].turns[0].evidence_basis.initial_execution_id = 'invented'; },
+      value => { value.topics[0].turns[0].character_id = 'RIO-REPORTER-01'; },
+      value => { value.topics[0].turns[0].generation_mode = 'INDEPENDENT_MODEL'; },
+      value => { value.character_registry.participants[0].profile_status = null; },
+    ]) {
+      const corrupt = structuredClone(roundtable);
+      mutate(corrupt);
+      assert.throws(() => validateRoundtable(corrupt, initial, roster), /provenance|canonical cached sources/);
+    }
+  });
+
+  await t.test('uses the canonical cache when roster character metadata is missing and records reauthentication gaps', () => {
+    const incomplete = structuredClone(roster);
+    for (const person of [incomplete.facilitator, ...incomplete.forecasters]) {
+      delete person.profile_status;
+      delete person.specialty;
+      delete person.role;
+    }
+    const sourceAccess = { mode: 'CACHE_REUSED', live_status: 'REAUTH_REQUIRED', observed_at: null,
+      error_code: 'UNAUTHORIZED', evidence_ref: 'private/source-access-receipt.json#/notion' };
+    const rebuilt = buildRoundtable({ initial, comparison: final.metadata.review, roster: incomplete, now,
+      characterSourceAccess: sourceAccess });
+    assert.equal(validateRoundtable(rebuilt, initial, incomplete), rebuilt);
+    assert.deepEqual(validateRoundtable(JSON.parse(JSON.stringify(rebuilt)), initial, incomplete), rebuilt);
+    assert.equal(rebuilt.character_registry.participants[0].profile_status, '確定');
+    assert.ok(rebuilt.topics.flatMap(topic => topic.turns).every(turn =>
+      turn.character_provenance.source_access.live_status === 'REAUTH_REQUIRED'));
+    assert.throws(() => buildRoundtable({ initial, comparison: final.metadata.review, roster, now,
+      characterSourceAccess: { live_status: 'LIVE_VERIFIED' } }), /cached source accurately/);
+    assert.throws(() => buildRoundtable({ initial, comparison: final.metadata.review, roster, now,
+      characterSourceAccess: { live_status: 'REAUTH_REQUIRED' } }), /cached source accurately/);
+    assert.throws(() => buildRoundtable({ initial, comparison: final.metadata.review, roster, now,
+      characterSourceAccess: { verified_live: true } }), /cached source accurately/);
+  });
+
+  await t.test('reads legacy originals without adding new provenance or changing the stored object', () => {
+    const legacy = structuredClone(roundtable);
+    delete legacy.generation.character_provenance_schema;
+    legacy.character_registry = { version: legacy.character_registry.version,
+      source: legacy.character_registry.source, participants: legacy.character_registry.participants.map(row => ({
+        speaker_id: row.speaker_id, name: row.name, specialty: row.specialty, profile_status: row.profile_status,
+      })) };
+    for (const turn of legacy.topics.flatMap(topic => topic.turns)) {
+      delete turn.character_provenance;
+      delete turn.evidence_basis;
+    }
+    const original = JSON.stringify(legacy);
+    assert.equal(validateRoundtable(legacy, initial, roster), legacy);
+    assert.equal(JSON.stringify(legacy), original);
+  });
 });

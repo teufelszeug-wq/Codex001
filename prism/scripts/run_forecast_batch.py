@@ -6,6 +6,7 @@ import json
 import os
 import re
 import hashlib
+import gzip
 import sqlite3
 from pathlib import Path
 import subprocess
@@ -21,6 +22,7 @@ from fetch_jra_racecard import fetch_for_forecast as fetch_jra, racecard_identit
 from fetch_nar_racecard import fetch_for_forecast as fetch_nar, racecard_identity as nar_identity, VENUES
 
 PANEL = Path(__file__).with_name('run_forecast_panel.mjs')
+MAX_FEEDBACK_BYTES = 64 * 1024 * 1024
 
 
 def target(url, *, previous_runners=()):
@@ -61,6 +63,81 @@ def save_input(path, card):
     return json.loads(save_bytes_once(path, data))
 
 
+def feedback_bytes(path, *, max_bytes=MAX_FEEDBACK_BYTES):
+    """Read a bounded, lossless context; suffix and gzip magic must agree."""
+    path = Path(path)
+    compressed = path.name.endswith('.json.gz')
+    if not compressed and path.suffix != '.json':
+        raise ValueError('feedback context requires .json or .json.gz')
+    with path.open('rb') as stream:
+        encoded = stream.read(max_bytes + 1)
+    if len(encoded) > max_bytes:
+        raise ValueError('feedback context exceeds byte limit')
+    if encoded.startswith(b'\x1f\x8b') != compressed:
+        raise ValueError('feedback context extension/magic mismatch')
+    if compressed:
+        import io
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(encoded)) as stream:
+                data = stream.read(max_bytes + 1)
+        except (OSError, EOFError) as error:
+            raise ValueError('invalid gzip feedback context') from error
+    else:
+        data = encoded
+    if len(data) > max_bytes:
+        raise ValueError('expanded feedback context exceeds byte limit')
+    # Validate strict UTF-8 now; parsing and hashing never use replacement text.
+    json.loads(data.decode('utf-8'))
+    return data
+
+
+def read_saved_feedback_context(path, *, max_bytes=MAX_FEEDBACK_BYTES):
+    """Keep old raw originals authoritative; conflicting siblings fail closed."""
+    path = Path(path)
+    raw = Path(str(path)[:-3]) if path.name.endswith('.json.gz') else path
+    zipped = Path(str(raw) + '.gz')
+    raw_data = feedback_bytes(raw, max_bytes=max_bytes) if raw.exists() else None
+    zipped_data = feedback_bytes(zipped, max_bytes=max_bytes) if zipped.exists() else None
+    if raw_data is not None and zipped_data is not None and raw_data != zipped_data:
+        raise ValueError('raw/gzip feedback context bytes disagree')
+    if raw_data is None and zipped_data is None:
+        raise FileNotFoundError(path)
+    return (raw if raw_data is not None else zipped,
+            json.loads((raw_data if raw_data is not None else zipped_data).decode('utf-8')))
+
+
+def save_feedback_context_bytes(path, data):
+    """Atomically create an immutable gzip copy without altering one input byte."""
+    path = Path(path)
+    if not path.name.endswith('.json.gz'):
+        raise ValueError('new feedback context requires .json.gz')
+    if len(data) > MAX_FEEDBACK_BYTES:
+        raise ValueError('expanded feedback context exceeds byte limit')
+    json.loads(data.decode('utf-8'))
+    save_bytes_once(path, gzip.compress(data, mtime=0))
+    selected, _ = read_saved_feedback_context(path)
+    if feedback_bytes(selected) != data:
+        raise ValueError('immutable feedback context bytes disagree')
+    return selected
+
+
+def feedback_stage(card):
+    stage = card.get('entry_stage')
+    if stage not in {None, 'DRAW_CONFIRMED', 'DECLARATIONS'}:
+        raise ValueError('unsupported feedback racecard entry_stage')
+    return 'declarations' if stage == 'DECLARATIONS' else 'numbered'
+
+
+def validate_feedback_identity(value, card):
+    cutoff = datetime.fromisoformat(value.get('as_of', '').replace('Z', '+00:00'))
+    off = datetime.fromisoformat(card['off_at'].replace('Z', '+00:00'))
+    if (value.get('schema') != 'prism.local_feedback_context/v1' or value.get('current_race_id') != card['race_id']
+            or value.get('racecard_source_sha256') != card['source_sha256']
+            or not re.fullmatch(r'[a-f0-9]{64}', value.get('source_database_sha256', ''))
+            or cutoff.tzinfo is None or cutoff >= off or cutoff > datetime.now(timezone.utc)):
+        raise ValueError('learning context identity or card source mismatch')
+
+
 def prepare(directory, url):
     race, fetch = target(url)
     race_dir = directory / race
@@ -95,10 +172,28 @@ def prepare_feedback_context(directory, card_path, update_from=None):
     if not database.is_file():
         return None
     card = read_json(card_path)
+    stage = feedback_stage(card)
+    if not re.fullmatch(r'[a-f0-9]{64}', card.get('source_sha256', '')):
+        raise ValueError('feedback racecard source SHA256 required')
     folder = directory / card['race_id']
     version = 2 if update_from is None else update_from + 1
     path = folder / f'feedback-context-v{version}.json'
-    if not path.exists():
+    if path.exists() or Path(str(path) + '.gz').exists():
+        selected, legacy = read_saved_feedback_context(path)
+        if legacy.get('racecard_source_sha256') == card['source_sha256']:
+            validate_feedback_identity(legacy, card)
+            return selected
+        # Declaration v2 was historically frozen even though its forecast was
+        # declarations-v1. A numbered final is a distinct source identity.
+        declarations_path = folder / 'declarations-racecard.json'
+        if stage != 'numbered' or not declarations_path.is_file():
+            raise ValueError('learning context identity or card source mismatch')
+        declarations = read_json(declarations_path)
+        if feedback_stage(declarations) != 'declarations' or declarations['race_id'] != card['race_id']:
+            raise ValueError('learning context declaration source identity mismatch')
+        validate_feedback_identity(legacy, declarations)
+        path = folder / f'feedback-context-numbered-v{version}-{card["source_sha256"]}.json'
+    if not path.exists() and not Path(str(path) + '.gz').exists():
         if update_from is None and any(folder.glob('v[12].json')):
             return None
         cutoff = datetime.now(timezone.utc)
@@ -118,12 +213,11 @@ def prepare_feedback_context(directory, card_path, update_from=None):
                       'racecard_source_sha256': card['source_sha256'],
                       'usage': 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION'})
         folder.mkdir(parents=True, exist_ok=True)
-        save_input(path, value)
-    value = read_json(path)
-    if (value.get('schema') != 'prism.local_feedback_context/v1' or value.get('current_race_id') != card['race_id']
-            or value.get('racecard_source_sha256') != card['source_sha256']):
-        raise ValueError('learning context identity or card source mismatch')
-    return path
+        data = (json.dumps(value, ensure_ascii=False) + '\n').encode('utf-8')
+        save_feedback_context_bytes(Path(str(path) + '.gz'), data)
+    selected, value = read_saved_feedback_context(path)
+    validate_feedback_identity(value, card)
+    return selected
 
 
 def run_panel(directory, card_path, model, update_from=None):

@@ -98,6 +98,26 @@ class OfficialResultTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'all first-place'):
             result_record(race, finishers, payouts[:-1], JRA_URL, JRA.encode(), '2026-11-08T08:00:00Z')
 
+    def test_jra_restoration_notice_is_separate_from_the_payout_table(self):
+        # JRA uses refund_unit for both dividends and a separate scratch notice.
+        notice = ('<div class="refund_unit restoration mt15"><div><ul><li><dl>'
+                  '<dt>返還</dt><dd><p>返還馬番 6番 返還同枠 2枠</p></dd>'
+                  '</dl></li></ul></div></div>')
+        body = JRA + notice
+        raw = body.encode('cp932')
+        with tempfile.TemporaryDirectory() as directory, patch(
+                'fetch_official_result.read_jra', return_value=(JRA_URL, raw, body)):
+            result = fetch(JRA_URL, raw_dir=directory)
+            self.assertEqual(result['refunded_horse_nos'], [6])
+            self.assertEqual([row['horse_nos'] for row in result['payouts']], [[2], [4]])
+            self.assertTrue(verify_source_snapshot(result))
+        with self.assertRaisesRegex(ValueError, 'finish and payout tables required'):
+            parse_jra(html.fromstring(JRA + JRA[JRA.index('<div class="refund_unit">'):]),
+                      jra_identity(JRA_URL, result=True))
+        with self.assertRaisesRegex(ValueError, 'unrecognized JRA restoration notice'):
+            parse_jra(html.fromstring(JRA + notice.replace('返還</dt>', '単勝</dt>')),
+                      jra_identity(JRA_URL, result=True))
+
     def test_reads_nar_multirow_dividend_and_verifies_race(self):
         identity = nar_identity(NAR_URL, result=True)
         race, _, payouts = parse_nar(html.fromstring(NAR), identity)

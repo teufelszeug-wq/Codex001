@@ -102,7 +102,16 @@ def parse_jra(page, identity, *, include_frames=True):
             f'{race}レース' not in number_alt):
         raise ValueError('JRA result header does not match requested race')
     tables = page.xpath('//table[thead//th[@class="place"] and thead//th[@class="horse"]]')
-    units = nodes(page, 'refund_unit')
+    # JRA publishes a separate refund_unit.restoration for scratched runners.
+    # It is an explanatory refund notice, not a second dividend table.
+    units = []
+    for unit in nodes(page, 'refund_unit'):
+        if 'restoration' in (unit.get('class') or '').split():
+            labels = [label.xpath('normalize-space(.)') for label in unit.xpath('.//li/dl/dt')]
+            if labels != ['返還']:
+                raise ValueError('unrecognized JRA restoration notice')
+        else:
+            units.append(unit)
     if len(tables) != 1 or len(units) != 1:
         raise ValueError('final JRA finish and payout tables required')
     finishers = []

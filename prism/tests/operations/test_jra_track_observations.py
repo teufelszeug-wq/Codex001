@@ -145,7 +145,8 @@ def test_network_failure_writes_explicit_missing_observations(tmp_path, monkeypa
 
 
 def test_observed_navigation_selects_the_requested_meeting_page(tmp_path, monkeypatch):
-    root_page = PAGE + '<a href="index2.html">京都競馬場</a>'
+    root_page = (PAGE + '<a href="/facilities/race/kyoto/">京都競馬場</a>'
+                 '<a href="index2.html">京都競馬場</a>')
     kyoto_page = PAGE.replace('data-current-course="A"', 'data-current-course="B"').replace('東京', '京都')
     raw, captures = sources(root_page,
         MOISTURE + MOISTURE.replace('rcA', 'rcB').replace('東京', '京都'),
@@ -163,6 +164,47 @@ def test_observed_navigation_selects_the_requested_meeting_page(tmp_path, monkey
     assert result['source_discovery']['course_code'] == 'B'
     assert result['source_discovery']['parent_page'].endswith('index2.html')
     assert (tmp_path / 'kyoto-sources/root_page.html').read_bytes() == raw['page']
+
+
+@pytest.mark.parametrize('links', [
+    '<a href="index2.html">京都競馬場</a><a href="index3.html">京都競馬場</a>',
+    '<a href="https://evil.test/keiba/baba/index2.html">京都競馬場</a>',
+    '<a href="unknown.html">京都競馬場</a>',
+])
+def test_unknown_or_ambiguous_track_links_fail_closed_and_keep_navigation_raw(tmp_path, monkeypatch, links):
+    raw, captures = sources(PAGE + links)
+    calls = []
+    def fake_fetch(url, timeout):
+        calls.append(url)
+        key = next(key for key, value in collector.SOURCE_URLS.items() if value == url)
+        return raw[key], captures[key]
+    monkeypatch.setattr(collector, '_fetch_source', fake_fetch)
+    result = collector.fetch_observations(race_id='20261129-JRA-KYOTO-12', venue='京都',
+        race_date='2026-11-29', out=tmp_path / 'rejected.json')
+    assert result['status'] == 'UNAVAILABLE'
+    assert result['moisture'].get('turf') is None
+    assert 'page' in result['retrieval_errors']
+    assert len(calls) == 3
+    assert (tmp_path / 'rejected-sources/root_page.html').read_bytes() == raw['page']
+    assert result['source_captures']['root_page']['source_sha256'] == sha256(raw['page']).hexdigest()
+
+
+def test_selected_track_page_still_requires_requested_venue_and_fragment_binding(tmp_path, monkeypatch):
+    raw, captures = sources(PAGE + '<a href="index2.html">京都競馬場</a>')
+    def fake_fetch(url, timeout):
+        if url.endswith('index2.html'):
+            wrong_page = PAGE.encode('cp932')
+            return wrong_page, {**captures['page'], 'source_url': url,
+                'source_sha256': sha256(wrong_page).hexdigest()}
+        key = next(key for key, value in collector.SOURCE_URLS.items() if value == url)
+        return raw[key], captures[key]
+    monkeypatch.setattr(collector, '_fetch_source', fake_fetch)
+    result = collector.fetch_observations(race_id='20261129-JRA-KYOTO-12', venue='京都',
+        race_date='2026-11-29', out=tmp_path / 'wrong-venue.json')
+    assert result['status'] == 'UNAVAILABLE'
+    assert result['cushion'].get('turf_value') is None
+    assert result['source_discovery']['parent_page'].endswith('index2.html')
+    assert (tmp_path / 'wrong-venue-sources/page.html').read_bytes() == PAGE.encode('cp932')
 
 
 def test_http_reader_enforces_size_limit_and_redirect_host(monkeypatch):

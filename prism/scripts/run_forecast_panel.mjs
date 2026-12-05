@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { readFeedbackContext } from './feedback_context_io.mjs';
 import { makeOpenAiForecaster } from '../src/operations/openai_forecaster.mjs';
 import { runForecastPanel, verifyRacecard } from '../src/operations/forecast_panel.mjs';
 import { diagnoseSpecialist, loadForecastRoster, validateSupplementalEvidence } from '../src/operations/specialist_forecasts.mjs';
@@ -67,7 +68,7 @@ async function main() {
   }
   const rawRacecard = JSON.parse(await readFile(options.card, 'utf8'));
   const evidence = options.evidence ? JSON.parse(await readFile(options.evidence, 'utf8')) : [];
-  const priorFeedback = options['feedback-context'] ? JSON.parse(await readFile(options['feedback-context'], 'utf8')) : null;
+  const priorFeedback = options['feedback-context'] ? await readFeedbackContext(options['feedback-context'], { card: rawRacecard }) : null;
   const modelName = process.env.PRISM_OPENAI_MODEL;
   const model = options.model === 'openai' ? makeOpenAiForecaster({ apiKey: process.env.OPENAI_API_KEY, model: modelName }) : undefined;
   const { declarations, final, roundtable } = await runForecastPanel({

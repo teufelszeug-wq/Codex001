@@ -75,6 +75,38 @@ def test_provider_labels_keep_provisional_and_recorded_executions_distinct():
     assert publication_description({"scope": "RECORDED_MIXED_SPECIALISTS"})[0] == "専門予測実行版"
 
 
+def test_declarations_racecard_keeps_each_horses_diagnosis_when_numbers_are_null():
+    font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if not font.exists():
+        pytest.skip("Japanese font needed")
+    value = payload()
+    value["scope"] = "DECLARATIONS_PREVIEW"
+    runners = value["card"]["runners"][:2]
+    for index, runner in enumerate(runners):
+        runner.update(horse_id=f"synthetic-{index}", horse_no=None, frame_no=None)
+    value["card"]["runners"] = value["forecast"]["runners"] = runners
+    main = value["forecast"]["records"][0]
+    main["diagnoses"] = [dict(horse_id=runner["horse_id"], horse_no=None,
+        horse_name=runner["horse_name"], mark=mark, reason=reason)
+        for runner, mark, reason in zip(runners, ("◎", "○"), ("架空馬一だけの診断。", "架空馬二だけの診断。"))]
+    paper = Newspaper(value, font)
+    try:
+        paper.full_racecard()
+        for row in main["diagnoses"]:
+            position = paper.chunks.index(row["horse_name"])
+            assert paper.chunks[position - 1] == "枠番未公表・馬番未公表"
+            details = paper.chunks[position + 1]
+            assert details.startswith("本紙印" + row["mark"] + "。")
+            assert "本紙診断" + row["reason"] in details
+        label, note = publication_description(value)
+        assert label == "出走確定前暫定版"
+        assert "枠番・馬番未公表" in note and "買い目は全担当見送り" in note
+        assert any("馬番未公表・馬名で全頭照合" in text for text in paper.chunks)
+        assert all("右から馬番順" not in text for text in paper.chunks)
+    finally:
+        paper.doc.close()
+
+
 def test_cjk_alias_unicode_map_preserves_source_and_visible_glyphs(tmp_path):
     font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
     if not font.exists():

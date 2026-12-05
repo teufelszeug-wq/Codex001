@@ -22,6 +22,8 @@ RECORDED_SCOPES = {"RECORDED_API_FORECASTS", "RECORDED_LOCAL_SPECIALISTS", "RECO
 
 def publication_description(payload):
     scope = payload.get("scope")
+    if scope == "DECLARATIONS_PREVIEW":
+        return "出走確定前暫定版", "枠番・馬番未公表。保存済みの馬名による参考評価を掲載し、買い目は全担当見送り。番号確定後の最終版は別途発行。"
     if scope == "RECORDED_LOCAL_SPECIALISTS":
         return "専門プログラム実行版", "担当別の固有プログラムを実行。構造検証済み、予測精度の検証は継続中。"
     if scope == "RECORDED_MIXED_SPECIALISTS":
@@ -332,7 +334,7 @@ class Newspaper:
         runners = sorted((r for r in card["runners"] if r.get("status") not in ("SCRATCHED", "EXCLUDED")),
                          key=lambda r: r.get("horse_no") or r["horse_id"])
         paper = next(r for r in self.payload["forecast"]["records"] if r["forecaster_id"] == "HONSHI")
-        diagnoses = {r.get("horse_no", r.get("horse_id")): r for r in paper["diagnoses"]}
+        diagnoses = {r.get("horse_no") or r.get("horse_id"): r for r in paper["diagnoses"]}
         span = (WIDTH - 70) / len(runners)
         colors = {1: (1, 1, 1), 2: (.1, .1, .1), 3: (.8, .1, .1), 4: (.1, .35, .7),
                   5: (.95, .85, .15), 6: (.15, .6, .35), 7: (.95, .55, .15), 8: (.9, .4, .65)}
@@ -344,7 +346,7 @@ class Newspaper:
             self.vertical(page, f"枠番{number(frame)}・馬番{number(horse.get('horse_no'))}", right - 2, 169, span - 5, 62, 9,
                           (1, 1, 1) if frame in (2, 3, 4, 6) else INK)
             self.vertical(page, horse["horse_name"], right - 3, 249, 16, 825, 11.5)
-            diagnosis = diagnoses.get(horse.get("horse_no", horse.get("horse_id")), {})
+            diagnosis = diagnoses.get(horse.get("horse_no") or horse.get("horse_id"), {})
             details = [f"本紙印{diagnosis.get('mark') or '無印'}", f"騎手{horse.get('jockey_name') or '未公表'}",
                        f"斤量{number(horse.get('carried_weight'))}",
                        f"単勝{number(horse.get('win_odds'))}倍", f"馬体重{number(horse.get('body_weight'))}",
@@ -369,7 +371,8 @@ class Newspaper:
         course = card["course"]
         surface = {"TURF": "芝", "DIRT": "ダート", "JUMP": "障害", "BANEI": "ばんえい"}[course["surface"]]
         direction = {"LEFT": "左回り", "RIGHT": "右回り", "STRAIGHT": "直線"}.get(course.get("direction"), "回り方未収録")
-        self.vertical(page, f"{card.get('venue') or ''}・{surface}{course['distance_m']}米・{direction}。右から馬番順。全頭診断と近走の原文全文は分析面にも掲載。",
+        order = "馬番未公表・馬名で全頭照合" if self.payload.get("scope") == "DECLARATIONS_PREVIEW" else "右から馬番順"
+        self.vertical(page, f"{card.get('venue') or ''}・{surface}{course['distance_m']}米・{direction}。{order}。全頭診断と近走の原文全文は分析面にも掲載。",
                       WIDTH - 35, 1110, WIDTH - 70, 34, 9)
 
     def flow(self, title, paragraphs, compare_sectionals=False):

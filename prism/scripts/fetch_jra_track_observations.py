@@ -93,6 +93,25 @@ def _course(page):
     return value if value in {'A', 'B', 'C'} else None
 
 
+def _meeting_page_url(page, venue, base_url):
+    """Select an observed track link, excluding identically labelled facility nav."""
+    links = []
+    for anchor in page.xpath('//a[@href]') if page is not None else []:
+        if re.sub(r'\s+', '', anchor.text_content()) != venue + '競馬場':
+            continue
+        candidate = urljoin(base_url, anchor.get('href', ''))
+        # The global navigation repeats every venue under /facilities/race/.
+        # Only a link into the strict public track allowlist can change pages.
+        if not urlsplit(candidate).path.startswith('/keiba/baba/'):
+            continue
+        _official_url(candidate)
+        if candidate not in links:
+            links.append(candidate)
+    if len(links) > 1:
+        raise ValueError('ambiguous observed JRA track meeting link')
+    return links[0] if links else None
+
+
 def _number(unit, xpath, upper):
     nodes = unit.xpath(xpath)
     if len(nodes) != 1:
@@ -218,21 +237,19 @@ def fetch_observations(*, race_id, venue, race_date, out, raw_dir=None, timeout=
         try:
             raw, capture = _fetch_source(url, timeout)
             if key == 'page':
+                # Retain the navigation original even if selection is rejected.
+                with (raw_dir / 'root_page.html').open('xb') as output:
+                    output.write(raw)
+                captures['root_page'] = capture
                 try:
                     tree = _tree(raw, capture)
                 except (ValueError, KeyError, etree.ParserError):
                     # Keep malformed page bytes as evidence; the parser below
                     # will report the unavailable binding rather than lose raw.
                     tree = None
-                links = [urljoin(url, a.get('href', '')) for a in (tree.xpath('//a[@href]') if tree is not None else [])
-                         if re.sub(r'\s+', '', a.text_content()) == venue + '競馬場']
-                links = list(dict.fromkeys(links))
-                if len(links) == 1 and links[0] != url:
-                    _official_url(links[0])
-                    with (raw_dir / 'root_page.html').open('xb') as output:
-                        output.write(raw)
-                    captures['root_page'] = capture
-                    raw, capture = _fetch_source(links[0], timeout)
+                meeting_url = _meeting_page_url(tree, venue, capture['source_url'])
+                if meeting_url is not None and meeting_url != capture['source_url']:
+                    raw, capture = _fetch_source(meeting_url, timeout)
             with (raw_dir / (key + '.html')).open('xb') as output:
                 output.write(raw)
             raws[key], captures[key] = raw, capture
