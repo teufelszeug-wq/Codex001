@@ -1,0 +1,27 @@
+name: PRISM prediction-to-preday regression
+on:
+  push:
+    branches: [prism/independent-forecasts]
+    paths:
+      - 'prism/**'
+      - '.github/workflows/prism-preday-regression.yml'
+  workflow_dispatch:
+jobs:
+  preday-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/prism:${{ github.workspace }}/prism/scripts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test and HTML parser dependencies
+        run: python -m pip install pytest lxml
+      - name: Compile all PRISM modules and tests
+        run: python -m compileall -q prism
+      - name: Run full PRISM regression suite
+        run: python -m pytest -q prism/tests

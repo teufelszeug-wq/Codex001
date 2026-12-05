@@ -1,5 +1,27 @@
 # PRISM Development Master Plan v3
 
+Latest operational evidence: [2026-12-06 measured handoff](docs/LOCAL_OPERATIONS_20261206.md)
+and [per-stage / per-forecaster results](reports/local-operations-20261206.json).
+Nineteen distinct local specialist programs run without API keys. JRA December
+5–6 has 72 numbered initial/final forecasts and 72 issued newspapers / 501 pages;
+2 separate provisional papers add 15 pages. Every page has actual visual and text
+review evidence. Sunday pre-day publication is **35/36**: Nakayama12 was issued
+at 03:13 JST as RACE_DAY_PRE, with its missed deadline retained.
+
+December 2 NAR settlement covers 36 races / 60 editions / 1140 reflections.
+Saturday JRA covers 36 races / 81 editions / 1539 reflections. Per-race and
+all-edition virtual portfolios are separated; validated rule adoption is zero.
+New source-bound immutable inputs, exact archived models, lossless feedback
+storage and the [shared runtime entry](docs/OPERATIONS_RUNTIME.md) preserve originals.
+Latest verified CI regression: **1136 Python / 160 Node**, no failures or skips.
+
+Five roles run at staggered 03/09/15/21 JST times. Fresh JRA day data currently
+returns HTTP403 via GET, form POST and normal Chromium navigation: day updates
+are zero, not successful unchanged forecasts. Notion requires reauthentication.
+Sunday official settlement, the missed pre-day paper, validated learning,
+historical coverage and actual 7/30-day operation remain open. No formal
+production acceptance is claimed. Dated sections below retain earlier evidence.
+
 2026-11-15 operational implementation: [runbook](docs/OPERATIONS_RUNBOOK.md).
 The preceding-day API workflow, immutable day revisions, official settlement and
 vertical PDF/PNG path have software/layout acceptance evidence. Real independent

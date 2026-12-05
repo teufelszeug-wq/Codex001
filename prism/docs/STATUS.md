@@ -1,4 +1,60 @@
-# PRISM status — 2026-10-19
+# PRISM status — latest evidence 2026-12-06
+
+## Continuation — 2026-12-06 JST
+
+See [the current operational record](LOCAL_OPERATIONS_20261206.md) and
+[measured per-stage results](../reports/local-operations-20261206.json).
+JRA72 numbered forecasts and newspapers / 501 pages are saved, plus 2 provisional
+papers / 15 pages. Actual Sunday pre-day issues are 35/36; Nakayama12 is a
+confirmed missed deadline with a 03:13 JST race-day issue, not a backdated success.
+Saturday36 / 81 editions are settled into 1539 reflections; December2 NAR36 /
+60 editions and 1140 reflections remain separate. Actual JRA execution IDs total
+4256, each of the 19 programs 224, with declarations/updates/initial/final separate.
+
+Raw capture before execution, staged-day recovery and source-bound settlement
+cards are implemented; the shared path/config/lock entry has real preflight
+receipts. Full regression is Python1136 / Node160, failures/skips zero. Source
+HTTP403 prevents fresh day updates (0 executed); previous-day originals remain.
+Notion needs reauthentication. Validated rule adoption, Sunday post-race closure,
+full history/video/specialist coverage and real seven/thirty-day production
+acceptance remain open. The following dated observations are preserved.
+
+## Continuation — 2026-12-05
+
+See [the latest operational record](LOCAL_OPERATIONS_20261205.md) and
+[measured counts](../reports/local-operations-20261205.json). December 2 NAR
+settlement now covers all 36 races / 60 editions / 1140 reflections, with zero
+pending editions and 684 deduplicated next-input reviews. Adoption remains zero.
+
+JRA December 5–6 inputs and prospective forecasts are being processed from 72
+official cards. The declaration phase now uses a dedicated 1.0.2 identity adapter;
+exact 1.0.0 and 1.0.1 source remains replayable. Local regression evidence is
+1084 Python / 151 Node passes, zero failures/skips; [3230 saved records replay](../reports/declaration-adapter-verification-20261205.json).
+Five scheduled roles use 03/09/15/21 JST. A real scheduled trigger retained file
+access and executed tests; long-term unattended acceptance remains unverified.
+Notion returns UNAUTHORIZED and needs reconnection. Production, complete JRA
+forward settlement, trained-model improvement and historical coverage stay open.
+
+The following sections are dated observations and retain their original cutoffs.
+
+## Current API-free operation — 2026-12-02
+
+See [the live operational record](LOCAL_OPERATIONS_20261202.md) and
+[the machine-readable evidence](../reports/local-operations-20261202.json).
+Thirty-six prospective NAR race forecasts were saved: 1368 distinct program
+executions, followed by 456 race-day executions in 24 new editions. All 36
+newspapers / 252 pages were visually reviewed and issued, with 34 PRE_DAY and
+2 RACE_DAY_PRE. The audited 14:42 JST cutoff has 17 unique races / 22 editions
+settled, 418 forecaster reflections and two later forecast inputs containing
+prior reflections. Validated calibration adoption remains zero.
+
+Python 1083 and Node 144 regressions pass without API keys in clean and actual
+GitHub Actions environments; 220 native subtests are separate. See the
+[CI evidence](../reports/ci-verification-20261202.json). Originals remain
+unchanged. API execution, external time certificates and WORM are optional
+extensions, not completion prerequisites. The following dated sections retain
+older research and compatibility evidence. They do not certify production,
+new trained-model performance or a newly completed JRA forward cycle.
 
 ## Operational update — 2026-11-15
 
