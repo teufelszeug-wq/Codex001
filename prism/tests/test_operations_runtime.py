@@ -250,10 +250,46 @@ def test_existing_lock_rejects_competing_real_race_day_worker(configured, tmp_pa
         result = run_cli(path, '--execute', '--receipt', str(receipt))
     assert result.returncode == 1, result.stdout + result.stderr
     report = json.loads(receipt.read_text())
-    assert report['preflight']['readiness'] == 'READY'
+    assert report['preflight']['readiness'] == 'READY', report['preflight']['issues']
     assert report['forecast_execution']['status'] == 'BUSY'
     assert 'BlockingIOError' in report['forecast_execution']['stderr']
     assert not (records / 'history/cycle-report.json').exists()
+
+
+def test_different_owner_requires_trust_of_only_the_selected_repository(configured, tmp_path):
+    config, path, source, records = configured
+    global_config = tmp_path / 'isolated-global.gitconfig'
+    env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_CONFIG_')}
+    env.update({'GIT_CONFIG_GLOBAL': str(global_config), 'GIT_CONFIG_NOSYSTEM': '1',
+                'GIT_TEST_ASSUME_DIFFERENT_OWNER': '1'})
+    diagnostic = subprocess.run(['git', '-C', str(source), 'rev-parse', '--show-toplevel'],
+                                env=env, capture_output=True, text=True)
+    assert diagnostic.returncode == 128
+    assert 'dubious ownership' in diagnostic.stderr
+
+    denied = run_cli(path, '--receipt', str(tmp_path / 'untrusted.json'), env=env)
+    assert denied.returncode == 1
+    report = json.loads((tmp_path / 'untrusted.json').read_text())
+    assert report['preflight']['readiness'] == 'BLOCKED'
+    assert any(issue['check'] == 'source' for issue in report['preflight']['issues'])
+    assert report['forecast_execution']['status'] == 'NOT_REQUESTED'
+
+    subprocess.run(['git', 'config', '--file', str(global_config), '--add',
+                    'safe.directory', str(source)], check=True)
+    trusted = run_cli(path, '--receipt', str(tmp_path / 'trusted.json'), env=env)
+    assert trusted.returncode == 0, trusted.stdout + trusted.stderr
+    assert json.loads((tmp_path / 'trusted.json').read_text())['preflight']['readiness'] == 'READY'
+
+    other_source = tmp_path / 'other-source'
+    shutil.copytree(source, other_source)
+    config['source_root'] = str(other_source)
+    path.write_text(json.dumps(config))
+    other = run_cli(path, '--receipt', str(tmp_path / 'other-untrusted.json'), env=env)
+    assert other.returncode == 1
+    other_report = json.loads((tmp_path / 'other-untrusted.json').read_text())
+    assert any(issue['check'] == 'source' for issue in other_report['preflight']['issues'])
+    assert 'source' not in other_report
+    assert not (records / 'history/child-arguments.json').exists()
 
 
 def test_public_summary_contains_no_private_path_contents_or_environment(configured, tmp_path):

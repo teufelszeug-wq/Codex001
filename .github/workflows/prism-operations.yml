@@ -24,7 +24,9 @@ jobs:
           apt-get update
           apt-get install -y chromium fonts-noto-cjk poppler-utils
       - name: Run all Python groups, pre-day gate and Node suites
-        run: python prism/scripts/verify_operations.py --out /tmp/prism-software-verification
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python prism/scripts/verify_operations.py --out /tmp/prism-software-verification
       - uses: actions/upload-artifact@v4
         if: always()
         with:
