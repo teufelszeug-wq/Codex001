@@ -304,6 +304,18 @@ test('race-day revision drops absent learning and video inputs while preserving 
   assert.equal(await readFile(join(output, card.race_id, 'v2.json'), 'utf8'), original);
 });
 
+test('race-day revision rejects a prior-calendar-day staged observation without changing the final', async t => {
+  const output = await directory(t);
+  const card = fixture();
+  await runForecastPanel({ rawRacecard: card, directory: output, now: clock() });
+  const original = await readFile(join(output, card.race_id, 'v2.json'), 'utf8');
+  const staged = { ...card, captured_at: '2026-11-14T12:00:00+09:00' };
+  await assert.rejects(runForecastPanel({ rawRacecard: staged, directory: output,
+    now: () => '2026-11-14T13:00:00+09:00', updateFrom: 2 }), /new race-day capture/);
+  assert.equal(await readFile(join(output, card.race_id, 'v2.json'), 'utf8'), original);
+  await assert.rejects(readFile(join(output, card.race_id, 'v3.json')), /ENOENT/);
+});
+
 test('race-day revision keeps the prior edition and removes scratched horses from every ticket', async t => {
   const output = await directory(t);
   const card = fixture();

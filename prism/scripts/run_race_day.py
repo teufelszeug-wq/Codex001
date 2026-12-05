@@ -21,6 +21,7 @@ from jra_forecast_card import JST
 from run_forecast_batch import read_json, run as forecast_batch, run_panel, save_bytes_once, save_input, target, validate_panel_output
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
 from fetch_jra_track_observations import fetch_observations as fetch_track_observations
+from fetch_jra_racecard import verify_racecard_source
 
 OPERATIONS = Path(__file__).parent
 RACE_ID = re.compile(r'\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}')
@@ -85,6 +86,24 @@ def _save_original(path, value):
 
 def _card_for_forecast(directory, forecast):
     path = directory / f'racecard-v{forecast["version"]}.json'
+    metadata = forecast.get('metadata', {})
+    source = metadata.get('source_sha256')
+    if source:
+        candidates = [path, *sorted(directory.glob(f'racecard-v{forecast["version"]}-source-*.json')),
+                      directory / 'racecard.json']
+        matched = []
+        for candidate in candidates:
+            if not candidate.is_file():
+                continue
+            value = read_json(candidate)
+            if (value.get('race_id') == forecast['race_id'] and value.get('source_sha256') == source
+                    and (not metadata.get('captured_at') or value.get('captured_at') == metadata['captured_at'])):
+                matched.append((candidate, value))
+        if not matched:
+            raise ValueError('saved forecast exact racecard source is missing')
+        if any(value != matched[0][1] for _, value in matched[1:]):
+            raise ValueError('saved forecast racecard source is ambiguous')
+        return matched[0][0]
     return path if path.is_file() else directory / 'racecard.json'
 
 
@@ -288,8 +307,14 @@ def _feedback_paths(directory, receipt):
     if settlement is None or not _bound_settlement(settlement, forecast, result):
         raise ValueError('feedback settlement original missing or mismatched during restore')
     card_path = exact(receipt['card_file']) if receipt.get('card_file') else _card_for_forecast(directory, forecast)
+    card = read_json(card_path) if card_path.is_file() else None
+    metadata = forecast.get('metadata', {})
+    if metadata.get('source_sha256') and (not card or card.get('race_id') != forecast['race_id']
+            or card.get('source_sha256') != metadata['source_sha256']
+            or metadata.get('captured_at') and card.get('captured_at') != metadata['captured_at']):
+        raise ValueError('feedback racecard does not match the saved forecast source')
     _verify_result_source(directory, result)
-    return forecast, result, settlement, read_json(card_path) if card_path.is_file() else None
+    return forecast, result, settlement, card
 
 
 def restore_feedback_history(history):
@@ -423,15 +448,21 @@ def _track_values(track):
 
 def refresh_one(history, directory, previous, url):
     path = directory / f'racecard-v{previous["version"] + 1}.json'
-    if path.exists():
-        card = read_json(path)
+    staged = read_json(path) if path.exists() else None
+    # A card observed on the previous calendar day can occupy the next slot
+    # without a forecast ever having run (the UPDATE day guard rejects it).
+    # Preserve that observation; tomorrow's UPDATE needs a new live capture.
+    reusable = staged is not None and datetime.fromisoformat(staged['captured_at']).astimezone(JST).date() == datetime.now(JST).date()
+    if reusable:
+        card = staged
     else:
-        _, fetch = target(url, previous_runners=previous['metadata'].get('entry_status', ()))
+        _, fetch = target(url, previous_runners=previous['metadata'].get('entry_status', ()),
+                          raw_dir=directory / 'official-sources')
         card = deepcopy(fetch())
+        if card.get('authority') == 'JRA':
+            verify_racecard_source(card)
         old_card = {}
-        original = directory / f'racecard-v{previous["version"]}.json'
-        if not original.is_file():
-            original = directory / 'racecard.json'
+        original = _card_for_forecast(directory, previous)
         if original.is_file():
             old_card = read_json(original)
             card = carry_forward_names(card, old_card)
@@ -469,7 +500,16 @@ def refresh_one(history, directory, previous, url):
                     card['official_track_observations'] = old_card['official_track_observations']
         if not material_change and not track_changed:
             return {'race_id': directory.name, 'status': 'UNCHANGED', 'version': previous['version']}
-        save_input(path, card)
+        if staged is not None:
+            capture_key = hashlib.sha256(card['captured_at'].encode()).hexdigest()[:16]
+            path = directory / f'racecard-v{previous["version"] + 1}-source-{card["source_sha256"]}-{capture_key}.json'
+        saved = save_input(path, card)
+        if saved != card:
+            raise ValueError('new refresh racecard conflicts with its immutable source capture')
+    # Also reject an interrupted, already-saved refresh whose original raw
+    # capture was never retained. Never repair that card by replacing its bytes.
+    if card.get('authority') == 'JRA':
+        verify_racecard_source(card)
     backend = previous['metadata']['model_backend']
     if backend not in {'local_rules', 'local_program'} and not backend.startswith('openai:'):
         raise ValueError('saved forecast backend is unknown; cannot silently select an external API')

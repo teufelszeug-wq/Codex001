@@ -258,6 +258,7 @@ def test_track_only_changes_trigger_update_and_retrieval_time_does_not(tmp_path,
                 'metadata': {'model_backend': 'local_program'}}
     incoming = track_fixture(9.0 if same_measurement else 9.2, '2030-11-29T09:00:00+09:00')
     with patch('run_race_day.target', return_value=(race, lambda: deepcopy(card))), \
+         patch('run_race_day.verify_racecard_source', return_value=True), \
          patch('run_race_day.fetch_track_observations', return_value=incoming), \
          patch('run_race_day.validate_panel_output'), \
          patch('run_race_day.run_panel', return_value={'version': 3, 'saved_at': '2030-11-29T09:01:00+09:00', 'changes': {}}) as panel:
@@ -279,6 +280,7 @@ def test_track_fetch_failure_can_retry_and_preserves_old_measurements(tmp_path):
     original = (directory / 'racecard.json').read_bytes()
     previous = {'version': 2, 'runners': [horse], 'off_at': card['off_at'], 'metadata': {'model_backend': 'local_program'}}
     with patch('run_race_day.target', return_value=(race, lambda: deepcopy(card))), \
+         patch('run_race_day.verify_racecard_source', return_value=True), \
          patch('run_race_day.fetch_track_observations', side_effect=[OSError('synthetic offline'), track_fixture(9.2)]), \
          patch('run_race_day.validate_panel_output'), \
          patch('run_race_day.run_panel', return_value={'version': 3, 'saved_at': '2030-11-29T09:01:00+09:00', 'changes': {}}):

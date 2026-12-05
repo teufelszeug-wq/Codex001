@@ -12,6 +12,8 @@ import json
 import re
 import hashlib
 import argparse
+import os
+from tempfile import NamedTemporaryFile
 
 class TableRows(HTMLParser):
     def __init__(self):
@@ -105,15 +107,100 @@ def fetch_jra(url, timeout=15):
             'note':'Retrieved from JRA domain; official HTML layout and race identity require independent validation before PRE_AVAILABLE prediction.'}
 
 
-def fetch_for_forecast(url, timeout=15, allow_unframed=False, previous_runners=()):
+def _save_source_once(path, data):
+    """Publish complete evidence atomically and never replace earlier bytes."""
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            if path.read_bytes() != data:
+                raise ValueError('official racecard evidence already exists with different bytes')
+    finally:
+        if temporary is not None:
+            temporary.unlink()
+
+
+def _capture_forecast_source(directory, race, requested, final, raw, decoded, captured):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(raw).hexdigest()
+    encoding = None
+    for candidate in ('cp932', 'utf-8-sig', 'utf-8', 'shift_jis'):
+        try:
+            if raw.decode(candidate, errors='strict') == decoded:
+                encoding = candidate
+                break
+        except UnicodeError:
+            continue
+    if encoding is None:
+        raise ValueError('cannot preserve the official JRA response decoding')
+    raw_path = (directory / f'{digest}.html').resolve()
+    _save_source_once(raw_path, raw)
+    metadata = {
+        'schema': 'prism.official_racecard_source/v1', 'race_id': race,
+        'requested_url': requested, 'official_url': final, 'captured_at': captured.isoformat(),
+        'raw_path': str(raw_path), 'sha256': digest, 'encoding': encoding,
+        'actual_publication_time': None, 'timestamp_basis': 'observed_at_collection',
+    }
+    suffix = hashlib.sha256(captured.isoformat().encode()).hexdigest()[:16]
+    metadata_path = (directory / f'{digest}-{suffix}.json').resolve()
+    _save_source_once(metadata_path, (json.dumps(metadata, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode())
+    return {'raw_source_path': str(raw_path), 'raw_source_metadata_path': str(metadata_path)}
+
+
+def verify_racecard_source(card):
+    """Require the exact saved response and collection record before inference."""
+    raw_path = Path(card.get('raw_source_path', ''))
+    metadata_path = Path(card.get('raw_source_metadata_path', ''))
+    if not raw_path.is_file() or not metadata_path.is_file():
+        raise ValueError('official racecard raw source or capture metadata missing')
+    raw = raw_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != card.get('source_sha256'):
+        raise ValueError('official racecard source bytes do not match saved SHA')
+    metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
+    day, _, venue, _, _, number = racecard_identity(metadata.get('official_url', ''))
+    identity = f'{day}-JRA-{venue}-{number:02d}'
+    if (metadata.get('schema') != 'prism.official_racecard_source/v1'
+            or identity != card.get('race_id') or metadata.get('race_id') != identity
+            or racecard_identity(metadata.get('requested_url', '')) != racecard_identity(card['official_url'])
+            or metadata.get('official_url') != card['official_url']
+            or metadata.get('sha256') != card.get('source_sha256')
+            or metadata.get('captured_at') != card.get('captured_at')
+            or Path(metadata.get('raw_path', '')).resolve() != raw_path.resolve()
+            or metadata.get('timestamp_basis') != 'observed_at_collection'):
+        raise ValueError('official racecard capture metadata mismatch')
+    observed = datetime.fromisoformat(metadata['captured_at'])
+    if (observed.tzinfo is None or observed > datetime.now(timezone.utc)
+            or observed >= datetime.fromisoformat(card['off_at'])):
+        raise ValueError('official racecard source was not captured before off')
+    raw.decode(metadata['encoding'], errors='strict')
+    return True
+
+
+def fetch_for_forecast(url, timeout=15, allow_unframed=False, previous_runners=(), raw_dir=None):
     from jra_forecast_card import parse_forecast_card
 
     identity = racecard_identity(url)
     final_url, body, html = read_jra(url, timeout)
     if racecard_identity(final_url) != identity:
         raise ValueError('JRA response changed race identity')
-    card = parse_forecast_card(html, identity, datetime.now(timezone.utc), allow_unframed, previous_runners)
-    return {**card, 'official_url': final_url, 'source_sha256': hashlib.sha256(body).hexdigest()}
+    captured = datetime.now(timezone.utc)
+    source = {}
+    if raw_dir is not None:
+        day, _, venue, _, _, number = identity
+        source = _capture_forecast_source(raw_dir, f'{day}-JRA-{venue}-{number:02d}',
+                                          url, final_url, body, html, captured)
+    card = parse_forecast_card(html, identity, captured, allow_unframed, previous_runners)
+    value = {**card, 'official_url': final_url, 'source_sha256': hashlib.sha256(body).hexdigest(), **source}
+    if raw_dir is not None:
+        verify_racecard_source(value)
+    return value
 
 def main():
     p=argparse.ArgumentParser()

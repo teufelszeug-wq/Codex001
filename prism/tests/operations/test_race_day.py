@@ -197,6 +197,7 @@ class RaceDayTests(unittest.TestCase):
                 track = {'race_id': race, 'status': 'PARTIAL', 'cushion': {
                     'status': 'AVAILABLE', 'measured_at': '2030-11-29T07:00:00+09:00', 'turf_value': 9.5}}
                 with patch('run_race_day.target', return_value=(race, lambda: card)), \
+                     patch('run_race_day.verify_racecard_source', return_value=True), \
                      patch('run_race_day.fetch_track_observations', side_effect=OSError('synthetic offline') if unavailable else None, return_value=track), \
                      patch('run_race_day.run_panel', return_value={'version': 3, 'saved_at': '2030-11-29T09:00:00+09:00', 'changes': {'fixture': True}}) as panel, \
                      patch('run_race_day.validate_panel_output'):

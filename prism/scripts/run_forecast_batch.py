@@ -25,11 +25,13 @@ PANEL = Path(__file__).with_name('run_forecast_panel.mjs')
 MAX_FEEDBACK_BYTES = 64 * 1024 * 1024
 
 
-def target(url, *, previous_runners=()):
+def target(url, *, previous_runners=(), raw_dir=None):
     host = urlsplit(url).hostname
     if host in {'jra.go.jp', 'www.jra.go.jp'}:
         date, _, venue, _, _, race = jra_identity(url)
-        return f'{date}-JRA-{venue}-{race:02d}', lambda: fetch_jra(url, allow_unframed=True, previous_runners=previous_runners)
+        return f'{date}-JRA-{venue}-{race:02d}', lambda: fetch_jra(
+            url, allow_unframed=True, previous_runners=previous_runners,
+            **({'raw_dir': raw_dir} if raw_dir is not None else {}))
     if host == 'www.keiba.go.jp':
         date, venue, race = nar_identity(url)
         return f'{date.replace("-", "")}-NAR-{VENUES[venue][1]}-{race:02d}', lambda: fetch_nar(url)
@@ -180,19 +182,40 @@ def prepare_feedback_context(directory, card_path, update_from=None):
     path = folder / f'feedback-context-v{version}.json'
     if path.exists() or Path(str(path) + '.gz').exists():
         selected, legacy = read_saved_feedback_context(path)
-        if legacy.get('racecard_source_sha256') == card['source_sha256']:
+        current_update_day = (update_from is None or
+            datetime.fromisoformat(legacy['as_of']).astimezone(ZoneInfo('Asia/Tokyo')).date()
+            == datetime.now(ZoneInfo('Asia/Tokyo')).date())
+        if legacy.get('racecard_source_sha256') == card['source_sha256'] and current_update_day:
             validate_feedback_identity(legacy, card)
             return selected
         # Declaration v2 was historically frozen even though its forecast was
         # declarations-v1. A numbered final is a distinct source identity.
         declarations_path = folder / 'declarations-racecard.json'
-        if stage != 'numbered' or not declarations_path.is_file():
+        if stage != 'numbered':
             raise ValueError('learning context identity or card source mismatch')
-        declarations = read_json(declarations_path)
-        if feedback_stage(declarations) != 'declarations' or declarations['race_id'] != card['race_id']:
-            raise ValueError('learning context declaration source identity mismatch')
-        validate_feedback_identity(legacy, declarations)
-        path = folder / f'feedback-context-numbered-v{version}-{card["source_sha256"]}.json'
+        if update_from is not None:
+            if (folder / f'v{version}.json').exists():
+                raise ValueError('saved UPDATE cannot acquire another input context')
+            originals = [folder / 'racecard.json', *folder.glob('racecard-*.json')]
+            matches = []
+            for original in originals:
+                if original.is_file():
+                    retained = read_json(original)
+                    if retained.get('source_sha256') == legacy.get('racecard_source_sha256'):
+                        matches.append(retained)
+            if not matches:
+                raise ValueError('learning context identity or card source mismatch: staged original missing')
+            validate_feedback_identity(legacy, matches[0])
+            capture_key = hashlib.sha256(card['captured_at'].encode()).hexdigest()[:16]
+            path = folder / f'feedback-context-numbered-v{version}-{card["source_sha256"]}-{capture_key}.json'
+        else:
+            if not declarations_path.is_file():
+                raise ValueError('learning context identity or card source mismatch')
+            declarations = read_json(declarations_path)
+            if feedback_stage(declarations) != 'declarations' or declarations['race_id'] != card['race_id']:
+                raise ValueError('learning context declaration source identity mismatch')
+            validate_feedback_identity(legacy, declarations)
+            path = folder / f'feedback-context-numbered-v{version}-{card["source_sha256"]}.json'
     if not path.exists() and not Path(str(path) + '.gz').exists():
         if update_from is None and any(folder.glob('v[12].json')):
             return None
