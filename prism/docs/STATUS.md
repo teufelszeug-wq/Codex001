@@ -1,8 +1,21 @@
-# PRISM status — latest evidence 2026-12-06
+# PRISM status — latest evidence 2026-12-11
+
+## Continuation — 2026-12-11 JST
+
+See [the current operational record](LOCAL_OPERATIONS_20261211.md) and
+[measured per-stage results](../reports/local-operations-20261211.json).
+December12 Kochi11/Saga11 have 76 new execution IDs, independently replayed,
+and two PRE_DAY papers / 14 actually viewed pages. December6 NAR now has six
+settled races / seven editions / 133 new reflections, with 17 official results
+Pending. All 114 deduplicated new reviews are present in the next forecast input;
+rule adoption and verified predictive improvement remain zero. Existing originals
+and the confirmed Nakayama12 missed deadline are preserved. Notion requires
+reauthentication. New shared-input archive integration passed synthetic and two-race real recovery checks.
+Formal production and actual seven/thirty-day continuity remain open.
 
 ## Continuation — 2026-12-06 JST
 
-See [the current operational record](LOCAL_OPERATIONS_20261206.md) and
+See [the retained operational snapshot](LOCAL_OPERATIONS_20261206.md) and
 [measured per-stage results](../reports/local-operations-20261206.json).
 JRA72 numbered forecasts and newspapers / 501 pages are saved, plus 2 provisional
 papers / 15 pages. Actual Sunday pre-day issues are 35/36; Nakayama12 is a

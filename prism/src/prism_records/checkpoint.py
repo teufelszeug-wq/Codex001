@@ -12,6 +12,8 @@ import sqlite3
 import stat
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
+from .feedback_context import (_feedback_path, feedback_pool_file,
+                               feedback_pool_dependencies)
 
 MAX_BYTES = 128 * 1024 * 1024
 MAX_FILES = 5000
@@ -38,13 +40,24 @@ def create_checkpoint(roots, archive, *, now=None):
     for label, source in sorted(roots.items()):
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', label):
             raise ValueError('invalid checkpoint root label')
-        root = Path(source).resolve()
+        root = _feedback_path(source)
         if not root.is_dir() or archive.is_relative_to(root):
             raise ValueError('existing root required; archive must be outside its sources')
+        paths = {}
         for path in sorted(root.rglob('*')):
             if path.is_symlink():
                 raise ValueError('checkpoint source symlinks are unsupported')
             if not path.is_file():
+                continue
+            paths[path.relative_to(root).as_posix()] = path
+
+        def read_record(name, max_bytes):
+            with paths[name].open('rb') as stream:
+                return stream.read(max_bytes + 1)
+
+        dependencies = feedback_pool_dependencies(paths, read_record)
+        for name, path in paths.items():
+            if feedback_pool_file(name) and name not in dependencies:
                 continue
             if path.name.endswith(('-wal', '-shm')) and path.with_name(path.name.rsplit('-', 1)[0]).suffix in {'.sqlite', '.db'}:
                 continue
@@ -91,7 +104,7 @@ def create_checkpoint(roots, archive, *, now=None):
 
 
 def restore_checkpoint(archive, destination, *, expected_sha256):
-    archive, destination = Path(archive).resolve(), Path(destination).resolve()
+    archive, destination = Path(archive).resolve(), _feedback_path(destination)
     if not re.fullmatch('[a-f0-9]{64}', expected_sha256) or _hash(archive.read_bytes()) != expected_sha256:
         raise ValueError('checkpoint archive hash mismatch')
     with ZipFile(archive) as package:
@@ -112,7 +125,7 @@ def restore_checkpoint(archive, destination, *, expected_sha256):
         if (len(rows) != len(expected) or set(names) != expected | {'manifest.json'} or
                 len(rows) != manifest.get('file_count')):
             raise ValueError('checkpoint manifest entry mismatch')
-        verified = []
+        verified, payloads = [], {}
         for row in rows:
             name = _relative(row['path'])
             if len(name.parts) < 3 or name.parts[0] != 'roots' or name.parts[1] not in manifest['roots']:
@@ -120,12 +133,16 @@ def restore_checkpoint(archive, destination, *, expected_sha256):
             data = package.read(str(name))
             if len(data) != row['bytes'] or _hash(data) != row['sha256']:
                 raise ValueError('checkpoint content hash mismatch')
-            target = destination.joinpath(*name.parts[1:])
+            target = _feedback_path(destination.joinpath(*name.parts[1:]))
             if destination not in target.resolve().parents:
                 raise ValueError('checkpoint destination escapes restore root')
             if target.exists() and (not target.is_file() or target.read_bytes() != data):
                 raise ValueError('restore conflicts with existing original')
             verified.append((target, data))
+            payloads[str(name)] = data
+        dependencies = feedback_pool_dependencies(payloads, lambda name, limit: payloads[name])
+        if {name for name in payloads if feedback_pool_file(name)} != dependencies:
+            raise ValueError('unreferenced shared feedback checkpoint blob')
     # Verify the entire package and all conflicts before creating any files.
     written = 0
     for target, data in verified:

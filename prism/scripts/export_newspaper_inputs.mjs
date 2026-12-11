@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { verifyForecastRecord } from '../src/operations/forecast_history.mjs';
 import { verifyDeclarations, verifyRacecard } from '../src/operations/forecast_panel.mjs';
 import { loadForecastRoster } from '../src/operations/specialist_forecasts.mjs';
@@ -27,7 +27,6 @@ async function main() {
   const early = !files.includes('racecard.json');
   let cardPath = join(directory, early ? 'declarations-racecard.json' : 'racecard.json');
   let card = await read(cardPath);
-  if (card.race_id !== options.race) throw new Error('paper racecard identity mismatch');
   let initial, forecast;
   const versions = files.filter(name => /^v\d+\.json$/.test(name))
     .map(name => Number(name.slice(1, -5))).sort((a, b) => a - b);
@@ -46,15 +45,31 @@ async function main() {
     }
     forecast = previous;
   }
-  if (forecast.metadata?.source_sha256 && forecast.metadata.source_sha256 !== card.source_sha256) {
-    let match = false;
-    for (const name of files.filter(name => /^(?:v\d+-racecard|racecard-v\d+)\.json$/.test(name))) {
+  // Match the saved edition's capture even when repeated observations have
+  // identical HTML. Keep interrupted observations; never take a first match
+  // when different normalized originals claim the same source and time.
+  if (forecast.metadata?.source_sha256) {
+    const metadata = forecast.metadata;
+    const namespace = new RegExp(`^racecard-v${forecast.version}-source-[a-f0-9]{64}-[a-f0-9]{16}\\.json$`);
+    const candidates = [...new Set([
+      `racecard-v${forecast.version}.json`, `v${forecast.version}-racecard.json`,
+      ...files.filter(name => namespace.test(name)).sort(),
+      early ? 'declarations-racecard.json' : 'racecard.json',
+    ])].filter(name => files.includes(name));
+    const matched = [];
+    for (const name of candidates) {
       const candidate = await read(join(directory, name));
-      if (candidate.source_sha256 === forecast.metadata.source_sha256) {
-        card = candidate; cardPath = join(directory, name); match = true; break;
+      if (candidate.race_id === forecast.race_id && candidate.source_sha256 === metadata.source_sha256 &&
+          (!metadata.captured_at || candidate.captured_at === metadata.captured_at)) {
+        matched.push({ card: candidate, path: join(directory, name) });
       }
     }
-    if (!match) throw new Error('paper latest forecast racecard original missing');
+    if (!matched.length) throw new Error('paper latest forecast racecard original missing');
+    if (matched.some(candidate => !isDeepStrictEqual(candidate.card, matched[0].card))) {
+      throw new Error('paper latest forecast racecard source is ambiguous');
+    }
+    card = matched[0].card;
+    cardPath = matched[0].path;
   }
   if (card.race_id !== options.race) throw new Error('paper latest racecard identity mismatch');
   const normalized = verifyRacecard(card);
@@ -119,7 +134,7 @@ async function main() {
     source_paths: { card: cardPath,
       forecast: join(directory, early ? 'declarations-v1.json' : `v${forecast.version}.json`),
       roundtable: join(directory, early ? 'declarations-roundtable-v1.json' : 'roundtable-v1.json') } };
-  await writeFile(options.out, JSON.stringify(payload, null, 2) + '\n', { flag: 'wx' });
+  await writeFile(options.out, JSON.stringify(payload) + '\n', { flag: 'wx' });
   console.log(JSON.stringify({ race_id: options.race, runners: runners.length, records: records.length,
     independent_api: executions.filter(row => row.independent_ai_verified).length,
     independent_local_programs: executions.filter(row => row.independent_local_program_verified).length, topics: roundtable.topics.length }));

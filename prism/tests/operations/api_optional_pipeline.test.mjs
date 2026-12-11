@@ -15,8 +15,8 @@ const exporter = fileURLToPath(new URL('../../scripts/export_newspaper_inputs.mj
 const sha = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const withoutApi = { ...process.env, OPENAI_API_KEY: '', PRISM_OPENAI_MODEL: '' };
 
-function clock() {
-  let instant = Date.parse('2026-11-13T18:00:00+09:00');
+function clock(start = '2026-11-13T18:00:00+09:00') {
+  let instant = Date.parse(start);
   return () => new Date(instant++).toISOString();
 }
 
@@ -48,12 +48,12 @@ function fixture() {
   };
 }
 
-async function savedPanel(t, localProgram = true) {
+async function savedPanel(t, localProgram = true, card = fixture()) {
   const directory = await mkdtemp(join(tmpdir(), 'prism-api-optional-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const card = fixture(), folder = join(directory, card.race_id);
+  const folder = join(directory, card.race_id);
   await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, 'racecard.json'), JSON.stringify(card));
+  await writeFile(join(folder, card.entry_stage === 'DECLARATIONS' ? 'declarations-racecard.json' : 'racecard.json'), JSON.stringify(card));
   const result = await runForecastPanel({ rawRacecard: card, directory, localProgram, now: clock() });
   return { ...result, directory, folder, card };
 }
@@ -110,6 +110,12 @@ test('runs 19 specialist programs without API, saves five-topic review and expor
   const exported = exportPaper(saved);
   assert.equal(exported.process.status, 0, exported.process.stderr);
   const payload = JSON.parse(await readFile(exported.path, 'utf8'));
+  assert.deepEqual(payload.card, saved.card);
+  assert.deepEqual(payload.forecast, saved.final);
+  assert.deepEqual(payload.roundtable, saved.roundtable);
+  const serialized = await readFile(exported.path, 'utf8');
+  assert.equal(serialized, JSON.stringify(payload) + '\n');
+  assert.ok(Buffer.byteLength(serialized) < Buffer.byteLength(JSON.stringify(payload, null, 2)));
   assert.equal(payload.scope, 'RECORDED_LOCAL_SPECIALISTS');
   assert.equal(payload.executions.filter(row => row.independent_ai_verified).length, 0);
   assert.equal(payload.executions.filter(row => row.independent_local_program_verified).length, 19);
@@ -128,6 +134,92 @@ print(json.dumps(check_publication(race,{'saved':True},p['roundtable']['topics']
     PYTHONPATH: fileURLToPath(new URL('../../src', import.meta.url)) } });
   assert.equal(publicationGate.status, 0, publicationGate.stderr);
   assert.deepEqual(JSON.parse(publicationGate.stdout).errors, []);
+});
+
+test('exports the exact source-bound UPDATE namespace while preserving every saved original', async t => {
+  const saved = await savedPanel(t);
+  const originals = await Promise.all(['racecard.json', 'v1.json', 'v2.json', 'roundtable-v1.json']
+    .map(name => readFile(join(saved.folder, name))));
+  const card = { ...structuredClone(saved.card), captured_at: '2026-11-15T09:00:00+09:00',
+    source_sha256: 'b'.repeat(64), track_condition: '稍重' };
+  const { final } = await runForecastPanel({ rawRacecard: card, directory: saved.directory,
+    localProgram: true, updateFrom: 2, now: clock('2026-11-15T10:00:00+09:00') });
+  const captureKey = value => createHash('sha256').update(value).digest('hex').slice(0, 16);
+  const name = `racecard-v3-source-${card.source_sha256}-${captureKey(card.captured_at)}.json`;
+  const other = { ...card, captured_at: '2026-11-15T08:00:00+09:00' };
+  await writeFile(join(saved.folder, name), JSON.stringify(card));
+  await writeFile(join(saved.folder,
+    `racecard-v3-source-${card.source_sha256}-${captureKey(other.captured_at)}.json`), JSON.stringify(other));
+  await writeFile(join(saved.folder, 'racecard-v3.json'), JSON.stringify({ ...card, race_id: '20261115-JRA-TOKYO-11' }));
+  const updateOriginal = await readFile(join(saved.folder, 'v3.json'));
+  const exported = exportPaper(saved, 'updated-paper.json');
+  assert.equal(exported.process.status, 0, exported.process.stderr);
+  const payload = JSON.parse(await readFile(exported.path, 'utf8'));
+  assert.deepEqual(payload.card, card);
+  assert.deepEqual(payload.forecast, final);
+  assert.equal(payload.source_paths.card, join(saved.folder, name));
+  assert.equal(payload.scope, 'RECORDED_LOCAL_SPECIALISTS');
+  for (const [index, oldName] of ['racecard.json', 'v1.json', 'v2.json', 'roundtable-v1.json'].entries()) {
+    assert.deepEqual(await readFile(join(saved.folder, oldName)), originals[index]);
+  }
+  assert.deepEqual(await readFile(join(saved.folder, 'v3.json')), updateOriginal);
+});
+
+test('rejects a source SHA match from another capture rather than selecting it for publication', async t => {
+  const saved = await savedPanel(t);
+  const wrongCapture = { ...saved.card, captured_at: '2026-11-13T16:00:00+09:00' };
+  await writeFile(join(saved.folder, 'racecard.json'), JSON.stringify(wrongCapture));
+  await writeFile(join(saved.folder, 'racecard-v2.json'), JSON.stringify(wrongCapture));
+  const exported = exportPaper(saved);
+  assert.notEqual(exported.process.status, 0);
+  assert.match(exported.process.stderr, /latest forecast racecard original missing/);
+  await assert.rejects(readFile(exported.path), { code: 'ENOENT' });
+});
+
+test('rejects distinct cards sharing the same forecast source and capture instead of taking the first', async t => {
+  const saved = await savedPanel(t);
+  const conflicting = { ...saved.card, track_condition: '稍重' };
+  await writeFile(join(saved.folder, 'racecard-v2.json'), JSON.stringify(conflicting));
+  const exported = exportPaper(saved);
+  assert.notEqual(exported.process.status, 0);
+  assert.match(exported.process.stderr, /racecard.*ambiguous/);
+  await assert.rejects(readFile(exported.path), { code: 'ENOENT' });
+});
+
+test('allows byte-different legacy card copies only when their parsed content is identical', async t => {
+  const saved = await savedPanel(t);
+  const reordered = Object.fromEntries(Object.entries(saved.card).reverse());
+  await writeFile(join(saved.folder, 'v2-racecard.json'), JSON.stringify(reordered, null, 2));
+  const exported = exportPaper(saved);
+  assert.equal(exported.process.status, 0, exported.process.stderr);
+  assert.deepEqual(JSON.parse(await readFile(exported.path, 'utf8')).card, saved.card);
+});
+
+test('keeps standard NAR and early declaration exports in their recorded execution categories', async t => {
+  const nar = fixture();
+  Object.assign(nar, { authority: 'NAR', race_id: '20261115-NAR-KOCHI-11', venue: '高知',
+    official_url: 'https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?k_raceDate=2026%2F11%2F15&k_raceNo=11&k_babaCode=31',
+    source_verification: 'NAR_RACECARD_IDENTITY_MATCH',
+    course: { surface: 'DIRT', distance_m: 1300, direction: 'RIGHT' } });
+  const saved = await savedPanel(t, true, nar);
+  const exported = exportPaper(saved);
+  assert.equal(exported.process.status, 0, exported.process.stderr);
+  const payload = JSON.parse(await readFile(exported.path, 'utf8'));
+  assert.deepEqual(payload.card, nar);
+  assert.equal(payload.scope, 'RECORDED_LOCAL_SPECIALISTS');
+  assert.equal(payload.source_paths.card, join(saved.folder, 'racecard.json'));
+
+  const early = fixture();
+  early.entry_stage = 'DECLARATIONS';
+  early.runners = early.runners.map(row => ({ ...row, horse_no: null, frame_no: null }));
+  const declarations = await savedPanel(t, true, early);
+  const preview = exportPaper(declarations);
+  assert.equal(preview.process.status, 0, preview.process.stderr);
+  const beforeDraw = JSON.parse(await readFile(preview.path, 'utf8'));
+  assert.deepEqual(beforeDraw.card, early);
+  assert.deepEqual(beforeDraw.forecast, declarations.declarations);
+  assert.equal(beforeDraw.scope, 'DECLARATIONS_PREVIEW');
+  assert.equal(beforeDraw.source_paths.card, join(declarations.folder, 'declarations-racecard.json'));
 });
 
 test('legacy local-rule forecasts remain provisional instead of becoming independent by having 19 names', async t => {

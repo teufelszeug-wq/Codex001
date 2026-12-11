@@ -1,11 +1,19 @@
 from datetime import datetime, timezone
+from email.message import Message
+from hashlib import sha256
+import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock, patch
+from urllib.request import Request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
 from fetch_jra_racecard import racecard_identity as jra_identity
 from fetch_nar_racecard import parse_card as parse_nar, racecard_identity as nar_identity
+import fetch_nar_racecard
 from jra_forecast_card import parse_forecast_card as parse_jra
 
 CAPTURED = datetime(2026, 11, 13, 10, tzinfo=timezone.utc)
@@ -45,6 +53,174 @@ NAR = """
 
 
 class OfficialForecastCards(unittest.TestCase):
+    def nar_response(self, body, *, final_url=None):
+        """Synthetic HTTP response; no official raw or network request is used."""
+        headers = Message()
+        headers['Content-Type'] = 'text/html; charset=utf-8'
+        url = NAR_URL.replace('2026%2F11%2F14', '2030%2F11%2F14')
+
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def geturl(self): return final_url or url
+            def read(self, limit): return body[:limit]
+
+        response = Response()
+        response.headers = headers
+        return url, SimpleNamespace(open=Mock(return_value=response))
+
+    def raw_snapshot(self, directory):
+        metadata = [json.loads(path.read_text()) for path in Path(directory).rglob('*.json')]
+        self.assertEqual(len(metadata), 1)
+        source, = metadata
+        self.assertEqual(source['schema'], 'prism.official_source_snapshot/v1')
+        self.assertEqual(source['authority'], 'NAR')
+        return source
+
+    def test_nar_retains_identity_checked_raw_and_metadata_before_parsing(self):
+        body = NAR.replace('2026年11月14日', '2030年11月14日').encode()
+        url, opener = self.nar_response(body)
+        with TemporaryDirectory() as tmp:
+            def parse_after_capture(raw, identity, captured_at):
+                source = self.raw_snapshot(tmp)
+                self.assertEqual(Path(source['body_path']).read_bytes(), body)
+                self.assertEqual(source['source_sha256'], sha256(body).hexdigest())
+                self.assertEqual(source['official_url'], url)
+                self.assertEqual(datetime.fromisoformat(source['captured_at']), captured_at)
+                self.assertEqual(raw, body)
+                self.assertEqual(identity, nar_identity(url))
+                return parse_nar(raw, identity, captured_at)
+
+            with patch('fetch_nar_racecard.build_opener', return_value=opener), \
+                    patch('prism_ops.official.build_opener', return_value=opener), \
+                    patch('fetch_nar_racecard.parse_card', side_effect=parse_after_capture) as parser:
+                card = fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+            parser.assert_called_once()
+            source = self.raw_snapshot(tmp)
+            self.assertEqual(card['source_evidence'], source)
+            self.assertEqual(card['captured_at'], source['captured_at'])
+            self.assertEqual(card['source_sha256'], source['source_sha256'])
+            self.assertEqual(card['official_url'], source['official_url'])
+            self.assertEqual(card['race_id'], '20301114-NAR-SAGA-04')
+            self.assertEqual([h['horse_name'] for h in card['runners']], ['架空馬'])
+
+    def test_nar_retains_raw_when_later_normalization_fails(self):
+        body = b'<html>synthetic unsupported racecard layout</html>'
+        url, opener = self.nar_response(body)
+        with TemporaryDirectory() as tmp, \
+                patch('fetch_nar_racecard.build_opener', return_value=opener), \
+                patch('prism_ops.official.build_opener', return_value=opener), \
+                patch('fetch_nar_racecard.parse_card', side_effect=ValueError('unsupported test markup')):
+            with self.assertRaisesRegex(ValueError, 'unsupported test markup'):
+                fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+            source = self.raw_snapshot(tmp)
+            self.assertEqual(Path(source['body_path']).read_bytes(), body)
+            self.assertEqual(source['source_sha256'], sha256(body).hexdigest())
+
+    def test_nar_response_identity_change_is_rejected_before_retaining_raw(self):
+        body = b'<html>synthetic response for an incorrect selection</html>'
+        url, opener = self.nar_response(body, final_url=NAR_URL.replace(
+            '2026%2F11%2F14', '2030%2F11%2F14').replace('k_raceNo=4', 'k_raceNo=5'))
+        with TemporaryDirectory() as tmp, \
+                patch('fetch_nar_racecard.build_opener', return_value=opener), \
+                patch('prism_ops.official.build_opener', return_value=opener), \
+                patch('fetch_nar_racecard.parse_card') as parser:
+            with self.assertRaisesRegex(ValueError, 'identity'):
+                fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+            self.assertEqual([path for path in Path(tmp).rglob('*') if path.is_file()], [])
+            parser.assert_not_called()
+
+    def test_nar_url_only_fetch_remains_compatible_without_raw_capture(self):
+        body = NAR.replace('2026年11月14日', '2030年11月14日').encode()
+        url, opener = self.nar_response(body)
+        with patch('fetch_nar_racecard.build_opener', return_value=opener), \
+                patch('prism_ops.official.build_opener', return_value=opener):
+            card = fetch_nar_racecard.fetch_for_forecast(url)
+        self.assertEqual(card['race_id'], '20301114-NAR-SAGA-04')
+        self.assertEqual(card['source_sha256'], sha256(body).hexdigest())
+        self.assertNotIn('source_evidence', card)
+
+    def test_nar_source_size_limit_precedes_capture_and_parse(self):
+        url, opener = self.nar_response(b'x' * (fetch_nar_racecard.MAX_SOURCE_BYTES + 1))
+        with TemporaryDirectory() as tmp, \
+                patch('fetch_nar_racecard.build_opener', return_value=opener), \
+                patch('fetch_nar_racecard.parse_card') as parser:
+            response = opener.open.return_value
+            with patch.object(response, 'read', wraps=response.read) as read:
+                with self.assertRaisesRegex(ValueError, 'too large'):
+                    fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+                read.assert_called_once_with(fetch_nar_racecard.MAX_SOURCE_BYTES + 1)
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+            parser.assert_not_called()
+
+    def test_nar_redirect_rejects_intermediate_race_change(self):
+        changed = NAR_URL.replace('k_raceNo=4', 'k_raceNo=5')
+        with self.assertRaisesRegex(ValueError, 'redirect changed race identity'):
+            fetch_nar_racecard.OfficialRedirect().redirect_request(
+                Request(NAR_URL), None, 302, 'Found', {}, changed)
+        for invalid in (NAR_URL.replace('www.keiba.go.jp', 'example.com'),
+                        NAR_URL.replace('www.keiba.go.jp', 'user:pass@www.keiba.go.jp'),
+                        NAR_URL + '#different-selection', NAR_URL + '&k_raceNo='):
+            with self.subTest(url=invalid), self.assertRaises(ValueError):
+                nar_identity(invalid)
+
+    def test_nar_raw_evidence_cannot_be_replaced_on_later_capture(self):
+        body = NAR.replace('2026年11月14日', '2030年11月14日').encode()
+        url, opener = self.nar_response(body)
+        with TemporaryDirectory() as tmp, patch('fetch_nar_racecard.build_opener', return_value=opener):
+            card = fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+            raw_path = Path(card['raw_source_path'])
+            raw_path.write_bytes(b'earlier evidence must not be overwritten')
+            before = {path.name: path.read_bytes() for path in Path(tmp).iterdir()}
+            with patch('fetch_nar_racecard.parse_card') as parser:
+                with self.assertRaisesRegex(ValueError, 'evidence already exists'):
+                    fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+                parser.assert_not_called()
+            self.assertEqual({path.name: path.read_bytes() for path in Path(tmp).iterdir()}, before)
+            with self.assertRaisesRegex(ValueError, 'source bytes'):
+                fetch_nar_racecard.verify_racecard_source(card)
+
+    def test_nar_capture_metadata_and_source_evidence_must_match_exact_raw(self):
+        body = NAR.replace('2026年11月14日', '2030年11月14日').encode()
+        url, opener = self.nar_response(body)
+        with TemporaryDirectory() as tmp, patch('fetch_nar_racecard.build_opener', return_value=opener):
+            card = fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+            self.assertTrue(fetch_nar_racecard.verify_racecard_source(card))
+            for field, value in [('authority', 'JRA'), ('source_sha256', '0' * 64),
+                                 ('official_url', url.replace('k_raceNo=4', 'k_raceNo=5'))]:
+                changed = json.loads(json.dumps(card))
+                changed['source_evidence'][field] = value
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'metadata mismatch'):
+                    fetch_nar_racecard.verify_racecard_source(changed)
+            metadata_path = Path(card['raw_source_metadata_path'])
+            metadata_path.write_text(json.dumps({**card['source_evidence'], 'authority': 'JRA'}))
+            with self.assertRaisesRegex(ValueError, 'metadata mismatch'):
+                fetch_nar_racecard.verify_racecard_source(card)
+
+    def test_nar_does_not_capture_through_existing_raw_symlink(self):
+        body = NAR.replace('2026年11月14日', '2030年11月14日').encode()
+        url, opener = self.nar_response(body)
+        with TemporaryDirectory() as tmp, patch('fetch_nar_racecard.build_opener', return_value=opener):
+            original = Path(tmp) / 'existing-evidence'
+            original.write_bytes(body)
+            (Path(tmp) / (sha256(body).hexdigest() + '.html')).symlink_to(original)
+            with patch('fetch_nar_racecard.parse_card') as parser:
+                with self.assertRaisesRegex(ValueError, 'symlink'):
+                    fetch_nar_racecard.fetch_for_forecast(url, raw_dir=Path(tmp))
+                parser.assert_not_called()
+            self.assertEqual(original.read_bytes(), body)
+            self.assertEqual(list(Path(tmp).glob('*.json')), [])
+            destination = Path(tmp) / 'destination'
+            destination.mkdir()
+            alias = Path(tmp) / 'alias'
+            alias.symlink_to(destination, target_is_directory=True)
+            with patch('fetch_nar_racecard.parse_card') as parser:
+                with self.assertRaisesRegex(ValueError, 'directory symlink'):
+                    fetch_nar_racecard.fetch_for_forecast(url, raw_dir=alias / 'new-raw')
+                parser.assert_not_called()
+            self.assertEqual(list(destination.iterdir()), [])
+
     def test_jra_uses_name_cell_and_carries_rowspan_frame(self):
         card = parse_jra(JRA, jra_identity(JRA_URL), CAPTURED)
         first, second = card['runners']

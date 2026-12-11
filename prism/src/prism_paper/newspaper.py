@@ -1,5 +1,6 @@
 """Vertical newspaper typesetting from saved originals; no forecast generation."""
 import hashlib
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -236,6 +237,103 @@ class Newspaper:
         self.doc.update_stream(cmap, "\n".join(lines).encode("ascii"))
         for font_xref in self.font_xrefs:
             self.doc.xref_set_key(font_xref, "ToUnicode", f"{cmap} 0 R")
+
+    def subset_font(self):
+        """Shrink a new paper's embedded font without remapping its glyphs.
+
+        MuPDF 1.26.6 cannot subset this Noto CFF font. Its fontTools fallback
+        also repeatedly reloads the same font for every TextWriter resource.
+        Subset each embedded binary once in memory, retaining glyph IDs and
+        the source-bound ToUnicode map, widths, and page drawing commands.
+        An unavailable or unsuccessful subset leaves the complete font usable.
+        """
+        retained = {"status": "RETAINED_FULL_FONT"}
+        original_streams = {}
+        original_lengths = {}
+        original_objects = {}
+        changed = False
+        try:
+            from fontTools.subset import Options, Subsetter
+            from fontTools.ttLib import TTFont
+
+            if not self.source_glyphs or not self.font_xrefs:
+                return retained | {"reason": "NO_RENDERED_GLYPHS"}
+            streams = {}
+            for xref in self.font_xrefs:
+                descendants = self.doc.xref_get_key(xref, "DescendantFonts")
+                match = re.fullmatch(r"\[\s*(\d+) 0 R\s*\]", descendants[1])
+                if descendants[0] != "array" or not match:
+                    return retained | {"reason": "UNSUPPORTED_FONT_STRUCTURE"}
+                descendant = int(match[1])
+                kind, value = self.doc.xref_get_key(descendant, "FontDescriptor")
+                if kind != "xref":
+                    return retained | {"reason": "UNSUPPORTED_FONT_STRUCTURE"}
+                descriptor = int(value.split()[0])
+                for key in ("FontFile2", "FontFile3"):
+                    kind, value = self.doc.xref_get_key(descriptor, key)
+                    if kind == "xref":
+                        stream = int(value.split()[0])
+                        streams.setdefault(stream, set()).update((xref, descendant, descriptor))
+                        break
+                else:
+                    return retained | {"reason": "NO_EMBEDDED_FONT"}
+
+            replacements = {}
+            for stream in streams:
+                original = self.doc.xref_stream(stream)
+                original_streams[stream] = original
+                original_lengths[stream] = self.doc.xref_get_key(stream, "Length1")
+                options = Options()
+                options.retain_gids = True
+                options.layout_features = ["*"]
+                options.passthrough_tables = True
+                options.ignore_missing_glyphs = False
+                with TTFont(BytesIO(original), recalcTimestamp=False) as font:
+                    glyph_count = len(font.getGlyphOrder())
+                    if any(glyph < 0 or glyph >= glyph_count for glyph in self.source_glyphs):
+                        return retained | {"reason": "SOURCE_GLYPH_MISSING"}
+                    subsetter = Subsetter(options=options)
+                    subsetter.populate(gids=set(self.source_glyphs))
+                    subsetter.subset(font)
+                    output = BytesIO()
+                    font.save(output)
+                subset = output.getvalue()
+                if not subset or len(subset) >= len(original):
+                    return retained | {"reason": "NO_SIZE_REDUCTION"}
+                replacements[stream] = subset
+
+            # Prepare all replacements before mutating the new document. Keep
+            # the originals so a PDF update failure can restore the full font.
+            for xrefs in streams.values():
+                for xref in xrefs:
+                    original_objects[xref] = self.doc.xref_object(xref)
+            changed = True
+            for stream, subset in replacements.items():
+                self.doc.update_stream(stream, subset)
+                if original_lengths[stream][0] == "int":
+                    self.doc.xref_set_key(stream, "Length1", str(len(subset)))
+                prefix = "".join(chr(ord("A") + int(value, 16))
+                                 for value in hashlib.sha256(subset).hexdigest()[:6]) + "+"
+                for xref in streams[stream]:
+                    for key in ("BaseFont", "FontName"):
+                        kind, name = self.doc.xref_get_key(xref, key)
+                        if kind == "name":
+                            raw_name = (prefix + name.lstrip("/")).encode("utf-8")
+                            escaped = "".join(chr(value) if 33 <= value <= 126
+                                              and chr(value) not in "#%()/<>[]{}"
+                                              else f"#{value:02X}" for value in raw_name)
+                            self.doc.xref_set_key(xref, key, "/" + escaped)
+            return {"status": "SUBSET", "font_bytes_before": sum(map(len, original_streams.values())),
+                    "font_bytes_after": sum(map(len, replacements.values()))}
+        except Exception as error:
+            if changed:
+                for stream, original in original_streams.items():
+                    self.doc.update_stream(stream, original)
+                    if original_lengths[stream][0] == "int":
+                        self.doc.xref_set_key(stream, "Length1", original_lengths[stream][1])
+                for xref, original in original_objects.items():
+                    self.doc.update_object(xref, original)
+            return retained | {"reason": type(error).__name__}
 
     def page(self, title, front=False):
         page = self.doc.new_page(width=WIDTH, height=HEIGHT)
@@ -490,8 +588,10 @@ def render_newspaper(payload, output, font_file):
     paper = Newspaper(payload, font_file)
     document = paper.render()
     paper.preserve_source_unicode()
+    font_embedding = paper.subset_font()
     pdf = output / "PRISM_M_PAPER.pdf"
-    document.save(pdf, deflate=True)
+    document.save(pdf, garbage=4, deflate=True, deflate_fonts=True,
+                  deflate_images=True, use_objstms=1)
     document.close()
     pngs = []
     with fitz.open(pdf) as reopened:
@@ -502,7 +602,7 @@ def render_newspaper(payload, output, font_file):
     layout = {"schema": "prism.newspaper_layout/v1", "writing_mode": "vertical-rl",
               "source_forecast_sha256": payload["original_forecast_sha256"],
               "text_chunks": paper.chunks, "orientation": paper.orientation,
-              "page_sections": paper.page_sections}
+              "page_sections": paper.page_sections, "font_embedding": font_embedding}
     (output / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
     return pdf, pngs, layout
 

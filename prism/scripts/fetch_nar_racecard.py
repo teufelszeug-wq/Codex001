@@ -3,8 +3,10 @@ import argparse
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -20,6 +22,7 @@ VENUES = {
     31: ('高知', 'KOCHI'), 32: ('佐賀', 'SAGA'),
 }
 NAR_ORIGIN = 'https://www.keiba.go.jp'
+MAX_SOURCE_BYTES = 3_000_000
 PROFILE_TYPES = {
     'jockey': ('RiderMark', 'k_riderLicenseNo', 'NAR_RIDER_LICENSE_NUMBER'),
     'trainer': ('TrainerMark', 'k_trainerLicenseNo', 'NAR_TRAINER_LICENSE_NUMBER'),
@@ -80,9 +83,10 @@ def racecard_identity(url, *, result=False):
     path = '/KeibaWeb/TodayRaceInfo/' + ('RaceMarkTable' if result else 'DebaTable')
     if (parts.scheme != 'https' or parts.hostname != 'www.keiba.go.jp'
             or parts.path != path
-            or parts.username or parts.password or parts.port not in (None, 443)):
+            or parts.username or parts.password or parts.port not in (None, 443)
+            or parts.fragment):
         raise ValueError('NAR official race result URL required' if result else 'NAR official numbered racecard URL required')
-    query = parse_qs(parts.query)
+    query = parse_qs(parts.query, keep_blank_values=True)
     values = [query.get(key, []) for key in ('k_raceDate', 'k_babaCode', 'k_raceNo')]
     if any(len(value) != 1 for value in values):
         raise ValueError('NAR race identity is missing')
@@ -95,7 +99,8 @@ def racecard_identity(url, *, result=False):
 
 class OfficialRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        racecard_identity(newurl)
+        if racecard_identity(newurl) != racecard_identity(req.full_url):
+            raise ValueError('NAR redirect changed race identity')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -215,18 +220,110 @@ def parse_card(body, identity, captured_at):
     }
 
 
-def fetch_for_forecast(url, timeout=15):
+def _save_source_once(path, body):
+    """Publish complete evidence atomically and never replace earlier bytes."""
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(body)
+            stream.flush()
+            os.fsync(stream.fileno())
+        try:
+            os.link(temporary, path)
+        except FileExistsError:
+            if path.is_symlink() or path.read_bytes() != body:
+                raise ValueError('official NAR evidence already exists with different bytes or a symlink')
+    finally:
+        if temporary is not None:
+            temporary.unlink()
+
+
+def _capture_forecast_source(directory, requested_url, final_url, body, captured_at):
+    """Retain NAR response bytes before parsing without replacing evidence."""
+    directory = Path(directory).absolute()
+    if any(path.is_symlink() for path in (directory, *directory.parents)):
+        raise ValueError('official NAR evidence directory symlink is forbidden')
+    directory = directory.resolve()
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    digest = sha256(body).hexdigest()
+    raw_path = directory / f'{digest}.html'
+    date, venue, race = racecard_identity(final_url)
+    snapshot = {
+        'schema': 'prism.official_source_snapshot/v1', 'authority': 'NAR',
+        'race_id': f'{date.replace("-", "")}-NAR-{VENUES[venue][1]}-{race:02d}',
+        'requested_url': requested_url, 'official_url': final_url,
+        'captured_at': captured_at.isoformat(), 'source_sha256': digest,
+        'body_path': str(raw_path), 'encoding': 'utf-8-sig',
+        'mode': 'LIVE_FETCH', 'identity_verified': False,
+        'response_identity_verified': True,
+        'actual_publication_time': None, 'timestamp_basis': 'observed_at_collection',
+    }
+    metadata = (json.dumps(snapshot, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()
+    suffix = sha256(metadata).hexdigest()[:16]
+    metadata_path = directory / f'{digest}-{suffix}.json'
+    _save_source_once(raw_path, body)
+    _save_source_once(metadata_path, metadata)
+    return {'source_evidence': snapshot, 'raw_source_path': str(raw_path),
+            'raw_source_metadata_path': str(metadata_path)}
+
+
+def verify_racecard_source(card):
+    """Bind a normalized NAR card to its exact retained pre-off response."""
+    raw_path = Path(card.get('raw_source_path', ''))
+    metadata_path = Path(card.get('raw_source_metadata_path', ''))
+    if (raw_path.is_symlink() or metadata_path.is_symlink()
+            or not raw_path.is_file() or not metadata_path.is_file()):
+        raise ValueError('official NAR raw source or capture metadata missing or symlinked')
+    with raw_path.open('rb') as stream:
+        raw = stream.read(MAX_SOURCE_BYTES + 1)
+    if not raw or len(raw) > MAX_SOURCE_BYTES or sha256(raw).hexdigest() != card.get('source_sha256'):
+        raise ValueError('official NAR source bytes do not match saved SHA or byte limit')
+    snapshot = json.loads(metadata_path.read_text(encoding='utf-8'))
+    identity = racecard_identity(card['official_url'])
+    date, venue, race = identity
+    race_id = f'{date.replace("-", "")}-NAR-{VENUES[venue][1]}-{race:02d}'
+    if (snapshot != card.get('source_evidence')
+            or snapshot.get('schema') != 'prism.official_source_snapshot/v1'
+            or snapshot.get('authority') != 'NAR' or card.get('authority') != 'NAR'
+            or snapshot.get('race_id') != race_id or card.get('race_id') != race_id
+            or racecard_identity(snapshot.get('requested_url', '')) != identity
+            or snapshot.get('official_url') != card['official_url']
+            or snapshot.get('source_sha256') != card.get('source_sha256')
+            or snapshot.get('captured_at') != card.get('captured_at')
+            or Path(snapshot.get('body_path', '')).resolve() != raw_path.resolve()
+            or snapshot.get('encoding') != 'utf-8-sig'
+            or snapshot.get('mode') != 'LIVE_FETCH'
+            or snapshot.get('response_identity_verified') is not True
+            or snapshot.get('timestamp_basis') != 'observed_at_collection'
+            or card.get('source_verified') is not True):
+        raise ValueError('official NAR capture metadata mismatch')
+    observed = datetime.fromisoformat(snapshot['captured_at'])
+    if (observed.tzinfo is None or observed > datetime.now(timezone.utc)
+            or observed >= datetime.fromisoformat(card['off_at'])):
+        raise ValueError('official NAR source was not captured before off')
+    raw.decode(snapshot['encoding'], errors='strict')
+    return True
+
+
+def fetch_for_forecast(url, timeout=15, *, raw_dir=None):
     identity = racecard_identity(url)
     request = Request(url, headers={'User-Agent': 'PRISM-Racecard-Research/0.1 (official-source reader)'})
     with build_opener(OfficialRedirect).open(request, timeout=timeout) as response:
         final_url = response.geturl()
         if racecard_identity(final_url) != identity:
             raise ValueError('NAR response changed race identity')
-        body = response.read(3_000_001)
-    if len(body) > 3_000_000:
+        body = response.read(MAX_SOURCE_BYTES + 1)
+    if len(body) > MAX_SOURCE_BYTES:
         raise ValueError('source too large')
-    card = parse_card(body, identity, datetime.now(timezone.utc))
-    return {**card, 'official_url': final_url, 'source_sha256': sha256(body).hexdigest()}
+    captured_at = datetime.now(timezone.utc)
+    source = (_capture_forecast_source(raw_dir, url, final_url, body, captured_at)
+              if raw_dir is not None else {})
+    card = parse_card(body, identity, captured_at)
+    value = {**card, 'official_url': final_url, 'source_sha256': sha256(body).hexdigest(), **source}
+    if raw_dir is not None:
+        verify_racecard_source(value)
+    return value
 
 
 def main():

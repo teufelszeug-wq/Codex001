@@ -24,6 +24,15 @@ def runner(number, name, *, frame=1, change=""):
     return f'<tr><td class="courseNum">{frame}</td><td class="horseNum">{number}</td><td><a class="horseName" href="/KeibaWeb/DataRoom/HorseMarkInfo?k_lineageLoginCode=3000000000{number}">{name}</a></td><td class="odds_weight">{change}</td></tr>'
 
 
+def runner_block(number, name, *, frame=1, info="", past_change=""):
+    """Synthetic five-row runner with separate current and prior-start cells."""
+    return runner(number, name, frame=frame) + f'''
+<tr><td>牡4</td><td class="past">合成過去競走</td></tr>
+<tr><td>合成調教師</td><td class="odds_weight"></td><td class="past">合成過去騎手</td></tr>
+<tr><td>合成馬主</td><td class="past">合成過去時計</td></tr>
+<tr><td>合成生産者</td><td class="current info">{info}</td><td class="past">{past_change}</td></tr>'''
+
+
 CARD = HEADER + '<table>' + runner(1, "合成馬甲") + runner(2, "合成馬乙", frame=2) + '</table>'
 PAYOUT = HEADER + '''<table><tbody>
 <tr><td class="title" rowspan="1">単勝</td><td>1</td><td class="refundMoney">130円</td></tr>
@@ -98,6 +107,35 @@ class OfficialTests(unittest.TestCase):
         self.assertEqual(card["runners"][0]["status"], "SCRATCHED")
         self.assertEqual(len(card["active_runners"]), 1)
         self.assertEqual(card["active_runners"][0]["horse_no"], 2)
+
+    def test_current_info_cancel_and_exclusion_preserve_runner_identities(self):
+        fields = ("horse_no", "horse_name", "horse_id", "frame_no")
+        baseline = [tuple(h[key] for key in fields) for h in self.card()["runners"]]
+        for change in ("出走取消", "競走除外", "出走\n取消"):
+            with self.subTest(change=change):
+                text = (HEADER + '<table>'
+                        + runner_block(1, "合成馬甲", info=change)
+                        + runner_block(2, "合成馬乙", frame=2) + '</table>')
+                card = self.card(text)
+                self.assertEqual([tuple(h[key] for key in fields) for h in card["runners"]], baseline)
+                self.assertEqual([h["status"] for h in card["runners"]], ["SCRATCHED", "DECLARED"])
+                self.assertEqual([h["horse_no"] for h in card["active_runners"]], [2])
+
+    def test_other_current_info_and_past_cancellations_leave_runners_declared(self):
+        fields = ("horse_no", "horse_name", "horse_id", "frame_no")
+        baseline = [tuple(h[key] for key in fields) for h in self.card()["runners"]]
+        past_changes = ("出走取消", "競走除外",
+                        '<table><tr><td class="info">出走取消</td></tr></table>')
+        for info in ("", "騎手変更", "情報更新済", "前走は出走取消", "競走除外について"):
+            for past_change in past_changes:
+                with self.subTest(info=info, past_change=past_change):
+                    text = (HEADER + '<table>'
+                            + runner_block(1, "合成馬甲", info=info, past_change=past_change)
+                            + runner_block(2, "合成馬乙", frame=2) + '</table>')
+                    card = self.card(text)
+                    self.assertEqual([tuple(h[key] for key in fields) for h in card["runners"]], baseline)
+                    self.assertEqual([h["status"] for h in card["runners"]], ["DECLARED", "DECLARED"])
+                    self.assertEqual([h["horse_no"] for h in card["active_runners"]], [1, 2])
 
     def test_unpublished_results_fail_closed(self):
         with self.assertRaises(OfficialSourceError):

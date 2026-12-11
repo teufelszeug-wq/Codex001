@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
-from run_forecast_batch import prepare, run, read_json
+from run_forecast_batch import prepare, run, read_json, target
 
 ROSTER = read_json(Path(__file__).resolve().parents[2] / 'data' / 'operations' / 'forecast_roster.json')['forecasters']
 
@@ -15,12 +15,37 @@ def complete_forecasts():
 
 
 class BatchForecastTests(unittest.TestCase):
+    def test_nar_target_forwards_explicit_raw_directory(self):
+        url = ('https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?'
+               'k_babaCode=31&k_raceDate=2030%2F11%2F14&k_raceNo=4')
+        with TemporaryDirectory() as tmp, patch('run_forecast_batch.fetch_nar', return_value={'card': True}) as fetch:
+            raw_directory = Path(tmp)
+            race_id, load = target(url, raw_dir=raw_directory)
+            self.assertEqual(race_id, '20301114-NAR-KOCHI-04')
+            self.assertEqual(load(), {'card': True})
+            fetch.assert_called_once_with(url, raw_dir=raw_directory)
+
+    def test_nar_target_keeps_legacy_url_only_fetcher_compatible(self):
+        url = ('https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?'
+               'k_babaCode=32&k_raceDate=2030%2F11%2F14&k_raceNo=4')
+        calls = []
+        def old_fetch(source_url):
+            calls.append(source_url)
+            return {'legacy': True}
+        with patch('run_forecast_batch.fetch_nar', side_effect=old_fetch):
+            race_id, load = target(url, raw_dir=None)
+            self.assertEqual(race_id, '20301114-NAR-SAGA-04')
+            self.assertEqual(load(), {'legacy': True})
+        self.assertEqual(calls, [url])
+
     def test_keeps_unframed_capture_until_numbered_card_is_available(self):
         early = {'race_id': 'TEST', 'entry_stage': 'DECLARATIONS', 'off_at': '2030-11-14T15:30:00+09:00'}
         numbered = {'race_id': 'TEST', 'off_at': early['off_at']}
         with TemporaryDirectory() as tmp, patch('run_forecast_batch.target', side_effect=[
-            ('TEST', lambda: early), ('TEST', lambda: early),
-            ('TEST', lambda: numbered), ('TEST', lambda: self.fail('unexpected request for frozen card')),
+            ('TEST', None), ('TEST', lambda: early),
+            ('TEST', None), ('TEST', lambda: early),
+            ('TEST', None), ('TEST', lambda: numbered),
+            ('TEST', lambda: self.fail('unexpected request for frozen card')),
         ]):
             directory = Path(tmp)
             self.assertEqual(prepare(directory, 'url'), ('TEST', early))
@@ -28,6 +53,44 @@ class BatchForecastTests(unittest.TestCase):
             (directory / 'TEST' / 'declarations-roundtable-v1.json').touch()
             self.assertEqual(prepare(directory, 'url'), ('TEST', numbered))
             self.assertEqual(prepare(directory, 'url'), ('TEST', numbered))
+
+    def test_new_initial_cards_retain_raw_before_panel_and_existing_cards_do_not_fetch(self):
+        import hashlib
+        for authority, url, race in (
+            ('NAR', 'https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?k_babaCode=31&k_raceDate=2030%2F11%2F14&k_raceNo=4', '20301114-NAR-KOCHI-04'),
+            ('JRA', 'https://www.jra.go.jp/JRADB/accessD.html?CNAME=synthetic-initial-source', '20301114-JRA-KYOTO-11'),
+        ):
+            with self.subTest(authority=authority), TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                body = b'synthetic raw input only; no real forecast'
+                digest = hashlib.sha256(body).hexdigest()
+                fetched = []
+                def select(source_url, *, raw_dir=None):
+                    self.assertEqual(source_url, url)
+                    def fetch():
+                        self.assertEqual(raw_dir, folder / race / 'official-sources')
+                        raw_dir.mkdir(parents=True, exist_ok=True)
+                        path = raw_dir / (digest + '.html')
+                        path.write_bytes(body)
+                        fetched.append(path)
+                        return {'race_id': race, 'authority': authority, 'source_sha256': digest,
+                                'source_evidence': {'body_path': str(path)}}
+                    return race, fetch
+                with patch('run_forecast_batch.target', side_effect=select):
+                    _, card = prepare(folder, url)
+                    raw = Path(card['source_evidence']['body_path'])
+                    self.assertEqual(hashlib.sha256(raw.read_bytes()).hexdigest(), card['source_sha256'])
+                    before = (folder / race / 'racecard.json').read_bytes()
+                    self.assertEqual(prepare(folder, url), (race, card))
+                    self.assertEqual(len(fetched), 1)
+                    self.assertEqual((folder / race / 'racecard.json').read_bytes(), before)
+
+    def test_initial_capture_cannot_change_the_selected_race(self):
+        with TemporaryDirectory() as tmp, patch('run_forecast_batch.target', side_effect=[
+            ('ORIGINAL', None), ('OTHER', lambda: self.fail('mismatched capture must not fetch')),
+        ]):
+            with self.assertRaisesRegex(ValueError, 'capture race identity changed'):
+                prepare(Path(tmp), 'synthetic-url')
 
     def test_rejects_successful_command_without_forecasts(self):
         card = {'race_name': 'test', 'off_at': '2030-11-14T15:15:00+09:00', 'runners': [{}, {}, {}]}

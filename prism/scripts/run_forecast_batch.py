@@ -22,8 +22,9 @@ from fetch_jra_racecard import fetch_for_forecast as fetch_jra, racecard_identit
 from fetch_nar_racecard import fetch_for_forecast as fetch_nar, racecard_identity as nar_identity, VENUES
 
 PANEL = Path(__file__).with_name('run_forecast_panel.mjs')
-MAX_FEEDBACK_BYTES = 64 * 1024 * 1024
-
+from prism_records.feedback_context import (MAX_FEEDBACK_BYTES, SHARED_FEEDBACK_SCHEMA,
+    SHARED_PARTS_SCHEMA, FEEDBACK_BINDINGS, _feedback_path, _feedback_bindings,
+    feedback_bytes, read_saved_feedback_context)
 
 def target(url, *, previous_runners=(), raw_dir=None):
     host = urlsplit(url).hostname
@@ -34,7 +35,8 @@ def target(url, *, previous_runners=(), raw_dir=None):
             **({'raw_dir': raw_dir} if raw_dir is not None else {}))
     if host == 'www.keiba.go.jp':
         date, venue, race = nar_identity(url)
-        return f'{date.replace("-", "")}-NAR-{VENUES[venue][1]}-{race:02d}', lambda: fetch_nar(url)
+        return f'{date.replace("-", "")}-NAR-{VENUES[venue][1]}-{race:02d}', lambda: fetch_nar(
+            url, **({'raw_dir': raw_dir} if raw_dir is not None else {}))
     raise ValueError('official JRA or NAR racecard URL required')
 
 
@@ -65,52 +67,9 @@ def save_input(path, card):
     return json.loads(save_bytes_once(path, data))
 
 
-def feedback_bytes(path, *, max_bytes=MAX_FEEDBACK_BYTES):
-    """Read a bounded, lossless context; suffix and gzip magic must agree."""
-    path = Path(path)
-    compressed = path.name.endswith('.json.gz')
-    if not compressed and path.suffix != '.json':
-        raise ValueError('feedback context requires .json or .json.gz')
-    with path.open('rb') as stream:
-        encoded = stream.read(max_bytes + 1)
-    if len(encoded) > max_bytes:
-        raise ValueError('feedback context exceeds byte limit')
-    if encoded.startswith(b'\x1f\x8b') != compressed:
-        raise ValueError('feedback context extension/magic mismatch')
-    if compressed:
-        import io
-        try:
-            with gzip.GzipFile(fileobj=io.BytesIO(encoded)) as stream:
-                data = stream.read(max_bytes + 1)
-        except (OSError, EOFError) as error:
-            raise ValueError('invalid gzip feedback context') from error
-    else:
-        data = encoded
-    if len(data) > max_bytes:
-        raise ValueError('expanded feedback context exceeds byte limit')
-    # Validate strict UTF-8 now; parsing and hashing never use replacement text.
-    json.loads(data.decode('utf-8'))
-    return data
-
-
-def read_saved_feedback_context(path, *, max_bytes=MAX_FEEDBACK_BYTES):
-    """Keep old raw originals authoritative; conflicting siblings fail closed."""
-    path = Path(path)
-    raw = Path(str(path)[:-3]) if path.name.endswith('.json.gz') else path
-    zipped = Path(str(raw) + '.gz')
-    raw_data = feedback_bytes(raw, max_bytes=max_bytes) if raw.exists() else None
-    zipped_data = feedback_bytes(zipped, max_bytes=max_bytes) if zipped.exists() else None
-    if raw_data is not None and zipped_data is not None and raw_data != zipped_data:
-        raise ValueError('raw/gzip feedback context bytes disagree')
-    if raw_data is None and zipped_data is None:
-        raise FileNotFoundError(path)
-    return (raw if raw_data is not None else zipped,
-            json.loads((raw_data if raw_data is not None else zipped_data).decode('utf-8')))
-
-
 def save_feedback_context_bytes(path, data):
     """Atomically create an immutable gzip copy without altering one input byte."""
-    path = Path(path)
+    path = _feedback_path(path)
     if not path.name.endswith('.json.gz'):
         raise ValueError('new feedback context requires .json.gz')
     if len(data) > MAX_FEEDBACK_BYTES:
@@ -121,6 +80,57 @@ def save_feedback_context_bytes(path, data):
     if feedback_bytes(selected) != data:
         raise ValueError('immutable feedback context bytes disagree')
     return selected
+
+
+def save_shared_feedback_context_bytes(path, data, *, minimum_bytes=1024 * 1024):
+    """Share only new large contexts; never transform a saved raw/gzip original.
+
+    Raw JSON value fragments retain float spelling and insertion order across
+    Python and JavaScript. Reconstructed bytes must equal the existing writer's
+    complete input, rather than merely parse to a similar object.
+    """
+    path = _feedback_path(path)
+    if not path.name.endswith('.json.gz'):
+        raise ValueError('new feedback context requires .json.gz')
+    raw = Path(str(path)[:-3])
+    if raw.exists() or raw.is_symlink() or path.exists():
+        selected, _ = read_saved_feedback_context(path)
+        if feedback_bytes(selected) != data:
+            raise ValueError('immutable feedback context bytes disagree')
+        return selected
+    if len(data) > MAX_FEEDBACK_BYTES:
+        raise ValueError('expanded feedback context exceeds byte limit')
+    value = json.loads(data.decode('utf-8'))
+    if (len(data) < minimum_bytes or not isinstance(value, dict)
+            or value.get('schema') != 'prism.local_feedback_context/v1'
+            or not _feedback_bindings({key: value.get(key) for key in FEEDBACK_BINDINGS})):
+        return save_feedback_context_bytes(path, data)
+    parts = {key: json.dumps(item, ensure_ascii=False) for key, item in value.items()
+             if key not in FEEDBACK_BINDINGS}
+    bindings = {key: item for key, item in value.items()
+                if key in FEEDBACK_BINDINGS}
+    merged = {**parts, **{key: json.dumps(item, ensure_ascii=False) for key, item in bindings.items()}}
+    restored = ('{' + ', '.join(json.dumps(key, ensure_ascii=False) + ': ' + merged[key]
+                              for key in value) + '}\n').encode('utf-8')
+    common_data = (json.dumps({'schema': SHARED_PARTS_SCHEMA, 'parts': parts}, ensure_ascii=False) + '\n').encode('utf-8')
+    if restored != data or len(common_data) > MAX_FEEDBACK_BYTES:
+        return save_feedback_context_bytes(path, data)
+    digest = hashlib.sha256(common_data).hexdigest()
+    pool = _feedback_path(raw.parent.parent / '.feedback-context-pool')
+    pool.mkdir(mode=0o700, exist_ok=True)
+    blob = _feedback_path(pool / (digest + '.json.gz'))
+    if not blob.exists():
+        save_bytes_once(blob, gzip.compress(common_data, mtime=0))
+    if feedback_bytes(blob, _resolve_reference=False) != common_data:
+        raise ValueError('immutable shared feedback blob bytes disagree')
+    reference = {'schema': SHARED_FEEDBACK_SCHEMA,
+                 'common': {'file': blob.name, 'sha256': digest, 'bytes': len(common_data)},
+                 'bindings': bindings, 'key_order': list(value), 'expanded_bytes': len(data),
+                 'expanded_sha256': hashlib.sha256(data).hexdigest()}
+    save_input(raw, reference)
+    if feedback_bytes(raw) != data:
+        raise ValueError('immutable shared feedback context bytes disagree')
+    return raw
 
 
 def feedback_stage(card):
@@ -141,7 +151,7 @@ def validate_feedback_identity(value, card):
 
 
 def prepare(directory, url):
-    race, fetch = target(url)
+    race, _ = target(url)
     race_dir = directory / race
     race_dir.mkdir(parents=True, exist_ok=True)
     numbered = race_dir / 'racecard.json'
@@ -149,6 +159,9 @@ def prepare(directory, url):
     if numbered.exists():
         card = read_json(numbered)
     else:
+        capture_race, fetch = target(url, raw_dir=race_dir / 'official-sources')
+        if capture_race != race:
+            raise ValueError('official capture race identity changed')
         try:
             card = fetch()
         except OSError:
@@ -237,7 +250,7 @@ def prepare_feedback_context(directory, card_path, update_from=None):
                       'usage': 'AUDIT_CONTEXT_NOT_SCORE_ADOPTION'})
         folder.mkdir(parents=True, exist_ok=True)
         data = (json.dumps(value, ensure_ascii=False) + '\n').encode('utf-8')
-        save_feedback_context_bytes(Path(str(path) + '.gz'), data)
+        save_shared_feedback_context_bytes(Path(str(path) + '.gz'), data)
     selected, value = read_saved_feedback_context(path)
     validate_feedback_identity(value, card)
     return selected

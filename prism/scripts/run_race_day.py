@@ -8,12 +8,15 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from prism_learning.local_feedback import ingest_feedback
+from prism_records.feedback_context import (MAX_FEEDBACK_BYTES, _feedback_path,
+    feedback_context_file, feedback_pool_file, feedback_pool_dependencies)
 
 from discover_official_races import discover_jra, discover_nar, nar_result_url
 from fetch_official_result import OfficialResultPending, fetch as fetch_result, verify_pending_source, verify_saved_source
@@ -52,20 +55,51 @@ def official_source_checkpoint(name):
 
 
 def restore_history(history, archive):
+    history = _feedback_path(history)
     with ZipFile(archive) as package:
+        records = {}
         for info in package.infolist():
             name = PurePosixPath(info.filename)
+            valid_pool = feedback_pool_file(info.filename)
             valid_race = (len(name.parts) == 2 and RACE_ID.fullmatch(name.parts[0]) and
                           (name.name.endswith(('.json', '.md', '.txt')) or
+                           feedback_context_file(name) or
                            re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', name.name)))
             valid_root = (len(name.parts) == 1 and name.name in ROOT_SIDECARS)
             valid_audit = (len(name.parts) == 2 and name.parts[0] == 'audit' and name.name.endswith('.json'))
             if not (valid_race or valid_root or valid_audit or specialist_checkpoint(name)
-                    or official_source_checkpoint(name)) or '..' in name.parts:
+                    or official_source_checkpoint(name) or valid_pool) or '..' in name.parts:
                 continue
-            if info.file_size > 12_000_000:
+            if name.is_absolute() or '\\' in info.filename or str(name) != info.filename:
+                raise ValueError('unsafe history archive path')
+            if valid_pool and (len(name.parts) != 2 or name.parts[0] != '.feedback-context-pool'):
+                raise ValueError('invalid shared feedback pool namespace')
+            if info.is_dir() or stat.S_ISLNK(info.external_attr >> 16):
+                raise ValueError('history archive must contain regular files')
+            limit = MAX_FEEDBACK_BYTES if valid_pool or feedback_context_file(name) else 12_000_000
+            if info.file_size > limit:
                 raise ValueError(f'oversized history record: {name}')
-            path = history.joinpath(*name.parts)
+            if info.filename in records:
+                raise ValueError('duplicate history archive record')
+            records[info.filename] = info
+
+        def read_record(name, max_bytes):
+            info = records[name]
+            if info.file_size > max_bytes:
+                raise ValueError('feedback context exceeds byte limit')
+            return package.read(info)
+
+        dependencies = feedback_pool_dependencies(records, read_record)
+        if {name for name in records if feedback_pool_file(name)} != dependencies:
+            raise ValueError('unreferenced shared feedback archive blob')
+        # Validate every context and conflict before creating any retained file.
+        for name, info in records.items():
+            path = _feedback_path(history.joinpath(*PurePosixPath(name).parts))
+            data = package.read(info)
+            if path.exists() and (not path.is_file() or path.stat().st_size != len(data) or path.read_bytes() != data):
+                raise ValueError(f'history archive disagrees with the saved record: {name}')
+        for name, info in records.items():
+            path = history.joinpath(*PurePosixPath(name).parts)
             path.parent.mkdir(parents=True, exist_ok=True)
             data = package.read(info)
             if save_bytes_once(path, data) != data:
@@ -341,27 +375,43 @@ def restore_feedback_history(history):
 
 
 def export_history(history, archive, report):
+    history = _feedback_path(history)
+    selected = []
+    for directory in saved_races(history):
+        for path in sorted(directory.iterdir()):
+            if feedback_context_file(path):
+                _feedback_path(path)
+            if path.is_file() and (path.suffix in {'.json', '.md', '.txt'} or feedback_context_file(path)
+                                  or re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', path.name)):
+                selected.append(path)
+        selected.extend(path for path in sorted((directory / 'executions').glob('*/*.json'))
+                        if path.is_file() and specialist_checkpoint(PurePosixPath(path.relative_to(history).as_posix())))
+        selected.extend(path for path in sorted((directory / 'official-sources').glob('*'))
+                        if path.is_file() and official_source_checkpoint(PurePosixPath(path.relative_to(history).as_posix())))
+    audit = history / 'audit'
+    if audit.is_dir():
+        selected.extend(path for path in sorted(audit.glob('*.json')) if path.is_file())
+    selected.extend(history / filename for filename in sorted(ROOT_SIDECARS - {'cycle-report.json'})
+                    if (history / filename).is_file())
+    pool = _feedback_path(history / '.feedback-context-pool')
+    if pool.exists() and not pool.is_dir():
+        raise ValueError('invalid shared feedback pool namespace')
+    pool_files = list(pool.iterdir()) if pool.is_dir() else []
+    paths = {path.relative_to(history).as_posix(): _feedback_path(path) for path in [*selected, *pool_files]}
+
+    def read_record(name, max_bytes):
+        with paths[name].open('rb') as stream:
+            return stream.read(max_bytes + 1)
+
+    dependencies = feedback_pool_dependencies(paths, read_record)
+    selected.extend(paths[name] for name in sorted(dependencies))
+    for path in selected:
+        limit = MAX_FEEDBACK_BYTES if feedback_context_file(path) or path.parent.name == '.feedback-context-pool' else 12_000_000
+        if path.stat().st_size > limit:
+            raise ValueError(f'oversized history record: {path.name}')
     with ZipFile(archive, 'x', compression=ZIP_DEFLATED) as package:
-        for directory in saved_races(history):
-            for path in sorted(directory.iterdir()):
-                if path.is_file() and (path.suffix in {'.json', '.md', '.txt'} or
-                                      re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', path.name)):
-                    package.write(path, path.relative_to(history))
-            for path in sorted((directory / 'executions').glob('*/*.json')):
-                if path.is_file() and specialist_checkpoint(PurePosixPath(path.relative_to(history).as_posix())):
-                    package.write(path, path.relative_to(history))
-            for path in sorted((directory / 'official-sources').glob('*')):
-                if path.is_file() and official_source_checkpoint(PurePosixPath(path.relative_to(history).as_posix())):
-                    package.write(path, path.relative_to(history))
-        audit = history / 'audit'
-        if audit.is_dir():
-            for path in sorted(audit.glob('*.json')):
-                if path.is_file():
-                    package.write(path, path.relative_to(history))
-        for filename in ROOT_SIDECARS - {'cycle-report.json'}:
-            sidecar = history / filename
-            if sidecar.is_file():
-                package.write(sidecar, filename)
+        for path in selected:
+            package.write(path, path.relative_to(history))
         package.writestr('cycle-report.json', json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 
 

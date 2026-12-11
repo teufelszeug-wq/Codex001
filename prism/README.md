@@ -1,7 +1,13 @@
 # PRISM Development Master Plan v3
 
-Latest operational evidence: [2026-12-06 measured handoff](docs/LOCAL_OPERATIONS_20261206.md)
-and [per-stage / per-forecaster results](reports/local-operations-20261206.json).
+Latest operational evidence: [2026-12-11 measured handoff](docs/LOCAL_OPERATIONS_20261211.md)
+and [per-stage / per-forecaster results](reports/local-operations-20261211.json).
+December12 Kochi11 and Saga11 have 76 new specialist execution IDs and two
+PRE_DAY newspapers / 14 actually viewed pages. Six saved December6 NAR races /
+seven editions are newly settled into 133 reflections; 17 official results remain
+Pending. Predictive performance is UNVALIDATED and PRODUCTION remains open.
+
+The retained December5–6 weekend snapshot follows.
 Nineteen distinct local specialist programs run without API keys. JRA December
 5–6 has 72 numbered initial/final forecasts and 72 issued newspapers / 501 pages;
 2 separate provisional papers add 15 pages. Every page has actual visual and text
