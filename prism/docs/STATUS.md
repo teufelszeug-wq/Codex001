@@ -9,7 +9,7 @@ remaining new models after ENOSPC. Real mixed-batch and20-candidate checks made
 zero new predictions and preserved four successful PRE_DAY races /152 IDs /28
 pages. Twenty other canonical races have confirmed pre-day deadline misses;
 that finding does not expand JRA access failures into prediction failures.
-Local regression1229 Python /175 Node passed. Existing98 editorial null single
+Local regression1230 Python /175 Node passed. Existing98 editorial null single
 IDs remain intact with separate later input-set annotations. Relocated-source
 production resolution, fullDB restore, Notion, performance and7/30days remain open.
 

@@ -16,6 +16,6 @@
 
 復旧は、167ファイルのZIPだけから2R・4版のraw/metadata/馬柱/保存sourceSHA/時系列を再照合し、元原文のcontent読取0を実証。ただし元absolute pathを利用不能にすると現production APIは2Rとも拒否する。manifest resolverと全DB/catalog復元を実装済みとはしない。旧v4五版の原文欠落を新sourcefix試験で補完したことにはしない。
 
-最終全回帰はPython1,229件・Node175件、失敗/skip0。新しいCLI試験fixtureの必要項目欠落1件は修正し、失敗ログを保持して最終全群を再実行した。補助20検査は重複で加算しない。GitHub CIは新コミットの実応答を別記する。
+最終全回帰はPython1,230件・Node175件、失敗/skip0。任意APIの保存版は要求した`openai:<model>`と完全一致した時だけ再利用する。新しいCLI試験fixtureの必要項目欠落1件は修正し、失敗ログを保持して最終全群を再実行した。補助20検査は重複で加算しない。容量制御本体0e61e51はGitHub push/PRの全6CI成功、統合Python1,229通常件＋252 native subtests別計上・Node175件を実ログで確認した。[コミット別CI証拠](../reports/ci-verification-20261212.json)はこの検証済み本体を指し、追加1試験を含む最新HEADの実応答はPRと最終receiptへ別保存する。
 
 Notion計画/人物DBは今回も再認証待ち、cache版/元確認時刻/未確認属性を保持し進捗draftを保存。private history/DB/PDF/ZIP外部添付0。M-LOCAL0〜9/PhaseA〜F/R1〜R8はJSONのscope別stage、7日/30日連続実運用と正式PRODUCTIONは未認定。空き約32MBのため残20Rを無制限に実行しない。

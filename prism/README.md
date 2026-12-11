@@ -6,7 +6,7 @@ Four retained PRE_DAY races /152 IDs /28 pages remain successful. Twenty other
 ordinary NAR races missed their pre-day deadline in this configured ledger;
 later work cannot relabel them PRE_DAY. New writes have configurable storage
 admission and structured deferral; existing reads and result observation remain
-available. Local regression passed1229 Python /175 Node, no failures/skips.
+available. Local regression passed1230 Python /175 Node, no failures/skips.
 Notion reauthentication, JRA403,17Pending results and PRODUCTION remain open.
 
 Retained operational evidence: [December11 evening handoff](docs/LOCAL_OPERATIONS_20261211_2110.md)

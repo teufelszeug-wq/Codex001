@@ -208,3 +208,20 @@ def test_fresh_update_capacity_defer_keeps_source_and_old_forecast(tmp_path, mon
     assert json.loads(Path(result['staged_card']).read_text()) == card
     assert (folder / 'retained-fresh-source.html').read_text() == 'SYNTHETIC fresh source'
     assert previous_file.read_bytes() == old_bytes and not (folder / 'v3.json').exists()
+
+
+def test_cached_api_panel_requires_the_exact_requested_model_identity(tmp_path, monkeypatch):
+    folder = tmp_path / 'SYNTHETIC'; folder.mkdir()
+    card = {'race_id': folder.name, 'source_sha256': 'a' * 64, 'captured_at': '2030-11-13T01:00:00Z'}
+    card_path = folder / 'racecard.json'; card_path.write_text(json.dumps(card))
+    (folder / 'roundtable-v1.json').write_text('{"SYNTHETIC":"retained"}')
+    original = json.dumps({'race_id': folder.name, 'version': 2, 'metadata': {
+        **card, 'phase': 'FINAL', 'model_backend': 'openai:original-model'}})
+    (folder / 'v2.json').write_text(original)
+    monkeypatch.setenv('PRISM_OPENAI_MODEL', 'original-model')
+    assert batch._completed_panel(tmp_path, card_path, 'openai')
+    monkeypatch.setenv('PRISM_OPENAI_MODEL', 'another-model')
+    assert not batch._completed_panel(tmp_path, card_path, 'openai')
+    monkeypatch.delenv('PRISM_OPENAI_MODEL')
+    assert not batch._completed_panel(tmp_path, card_path, 'openai')
+    assert (folder / 'v2.json').read_text() == original

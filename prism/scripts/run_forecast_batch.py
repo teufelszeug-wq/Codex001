@@ -278,12 +278,14 @@ def _completed_panel(directory, card_path, model, update_from=None):
         return False
     saved = read_json(saved_path)
     source = saved if early else saved.get('metadata', {})
-    expected_backend = 'local_program' if model == 'specialists' else 'local_rules' if model == 'local' else 'openai'
+    expected_backend = 'local_program' if model == 'specialists' else 'local_rules' if model == 'local' else None
+    if model == 'openai' and os.environ.get('PRISM_OPENAI_MODEL'):
+        expected_backend = 'openai:' + os.environ['PRISM_OPENAI_MODEL']
     return (saved.get('race_id') == card['race_id'] and saved.get('version') == version
             and source.get('source_sha256') == card.get('source_sha256')
             and source.get('captured_at') == card.get('captured_at')
             and (early or source.get('phase') == ('FINAL' if update_from is None else 'UPDATE'))
-            and source.get('model_backend') == expected_backend)
+            and expected_backend is not None and source.get('model_backend') == expected_backend)
 
 
 def run_panel(directory, card_path, model, update_from=None):
