@@ -25,6 +25,7 @@ from run_forecast_batch import read_json, run as forecast_batch, run_panel, save
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
 from fetch_jra_track_observations import fetch_observations as fetch_track_observations
 from fetch_jra_racecard import verify_racecard_source
+from storage_policy import StorageAdmissionError
 
 OPERATIONS = Path(__file__).parent
 RACE_ID = re.compile(r'\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}')
@@ -564,7 +565,14 @@ def refresh_one(history, directory, previous, url):
     if backend not in {'local_rules', 'local_program'} and not backend.startswith('openai:'):
         raise ValueError('saved forecast backend is unknown; cannot silently select an external API')
     model = 'specialists' if backend == 'local_program' else 'local' if backend == 'local_rules' else 'openai'
-    result = run_panel(history, path, model, previous['version'])
+    try:
+        result = run_panel(history, path, model, previous['version'])
+    except StorageAdmissionError as error:
+        # The fresh capture/card remains evidence.  A deferred UPDATE does not
+        # erase or replace the prior saved forecast and is not UNCHANGED.
+        return {'race_id': directory.name, **error.decision, 'version': previous['version'],
+                'pending_version': previous['version'] + 1, 'staged_card': str(path),
+                'source_sha256': card['source_sha256'], 'captured_at': card['captured_at']}
     validate_panel_output(result, directory.name, card, 'UPDATE')
     return {'race_id': directory.name, 'status': 'UPDATED', 'version': result['version'],
             'saved_at': result['saved_at'], 'changes': result['changes']}
@@ -855,7 +863,9 @@ def main():
         if args.archive:
             export_history(args.out, args.archive, report)
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return int(bool(report['errors'] or report['discovery_errors'] or report['forecast']['errors']))
+    return int(bool(report['errors'] or report['discovery_errors'] or report['forecast']['errors']
+                    or report['forecast'].get('deferred')
+                    or any(row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE' for row in report['updates'])))
 
 
 if __name__ == '__main__':

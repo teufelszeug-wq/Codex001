@@ -280,10 +280,32 @@ def execute_report(report):
         return
     execution['started_at'] = datetime.now(timezone.utc).isoformat()
     try:
+        child_env = dict(os.environ)
+        if report.get('config_path'):
+            # The wrapper's explicit selection must beat an older inherited
+            # PRISM_OPERATIONS_CONFIG in the delegated writer.
+            child_env['PRISM_OPERATIONS_CONFIG'] = report['config_path']
         child = subprocess.run(report['command'], cwd=report['paths']['source_root'],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, env=child_env)
         execution.update({'returncode': child.returncode, 'stdout': child.stdout, 'stderr': child.stderr,
                           'status': 'EXECUTED' if child.returncode == 0 else 'FAILED'})
+        if child.returncode != 0:
+            try:
+                activity = json.loads(child.stdout)
+                forecast = activity.get('forecast', {}) if isinstance(activity, dict) else {}
+                deferred = forecast.get('deferred', []) if isinstance(forecast, dict) else None
+                updates = activity.get('updates', []) if isinstance(activity, dict) else []
+                if isinstance(deferred, list) and isinstance(updates, list):
+                    deferred = [*deferred, *(row for row in updates if isinstance(row, dict)
+                                            and row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE')]
+                if (isinstance(deferred, list) and deferred
+                        and all(isinstance(row, dict) and row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE'
+                                for row in deferred)):
+                    execution.update({'status': 'INCOMPLETE',
+                                      'storage_deferred_count': len(deferred),
+                                      'failure_basis': 'capacity_deferred_work_remaining'})
+            except (ValueError, TypeError):
+                pass
         if child.returncode != 0 and 'BlockingIOError' in child.stderr:
             execution['status'] = 'BUSY'
             execution['failure_basis'] = 'existing_race_day_lock_refused_competing_worker'
@@ -345,7 +367,7 @@ def main(argv=None):
                    'receipt_saved': receipt is not None, 'production_certified': False}
         print(json.dumps(summary, ensure_ascii=False))
         return int(report['preflight']['readiness'] != 'READY' or
-                   report['forecast_execution']['status'] in {'BLOCKED', 'FAILED', 'BUSY'})
+                   report['forecast_execution']['status'] in {'BLOCKED', 'FAILED', 'BUSY', 'INCOMPLETE'})
     except (OSError, ValueError, TypeError, subprocess.SubprocessError) as error:
         # The public summary excludes paths, private contents and environment variables.
         execution_status = report['forecast_execution']['status'] if report else 'NOT_REQUESTED'

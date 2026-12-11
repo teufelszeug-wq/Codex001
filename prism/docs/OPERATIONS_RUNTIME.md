@@ -43,6 +43,25 @@ preflightのREADYはソース・Python・パス・設定済原本の照合範囲
 
 `--execute` はpreflight成功時だけ `run_race_day.py --out 正本history --mode … --model specialists --date …` を実行する。既存 `.race-day.lock` を子プロセスが全処理中保持し、競合workerはBUSYとなる。wrapperが同じlockを保持して子を塞ぐことはない。APIキー、nonce、TSA、WORMは起動条件にしない。`bootstrap_git.py` は別cacheへのソース復元用途であり、原本の代用には使わない。
 
+## 新規書込の容量判定
+
+予想batchは新しいraw/cardの取得・ディレクトリ作成前と、新規モデル版の実行前に空きを測る。既定は最低余力20,000,000 bytes＋予想/紙面等の概算20,000,000 bytes、計40,000,000 bytes。MiBではなく10進bytesで、予約済み容量や書込成功の保証ではない。既存の番号確定card・完了版の再読、直接のfresh観測、精算専用mode、既刊QAへこの新規予想判定を一律適用しない。
+
+共通private設定の任意項目で概算を指定できる。
+
+```json
+"storage_policy": {
+  "reserve_bytes": 20000000,
+  "new_forecast_bytes": 20000000
+}
+```
+
+値は非負integerのみ（bool不可）、未知キーを拒否する。共通入口で明示した設定pathを子の`PRISM_OPERATIONS_CONFIG`へ引き継ぐため、古い環境変数が`--config`選択を上書きしない。
+
+不足は`DEFERRED_INSUFFICIENT_STORAGE`を`errors`と別に返す。raw準備は逐次にし、実ENOSPC後は未保存候補の取得・後続新規モデルを止め、既存原本と中断途中のファイルを削除しない。`reused_existing_races`と`newly_completed_races`を区別し、従来の`finalized`は再利用も含む完了版の値として保持する。ENOSPCの途中で実行済みIDが存在する可能性は別途台帳で照合し、この完了件数から0実行と推定しない。
+
+UPDATEで実差分を取得しても容量が足りなければ、取得原文とstaged cardを残して旧版を保持し、UNCHANGEDやUPDATEDへ置き換えない。保留があるCLIは終了code1、共通入口はreturncodeを保持した`INCOMPLETE`と保留件数を記録する。preflightのREADYと原本アクセス判定は別のまま。出版renderer自体の容量予約や、別rootへ復元したrawのproduction path解決まで完了した機能ではない。
+
 原本不足・SHA不一致は `audit_access=UNVERIFIED`、実行要求のない予想は `NOT_REQUESTED`。この二つから未実行を確定しない。`assessments` は項目ごとの根拠入力で、CRITICALは次の確認に限定する。
 
 - `execution_state=CONFIRMED_NOT_EXECUTED` と非空の `evidence_ref`。

@@ -1,7 +1,7 @@
 """Run a supplied list of official racecards in scheduled post-time order."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+import errno
 import json
 import os
 import re
@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from prism_learning.local_feedback import read_feedback_context
+from storage_policy import StorageAdmissionError, require_forecast_storage
 
 from fetch_jra_racecard import fetch_for_forecast as fetch_jra, racecard_identity as jra_identity
 from fetch_nar_racecard import fetch_for_forecast as fetch_nar, racecard_identity as nar_identity, VENUES
@@ -153,12 +154,15 @@ def validate_feedback_identity(value, card):
 def prepare(directory, url):
     race, _ = target(url)
     race_dir = directory / race
-    race_dir.mkdir(parents=True, exist_ok=True)
     numbered = race_dir / 'racecard.json'
     early = race_dir / 'declarations-racecard.json'
     if numbered.exists():
         card = read_json(numbered)
     else:
+        # Bound new raw/card writes before mkdir or any network request.  A
+        # saved numbered card remains readable even when new work is deferred.
+        require_forecast_storage(directory, stage='prepare')
+        race_dir.mkdir(parents=True, exist_ok=True)
         capture_race, fetch = target(url, raw_dir=race_dir / 'official-sources')
         if capture_race != race:
             raise ValueError('official capture race identity changed')
@@ -256,7 +260,35 @@ def prepare_feedback_context(directory, card_path, update_from=None):
     return selected
 
 
+def _completed_panel(directory, card_path, model, update_from=None):
+    """Identify an exact saved completed panel before applying a write gate.
+
+    The Node reader still validates the ledger, dialogue and input hash.  This
+    check only prevents a capacity estimate from blocking that read-only path.
+    """
+    if not card_path.is_file():
+        return False
+    card = read_json(card_path)
+    folder = directory / card['race_id']
+    early = card.get('entry_stage') == 'DECLARATIONS'
+    version = 1 if early else 2 if update_from is None else update_from + 1
+    saved_path = folder / (f'declarations-v{version}.json' if early else f'v{version}.json')
+    discussion = folder / (f'declarations-roundtable-v{version}.json' if early else 'roundtable-v1.json')
+    if not saved_path.is_file() or not discussion.is_file():
+        return False
+    saved = read_json(saved_path)
+    source = saved if early else saved.get('metadata', {})
+    expected_backend = 'local_program' if model == 'specialists' else 'local_rules' if model == 'local' else 'openai'
+    return (saved.get('race_id') == card['race_id'] and saved.get('version') == version
+            and source.get('source_sha256') == card.get('source_sha256')
+            and source.get('captured_at') == card.get('captured_at')
+            and (early or source.get('phase') == ('FINAL' if update_from is None else 'UPDATE'))
+            and source.get('model_backend') == expected_backend)
+
+
 def run_panel(directory, card_path, model, update_from=None):
+    if not _completed_panel(directory, card_path, model, update_from):
+        require_forecast_storage(directory, stage='panel')
     arguments = ['node', str(PANEL), '--card', str(card_path), '--out', str(directory), '--model', model]
     context = prepare_feedback_context(directory, card_path, update_from)
     if context:
@@ -268,6 +300,10 @@ def run_panel(directory, card_path, model, update_from=None):
         arguments.extend(('--update-from', str(update_from)))
     result = subprocess.run(arguments, capture_output=True, text=True, timeout=600, check=False)
     if result.returncode != 0:
+        # Node reports filesystem errors through stderr.  Preserve its failure
+        # rather than trying every remaining new panel after a full filesystem.
+        if re.search(r'\bENOSPC:\s*no space left on device|\[Errno 28\]', result.stderr, re.IGNORECASE):
+            raise OSError(errno.ENOSPC, result.stderr.strip() or 'child reported ENOSPC')
         raise ValueError(result.stderr.strip() or 'forecast command failed')
     return json.loads(result.stdout)
 
@@ -345,15 +381,39 @@ def verified_local_program_panel(forecasts):
 
 
 def run(directory, urls, *, model='specialists'):
-    errors, prepared = [], []
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        pending = [(url, pool.submit(prepare, directory, url)) for url in urls]
-        for url, future in pending:
-            try:
-                race, card = future.result()
-                prepared.append((datetime.fromisoformat(card['off_at']), race, card))
-            except (OSError, ValueError) as error:
+    errors, prepared, deferred = [], [], []
+    exhausted = False
+    def source_deferral(url, decision):
+        try:
+            race, _ = target(url)
+        except ValueError:
+            race = None
+        return {'source': url, 'race_id': race, **decision}
+    for url in urls:
+        try:
+            # After an actual write failure, a saved numbered card can still be
+            # read.  Do not acquire more raw data for unsaved candidates.
+            if exhausted:
+                race, _ = target(url)
+                if not (directory / race / 'racecard.json').is_file():
+                    deferred.append({'source': url, 'race_id': race,
+                                     'status': 'DEFERRED_INSUFFICIENT_STORAGE',
+                                     'stage': 'prepare', 'reason': 'prior_ENOSPC_partial_files_preserved'})
+                    continue
+            race, card = prepare(directory, url)
+            prepared.append((datetime.fromisoformat(card['off_at']), race, card))
+        except StorageAdmissionError as error:
+            deferred.append(source_deferral(url, error.decision))
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                exhausted = True
+                deferred.append(source_deferral(url, {'status': 'DEFERRED_INSUFFICIENT_STORAGE',
+                                 'stage': 'prepare', 'reason': 'ENOSPC_partial_files_preserved',
+                                 'partial_work_may_exist': True}))
+            else:
                 errors.append({'source': url, 'error': str(error)})
+        except ValueError as error:
+            errors.append({'source': url, 'error': str(error)})
     rows = []
     seen = set()
     for _, race, card in sorted(prepared, key=lambda item: item[0]):
@@ -365,6 +425,11 @@ def run(directory, urls, *, model='specialists'):
         card_path = race_dir / ('declarations-racecard.json' if early else 'racecard.json')
         stage_model = 'specialists' if early and model == 'openai' else model
         try:
+            reused = _completed_panel(directory, card_path, stage_model)
+            if exhausted and not reused:
+                deferred.append({'race_id': race, 'status': 'DEFERRED_INSUFFICIENT_STORAGE',
+                                 'stage': 'panel', 'reason': 'prior_ENOSPC_partial_files_preserved'})
+                continue
             value = run_panel(directory, card_path, stage_model)
             validate_panel_output(value, race, card, 'DECLARATIONS' if early else 'FINAL')
             rows.append({
@@ -376,8 +441,19 @@ def run(directory, urls, *, model='specialists'):
                 'runners': value['runners'], 'forecasters': len(value['forecasts']),
                 'tickets': sum(len(row['tickets']) for row in value['forecasts']),
                 'roundtable': value['roundtable'], 'saved_at': value['saved_at'],
+                'reused_existing': reused,
             })
-        except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
+        except StorageAdmissionError as error:
+            deferred.append({'race_id': race, **error.decision})
+        except OSError as error:
+            if error.errno == errno.ENOSPC:
+                exhausted = True
+                deferred.append({'race_id': race, 'status': 'DEFERRED_INSUFFICIENT_STORAGE',
+                                 'stage': 'panel', 'reason': 'ENOSPC_partial_files_preserved',
+                                 'partial_work_may_exist': True})
+            else:
+                errors.append({'race_id': race, 'error': str(error)})
+        except (ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
             errors.append({'race_id': race, 'error': str(error)})
     # Distinguish completed local-rule forecasts from independently executed API models.
     # Unknown legacy backends must never be counted as verified external inference.
@@ -400,7 +476,11 @@ def run(directory, urls, *, model='specialists'):
             'unverified_finalized': sum(row['phase'] == 'FINAL' and not row['verified_api_panel'] for row in rows),
             'local_finalized_pending_certification': sum(row['phase'] == 'FINAL' and row['model_backend'] == 'local_rules' for row in rows),
             'finalized': sum(row['phase'] == 'FINAL' for row in rows),
-            'declarations': sum(row['phase'] == 'DECLARATIONS' for row in rows), 'races': rows, 'errors': errors}
+            'declarations': sum(row['phase'] == 'DECLARATIONS' for row in rows),
+            'reused_existing_races': sum(row['reused_existing'] for row in rows),
+            'newly_completed_races': sum(not row['reused_existing'] for row in rows),
+            'races': rows, 'errors': errors, 'deferred': deferred,
+            'storage_exhausted': exhausted}
 
 
 def main():
@@ -411,7 +491,7 @@ def main():
     args = parser.parse_args()
     report = run(args.out, list(dict.fromkeys(args.url)), model=args.model)
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return int(bool(report['errors']))
+    return int(bool(report['errors'] or report['deferred']))
 
 
 if __name__ == '__main__':

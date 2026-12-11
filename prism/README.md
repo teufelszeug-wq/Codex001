@@ -1,6 +1,15 @@
 # PRISM Development Master Plan v3
 
-Latest operational evidence: [December11 evening handoff](docs/LOCAL_OPERATIONS_20261211_2110.md)
+Current handoff: [December12 early-morning audit](docs/LOCAL_OPERATIONS_20261212.md)
+and [measured state](reports/local-operations-20261212.json).
+Four retained PRE_DAY races /152 IDs /28 pages remain successful. Twenty other
+ordinary NAR races missed their pre-day deadline in this configured ledger;
+later work cannot relabel them PRE_DAY. New writes have configurable storage
+admission and structured deferral; existing reads and result observation remain
+available. Local regression passed1229 Python /175 Node, no failures/skips.
+Notion reauthentication, JRA403,17Pending results and PRODUCTION remain open.
+
+Retained operational evidence: [December11 evening handoff](docs/LOCAL_OPERATIONS_20261211_2110.md)
 and [measured results](reports/local-operations-20261211T2110.json).
 Kochi12/Saga12 add 76 new IDs and two PRE_DAY papers / 14 viewed pages.
 Together with the retained morning mains, December12 now has four races /

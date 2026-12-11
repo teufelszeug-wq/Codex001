@@ -1,0 +1,567 @@
+{
+  "schema": "prism.local_operations/v12-0310",
+  "operation_day_jst": "2026-12-12",
+  "observed_at": "2026-12-11T18:39:00.994278+00:00",
+  "observed_at_jst": "2026-12-12T03:39:00.994278+09:00",
+  "source_head_before": "12407a40f2ec624cf78bf51601a06aa35dfa29aa",
+  "previous_snapshot": "local-operations-20261211T2110.json",
+  "resumed_after_clock_advance": {
+    "audit_start_utc": "2026-12-11T12:37:44+00:00",
+    "next_observed_clock_utc": "2026-12-11T18:16:48+00:00",
+    "interruption_reason": "UNVERIFIED; no cause established by available evidence.",
+    "operation_date_reselected_from_real_JST_clock": true
+  },
+  "new_forecasts": 0,
+  "new_model_executions": 0,
+  "new_papers": 0,
+  "new_page_view_receipts": 0,
+  "new_dialogues": 0,
+  "new_settlements": 0,
+  "new_reviews": 0,
+  "real_purchases": 0,
+  "generation_api_requests": 0,
+  "predictive_performance": "UNVALIDATED",
+  "adopted_rules": 0,
+  "formal_completion": false,
+  "production_certified": false,
+  "current_canonical_scope": {
+    "races": 4,
+    "saved_editions": 8,
+    "unique_execution_ids": 152,
+    "programs_per_edition": 19,
+    "program_version": "1.0.1",
+    "retained_published_papers": 4,
+    "retained_paper_pages": 28,
+    "artifact_bytes": 16080172,
+    "all_agent_diagnoses": 1748,
+    "final_ticket_points_100yen": 34,
+    "final_reasoned_skips": 42,
+    "current_scope_original_files_checked_unchanged": 236,
+    "new_replay_executions": 0,
+    "ML_inferences_confirmed_this_run": 0,
+    "local_LLM_dialogues_confirmed_this_run": 0,
+    "video_analysis_claimed_from_page_views": 0
+  },
+  "official_today": {
+    "ordinary_NAR_links": 24,
+    "BANEI_links_separate": 12,
+    "normal_model_BANEI_runs": 0,
+    "retained_forecast_races": 4,
+    "remaining_initial_final_missing": 20,
+    "deadline_missing_in_configured_canonical_scope_only": [
+      {
+        "race_id": "20261212-NAR-KOCHI-01",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-02",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-03",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-04",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-05",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-06",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-07",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-08",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-09",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-10",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-01",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-02",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-03",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-04",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-05",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-06",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-07",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-08",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-09",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-10",
+        "status": "CRITICAL_CONFIRMED_ITEM",
+        "basis": "No initial/final in the configured canonical history after prior-day deadline",
+        "deadline_jst": "2026-12-11T23:59:59+09:00",
+        "scope": "configured_history_only_not_external_or_unavailable_sources",
+        "first_exists": false,
+        "final_exists": false,
+        "race_directory_exists": false,
+        "paper_directory_exists": false,
+        "publication_receipt_exists": false
+      }
+    ],
+    "old_Nakayama12_deadline_critical_retained": true,
+    "unavailable_JRA_not_expanded_to_failed_races": true
+  },
+  "fresh_four_observations": {
+    "verified_fetches": 4,
+    "changed_raw_source_SHAs": 4,
+    "material_input_changes_in_acquired_parsed_fields": 0,
+    "new_UPDATE_versions": 0,
+    "new_supplemental_papers": 0,
+    "new_sources_kept_separate_from_original_forecast_binding": true,
+    "rows": [
+      {
+        "race_id": "20261212-NAR-KOCHI-11",
+        "status": "FRESH_FETCH_VERIFIED",
+        "captured_at": "2026-12-11T18:22:41.219705+00:00",
+        "source_sha256": "ed121b79afcbfef8098ceb63075ac29e9111881a8d68f3e80ff5efcfcfdd326f",
+        "original_source_sha256": "a3b35870962aaa33f63f4bcb729ef24963b5d2f82168156b754ea41e1485c16d",
+        "material_changed": false,
+        "changed_fields": []
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-11",
+        "status": "FRESH_FETCH_VERIFIED",
+        "captured_at": "2026-12-11T18:22:41.966923+00:00",
+        "source_sha256": "54aa277c92275f8b1391605eb6a6e220781f013d3ed0cdd77dda9e57d6dea2c4",
+        "original_source_sha256": "efbdff391a8a92b115ee2d3a441c26227b7b22de6dda7ffebf13af95604a5eb6",
+        "material_changed": false,
+        "changed_fields": []
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-12",
+        "status": "FRESH_FETCH_VERIFIED",
+        "captured_at": "2026-12-11T18:22:43.202153+00:00",
+        "source_sha256": "3505d888cdc970d63fc6e5ac54503ff12fe12423c970510a81105224115eaa58",
+        "original_source_sha256": "50407dda9b30674caf54a791393f122a9454e8982db8df11f5f5e9e7941bb891",
+        "material_changed": false,
+        "changed_fields": []
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-12",
+        "status": "FRESH_FETCH_VERIFIED",
+        "captured_at": "2026-12-11T18:22:44.104768+00:00",
+        "source_sha256": "de1b3445638085483905520e5932b0cd11dd20596acf15029b170c0694da64b2",
+        "original_source_sha256": "e77c1854ae4295fb215b5cd4cb3f203f40f5c35f326c2daf123eb3b4fbdcca8e",
+        "material_changed": false,
+        "changed_fields": []
+      }
+    ]
+  },
+  "JRA": {
+    "dates": [
+      "2026-12-12",
+      "2026-12-13"
+    ],
+    "candidate_count": 0,
+    "urls": {},
+    "errors": [
+      "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dli00%2FF3: HTTP Error 403: Forbidden"
+    ],
+    "status": "INCOMPLETE"
+  },
+  "Notion": {
+    "plan": "UNAUTHORIZED_REAUTH_REQUIRED",
+    "people": "UNAUTHORIZED_REAUTH_REQUIRED",
+    "progress_sync": "UNSENT_DRAFT",
+    "cached_source_versions_and_unconfirmed_attributes_retained": true
+  },
+  "storage_fix": {
+    "default_reserve_bytes": 20000000,
+    "default_new_forecast_estimate_bytes": 20000000,
+    "unit": "decimal_bytes",
+    "estimates_not_space_reservation": true,
+    "common_config_optional_policy_keys": [
+      "reserve_bytes",
+      "new_forecast_bytes"
+    ],
+    "explicit_config_propagates_to_child_environment": true,
+    "new_source_admission_before_mkdir_and_fetch": true,
+    "panel_write_admission": true,
+    "ENOSPC_remaining_new_work_deferred_partials_kept": true,
+    "fresh_UPDATE_source_kept_if_deferred": true,
+    "reused_count_separate_from_newly_completed": true,
+    "unresolved_exit_code": 1,
+    "runtime_storage_status": "INCOMPLETE",
+    "global_access_or_settle_gate": false,
+    "publication_renderer_admission_remaining": true
+  },
+  "real_storage_proofs": {
+    "mixed_reused_existing_races": 1,
+    "mixed_newly_completed": 0,
+    "mixed_new_candidate_deferred": 1,
+    "queue_unique_deferred_candidates": 20,
+    "mixed_candidate_also_in_queue_not_added": true,
+    "new_network_fetches_or_model_calls_in_queue": 0,
+    "new_race_directories": 0,
+    "old_four_race_files_unchanged": 236,
+    "database_sha256_unchanged": "d11712bab33535827e5f9bace02e7655216ea3a93809382f5fee000322338c6e",
+    "new_forecast_execution_IDs_from_proof": 0
+  },
+  "pending_result_retries": {
+    "first_heavy_helper_network_requests": 0,
+    "first_attempt_local_capacity_errors": 17,
+    "first_failure_receipt_retained": true,
+    "lightweight_real_fetches": 17,
+    "fresh_pending": 17,
+    "lightweight_fetch_errors": 0,
+    "new_settlements": 0,
+    "new_reviews": 0,
+    "database_unchanged": true,
+    "previous_completed_scope_races": 6,
+    "previous_completed_scope_editions": 7,
+    "previous_completed_scope_reviews": 133
+  },
+  "dialogue_provenance": {
+    "retained_original_turns": 370,
+    "original_direct_ID_references": 272,
+    "original_editorial_null_single_IDs": 98,
+    "previous_post_final_annotations": 52,
+    "new_post_final_input_set_annotations": 46,
+    "new_metadata_window": "RACE_DAY_PRE_METADATA_ONLY",
+    "all_originals_unchanged": true,
+    "no_existing_final_readoption": true,
+    "no_new_dialogue_or_training_count": true,
+    "forward_v2_code_remains_forward_only": true
+  },
+  "recovery_evidence": {
+    "prior_probe_operation_date": "2026-12-11",
+    "ZIP_entries_verified": 167,
+    "ZIP_only_reparsed_races": 2,
+    "saved_editions_source_links_checked": 4,
+    "original_content_reads": 0,
+    "current_API_failures_when_original_paths_hidden": 2,
+    "production_portable_resolver_implemented": false,
+    "complete_database_or_catalog_restore_verified": false,
+    "models_reexecuted": 0
+  },
+  "software_tests": {
+    "python_regular": 1229,
+    "node": 175,
+    "reported_local_native_subtests": 0,
+    "failures": 0,
+    "skips": 0,
+    "auxiliary_duplicates_not_added": 20,
+    "new_storage_tests": 18,
+    "source_file_count": 343,
+    "source_tree_sha256": "2fc4f3f04c26d9f4da18d95f9db8ea761a111f09c1e40e3a3fcd8e8a44c84e0b",
+    "report_sha256": "339d847174c91b3526839272c418396ea4144d67f30251054f73bfcc321d2293",
+    "prior_test_fixture_failure_retained": true,
+    "prior_failure_cause": "New CLI mock omitted preflight.issues; fixed fixture, not a weakened runtime check.",
+    "GitHub_latest_commit": "PENDING_PUBLICATION"
+  },
+  "milestones": {
+    "M-LOCAL.0": {
+      "stage": "VERIFIED",
+      "scope": "API optional software and actual zero-API specialist runs"
+    },
+    "M-LOCAL.1": {
+      "stage": "EXECUTED",
+      "remaining": "JRA403, full official coverage"
+    },
+    "M-LOCAL.2": {
+      "stage": "EXECUTED",
+      "remaining": "Unrecovered assets and Notion character attributes"
+    },
+    "M-LOCAL.3": {
+      "stage": "VERIFIED",
+      "scope": "19 distinct programs computation/provenance only",
+      "remaining": "Predictive performance and full specialist evidence"
+    },
+    "M-LOCAL.4": {
+      "stage": "EXECUTED",
+      "remaining": "Validated rule adoption and measurable learning gain"
+    },
+    "M-LOCAL.5": {
+      "stage": "EXECUTED",
+      "remaining": "Naturalness and deduplicated training proof; dialogue is assembled"
+    },
+    "M-LOCAL.6": {
+      "stage": "IMPLEMENTED",
+      "scope": "Existing local video code and regression tests; routine video coverage unverified",
+      "remaining": "Routine evidence collection and separate BANEI execution"
+    },
+    "M-LOCAL.7": {
+      "stage": "VERIFIED",
+      "scope": "Four retained PRE_DAY papers /28 actual page views; no new paper or new page view in this audit.",
+      "remaining": "All-race day-before deadlines"
+    },
+    "M-LOCAL.8": {
+      "stage": "EXECUTED",
+      "remaining": "17 unavailable official results and Sunday JRA result scope"
+    },
+    "M-LOCAL.9": {
+      "stage": "EXECUTED",
+      "remaining": "20 confirmed scoped pre-day misses, permanent storage, relocated raw production resolver, Notion, actual7/30days; PRODUCTION open."
+    }
+  },
+  "PhaseA_F_scoped_snapshot": {
+    "A": {
+      "stage": "VERIFIED",
+      "scope": "Preserve prior foundation gate; current config/original references and saved input provenance only.",
+      "historical_asset_gate_not_closed": true
+    },
+    "B": {
+      "stage": "EXECUTED",
+      "scope": "Saved19 program calculations; predictive performance remainsUNVALIDATED."
+    },
+    "C": {
+      "stage": "EXECUTED",
+      "scope": "PROGRAM_ASSEMBLED dialogue, dedup reviews, separate later annotations; no new independentLLM or rule adoption."
+    },
+    "D": {
+      "stage": "EXECUTED",
+      "scope": "Retained software/replay/settlement proofs; full January/historical and predictive acceptance not closed."
+    },
+    "E": {
+      "stage": "EXECUTED",
+      "scope": "4PRE_DAY papers28pages verified;20other pre-day misses and oldNakayama12Critical remain."
+    },
+    "F": {
+      "stage": "EXECUTED",
+      "scope": "Shared startup/lock/storage admission only; reader/release/full unattended operation not certified."
+    }
+  },
+  "M_LOCAL_9_R1_R8": {
+    "R1": {
+      "stage": "VERIFIED",
+      "scope": "Shared config/actual date/source/Python checks; explicit selected config propagated."
+    },
+    "R2": {
+      "stage": "VERIFIED",
+      "scope": "Configured originals and current4races236files only; not whole global archive."
+    },
+    "R3": {
+      "stage": "EXECUTED",
+      "scope": "Primary sole-writer/lock; no new forecasts; task schedules not continuity proof."
+    },
+    "R4": {
+      "stage": "EXECUTED",
+      "scope": "Latest source without deleting partial edits; actual date rollover guard honored."
+    },
+    "R5": {
+      "stage": "EXECUTED",
+      "scope": "Retained bootstrap/history/context restore and ZIP-only source proof; production relocated raw resolver/DB restore still open."
+    },
+    "R6": {
+      "stage": "VERIFIED",
+      "scope": "Reused/deferred/incomplete and scoped deadlineCritical kept separate from source access."
+    },
+    "R7": {
+      "stage": "DESIGN",
+      "remaining": "Actual7consecutive full operational days."
+    },
+    "R8": {
+      "stage": "DESIGN",
+      "remaining": "Actual30consecutive full operational days."
+    }
+  },
+  "acceptance_counts": {
+    "formal_PRODUCTION_closed_this_run": 0,
+    "formal_PRODUCTION_total": 10,
+    "new_forward_races_this_run": 0,
+    "retained_forward_races_not_yet_off": 4,
+    "old_Pending_results": 17,
+    "scoped_new_pre_day_misses_confirmed": 20,
+    "older_Nakayama12_miss_not_retroclosed": true
+  },
+  "free_bytes": 31694848,
+  "remaining": [
+    "Obtain sufficient durable storage before admitting remaining20; any later issued paper must use actual RACE_DAY_PRE/POST time, never PRE_DAY.",
+    "Fresh JRA retry next normal09:10;403 remains source unavailable, not unchanged or total prediction failure.",
+    "17 official results still unavailable; heavy settlement must not erase lightweight observation path.",
+    "Production raw resolver for relocated manifests and fullDB/catalog restore remain incomplete.",
+    "Notion reauthentication/text sync, oldv4five raw/JCv3 gates, realvideo/full2026/performance/7and30days/PRODUCTION remain open."
+  ]
+}
