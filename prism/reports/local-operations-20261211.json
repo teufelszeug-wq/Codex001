@@ -361,5 +361,25 @@
       "stage": "DESIGN",
       "remaining": "Actual thirty-day continuity evidence"
     }
+  },
+  "github_ci": {
+    "verified_source_commit": "4018ad8175a733e5dfbd6f566db0e8ba64110851",
+    "report": "ci-verification-20261211.json",
+    "all_six_push_and_pr_runs_success": true,
+    "python_regular": 1211,
+    "python_native_subtests_separately": 252,
+    "node": 174,
+    "failures": 0,
+    "skips": 0,
+    "auxiliary_duplicate_cases_not_added": 20,
+    "initial_lxml_order_failure_preserved": true,
+    "production_certified": false
+  },
+  "automation_sync": {
+    "updated_prompts": 5,
+    "successful_update_responses": 5,
+    "readback_verified": 5,
+    "schedule_enabled_timezone_environment_unchanged": true,
+    "real_7_or_30_days_proven": false
   }
 }
