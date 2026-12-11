@@ -213,7 +213,10 @@
     "source_file_count": 341,
     "source_tree_sha256": "5ed3121acc25969119454c547e37d02b9e82260a746cf270757bcc89ce3423c9",
     "report_sha256": "1171acd6e3966770a95e373203b376b5b6c2e97e4e4a0f34b0ace8bd79a774b5",
-    "github_CI_new_commit": "PENDING_PUBLICATION"
+    "github_CI_new_commit": "SUCCESS_ALL_6_AT_38ae8bcc0e5b79fb5508a0de957e33a80eccddfc",
+    "github_native_subtests_separately": 252,
+    "github_observed_at": "2026-12-11T12:29:27+00:00",
+    "github_evidence": "ci-verification-20261211T2110.json"
   },
   "milestones": {
     "M-LOCAL.0": {

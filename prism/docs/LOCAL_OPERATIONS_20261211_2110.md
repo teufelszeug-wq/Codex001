@@ -6,7 +6,7 @@
 
 新会話はPROGRAM_ASSEMBLEDの10議題197発言・生本文8,979字。独立LLM実対話/重複除外済訓練とはしない。全発言に人物来歴はあるが、52編集接続発言の単一実行IDが原文ではnullだった。145直接参照と区別し、元会話/最終を変更せず、21:19台に実一次19ID集合へのINPUT_SET_ONLY補注を別保存した。ADDED_POST_FINAL / NOT_ADOPTED_BY_EXISTING_FINALであり、当初から全ID完備だったとはしない。発言者本人のモデル実行も作らない。
 
-この不足を新生成会議で防ぐため、来歴schema v2で全turnのsource_initial_execution_idsを必須化。直接再話は当該一次ID、司会/質問はINITIAL_PANEL_CONTEXTの実一次ID集合を保存する。finalID借用、空/重複/欠落、不完全markerを拒否し、旧4会議370発言は無変更で検証した。回帰はPython1,211件・Node175件、失敗/skip0。旧CI失敗を含む[実証](../reports/ci-verification-20261211.json)は保持し、新コミットCIは実応答で別記する。
+この不足を新生成会議で防ぐため、来歴schema v2で全turnのsource_initial_execution_idsを必須化。直接再話は当該一次ID、司会/質問はINITIAL_PANEL_CONTEXTの実一次ID集合を保存する。finalID借用、空/重複/欠落、不完全markerを拒否し、旧4会議370発言は無変更で検証した。回帰はPython1,211件・Node175件、失敗/skip0。旧CI失敗を含む[実証](../reports/ci-verification-20261211.json)は保持。修正38ae8bcのpush/PR全6CI成功、運用統合はPython1,211通常件＋252 native subtestsを別計上、Node175件、失敗/skip0を[新CI実応答](../reports/ci-verification-20261211T2110.json)で確認した。
 
 新新聞2紙14面・PDF2本＋PNG14枚8,474,020 bytesを実生成・全PNG実表示・全文/RTL/全馬名/枠馬番/全19結論/100円券/座談会全文QA後にPRE_DAY発行。高知21:15:49.830991、佐賀21:20:43.563663 JST。高知署名後に来歴不足が判明したため既刊を変えず別訂正receipt、佐賀は補注付き署名を保存した。本文/印/券変更や再描画は0。本紙全頭診断26頭・最終18点×100円/理由付き見送り20件を掲載し、全19の全頭診断494件は台帳保持。朝のメイン2紙を合わせ12/12通常NARは4/24R・152ID・4紙28面、残20Rは未実行。ばんえい12Rは通常モデルへ投入していない。
 
