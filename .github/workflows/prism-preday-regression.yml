@@ -19,8 +19,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install test and HTML parser dependencies
-        run: python -m pip install pytest lxml
+      - name: Install PRISM runtime and test dependencies
+        run: python -m pip install './prism[research,paper,video,operations]' pytest
+      - name: Install Japanese publication fonts
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
       - name: Compile all PRISM modules and tests
         run: python -m compileall -q prism
       - name: Run full PRISM regression suite

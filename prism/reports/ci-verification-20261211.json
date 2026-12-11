@@ -1,0 +1,73 @@
+{
+  "schema": "prism.actual_ci_verification/v3",
+  "observed_at": "2026-12-11T06:28:39+00:00",
+  "source_commit": "efd0f99cb4a2c16117e6f63d8baded6855d09ce7",
+  "runs": [
+    {
+      "event": "push",
+      "id": 48727910460,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "event": "push",
+      "id": 48727910478,
+      "name": "PRISM prediction-to-preday regression",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "event": "push",
+      "id": 48727910516,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "event": "pull_request",
+      "id": 48727917120,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "event": "pull_request",
+      "id": 48727917028,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "event": "pull_request",
+      "id": 48727916992,
+      "name": "PRISM operational integration",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "confirmed_failure": {
+    "job_id": 149789887870,
+    "cause": "Node shared-feedback tests spawn Python before runtime dependency installation; lxml is unavailable.",
+    "node_failed": 9,
+    "fix": "Install existing PRISM runtime/test extras before the Node contract step.",
+    "local_reproduction": {
+      "before_exit": 1,
+      "before_failed": 9,
+      "after_exit": 0,
+      "after_passed": 9,
+      "skipped": 0
+    },
+    "local_receipt": "verification/ci-dependency-reproduction/receipt.json"
+  },
+  "preday_prior": {
+    "run_id": 48727910478,
+    "conclusion": "success",
+    "python_passed": 1108,
+    "python_skipped": 14,
+    "native_subtests": 252,
+    "coverage_change": "Install full runtime extras and Japanese fonts; browser integration remains covered by the separate Debian operational job."
+  },
+  "recovery_status": "PENDING_NEW_COMMIT_CI",
+  "production_certified": false
+}
