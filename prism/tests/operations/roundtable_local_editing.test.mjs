@@ -37,6 +37,7 @@ test('major-race editing adds distinct topics while preserving diagnosis, bets a
     'DIAGNOSIS', 'COURSE', 'INFORMATION', 'CASE', 'PEDIGREE', 'RIDER', 'RISK', 'BETS',
   ]);
   assert.equal(roundtable.generation.independent_model_utterances, false);
+  assert.equal(roundtable.generation.evidence_provenance_schema, 'prism.roundtable_evidence_provenance/v2');
   assert.ok(roundtable.topics.flatMap(row => row.turns).every(turn =>
     turn.character_id === turn.speaker_id && turn.generation_mode === 'PROGRAM_ASSEMBLED'));
   assert.equal(new Set(roundtable.topics.find(row => row.id === 'BETS').turns
@@ -94,6 +95,10 @@ test('major-race editing adds distinct topics while preserving diagnosis, bets a
       value => { value.topics[0].turns[0].character_provenance.settings_version = 'f'.repeat(64); },
       value => { value.topics[0].turns[0].character_provenance.confirmed_voice = 'invented'; },
       value => { value.topics[0].turns[0].evidence_basis.initial_execution_id = 'invented'; },
+      value => { delete value.topics[0].turns[0].evidence_basis.source_initial_execution_ids; },
+      value => { value.topics[0].turns[0].evidence_basis.source_initial_execution_ids = []; },
+      value => { value.topics[0].turns[0].evidence_basis.source_scope = 'SPEAKER_FORECAST'; },
+      value => { delete value.generation.evidence_provenance_schema; },
       value => { value.topics[0].turns[0].character_id = 'RIO-REPORTER-01'; },
       value => { value.topics[0].turns[0].generation_mode = 'INDEPENDENT_MODEL'; },
       value => { value.character_registry.participants[0].profile_status = null; },
@@ -102,6 +107,37 @@ test('major-race editing adds distinct topics while preserving diagnosis, bets a
       mutate(corrupt);
       assert.throws(() => validateRoundtable(corrupt, initial, roster), /provenance|canonical cached sources/);
     }
+  });
+
+  await t.test('ties every editorial turn to the frozen initial panel without borrowing final executions', () => {
+    const initialIds = initial.records.map(record => record.execution_id);
+    const finalId = final.records[0].execution_id;
+    assert.ok(!initialIds.includes(finalId));
+    for (const turn of roundtable.topics.flatMap(topic => topic.turns)) {
+      assert.deepEqual(turn.evidence_basis.source_initial_execution_ids,
+        turn.execution_id ? [turn.execution_id] : initialIds);
+      assert.equal(turn.evidence_basis.source_scope,
+        turn.execution_id ? 'SPEAKER_FORECAST' : 'INITIAL_PANEL_CONTEXT');
+      if (!turn.execution_id) assert.equal(turn.evidence_basis.initial_execution_id, null);
+    }
+    for (const ids of [[finalId], [initialIds[0]], [...initialIds, initialIds[0]]]) {
+      const corrupt = structuredClone(roundtable);
+      corrupt.topics[0].turns[0].evidence_basis.source_initial_execution_ids = ids;
+      assert.throws(() => validateRoundtable(corrupt, initial, roster), /evidence provenance/);
+    }
+    const previous = structuredClone(roundtable);
+    delete previous.generation.evidence_provenance_schema;
+    for (const turn of previous.topics.flatMap(topic => topic.turns)) {
+      delete turn.evidence_basis.source_scope;
+      delete turn.evidence_basis.source_initial_execution_ids;
+    }
+    const original = JSON.stringify(previous);
+    assert.equal(validateRoundtable(previous, initial, roster), previous);
+    assert.equal(JSON.stringify(previous), original);
+    const duplicateInitial = structuredClone(initial);
+    duplicateInitial.records[1].execution_id = duplicateInitial.records[0].execution_id;
+    assert.throws(() => buildRoundtable({ initial: duplicateInitial, comparison: final.metadata.review, roster, now }),
+      /initial execution IDs missing or duplicated/);
   });
 
   await t.test('uses the canonical cache when roster character metadata is missing and records reauthentication gaps', () => {
@@ -131,6 +167,7 @@ test('major-race editing adds distinct topics while preserving diagnosis, bets a
   await t.test('reads legacy originals without adding new provenance or changing the stored object', () => {
     const legacy = structuredClone(roundtable);
     delete legacy.generation.character_provenance_schema;
+    delete legacy.generation.evidence_provenance_schema;
     legacy.character_registry = { version: legacy.character_registry.version,
       source: legacy.character_registry.source, participants: legacy.character_registry.participants.map(row => ({
         speaker_id: row.speaker_id, name: row.name, specialty: row.specialty, profile_status: row.profile_status,
@@ -142,5 +179,8 @@ test('major-race editing adds distinct topics while preserving diagnosis, bets a
     const original = JSON.stringify(legacy);
     assert.equal(validateRoundtable(legacy, initial, roster), legacy);
     assert.equal(JSON.stringify(legacy), original);
+    const incompleteExtension = structuredClone(legacy);
+    incompleteExtension.generation.evidence_provenance_schema = 'prism.roundtable_evidence_provenance/v2';
+    assert.throws(() => validateRoundtable(incompleteExtension, initial, roster), /complete character and turn provenance/);
   });
 });

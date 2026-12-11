@@ -7,6 +7,7 @@ const EDITOR = 'PRISM-EDITOR-01';
 const REPORTER = 'RIO-REPORTER-01';
 const REGISTRY_SOURCE = 'https://app.notion.com/p/e4615cdcad494bf7a177c7708b5fe627';
 const PROVENANCE_SCHEMA = 'prism.roundtable_character_provenance/v1';
+const EVIDENCE_PROVENANCE_SCHEMA = 'prism.roundtable_evidence_provenance/v2';
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const compact = value => value?.replace(/\s/g, '');
 const offsetTime = value => typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value));
@@ -133,6 +134,26 @@ function selectVoice(records, horse, home, used) {
   return byUse(specialists.filter(record => runnerKey(record.picks[0]) === identity)) ??
     byUse(specialists.filter(record => record.picks.some(pick => runnerKey(pick) === identity))) ??
     byUse(specialists) ?? home;
+}
+
+function evidenceBasis(initial, turn, withSourceIds = false) {
+  const basis = {
+    kind: turn.execution_id ? 'SAVED_FORECAST_REPHRASE' : 'EDITORIAL_CONNECTIVE',
+    initial_sha256: initial.content_sha256, initial_saved_at: initial.saved_at,
+    initial_execution_id: turn.execution_id ?? null,
+  };
+  if (withSourceIds) {
+    const panelIds = initial.records.map(record => record.execution_id);
+    if (!panelIds.length || panelIds.some(id => typeof id !== 'string' || !id.trim()) ||
+        new Set(panelIds).size !== panelIds.length) {
+      throw new Error('roundtable initial execution IDs missing or duplicated');
+    }
+    // Questions and transitions are editorial assembly of the saved panel.
+    // Cite that context without inventing a model execution for their speaker.
+    basis.source_scope = turn.execution_id ? 'SPEAKER_FORECAST' : 'INITIAL_PANEL_CONTEXT';
+    basis.source_initial_execution_ids = turn.execution_id ? [turn.execution_id] : panelIds;
+  }
+  return basis;
 }
 
 export function buildRoundtable({ initial, comparison, roster, now, extraTopics, characterSourceAccess }) {
@@ -280,17 +301,14 @@ export function buildRoundtable({ initial, comparison, roster, now, extraTopics,
   }
   statement(bets, editor, '意見が分かれた馬も候補に残し、各担当に最終判断を戻します。');
   for (const topic of topics) for (const turn of topic.turns) {
-    turn.evidence_basis = {
-      kind: turn.execution_id ? 'SAVED_FORECAST_REPHRASE' : 'EDITORIAL_CONNECTIVE',
-      initial_sha256: initial.content_sha256, initial_saved_at: initial.saved_at,
-      initial_execution_id: turn.execution_id ?? null,
-    };
+    turn.evidence_basis = evidenceBasis(initial, turn, true);
   }
   return {
     schema: 'prism.roundtable/v1', race_id: initial.race_id, initial_sha256: initial.content_sha256,
     mode: 'local_evidence_dialogue', facilitator_id: EDITOR, opened_at: openedAt, recorded_at: now(),
     generation: { method: 'EVIDENCE_PROGRAM_ASSEMBLY', independent_model_utterances: false,
       character_provenance_schema: PROVENANCE_SCHEMA,
+      evidence_provenance_schema: EVIDENCE_PROVENANCE_SCHEMA,
       description: '担当別に保存された予想を根拠として組み立てた編集会議。モデル同士の実発言ではない。' },
     character_registry: registry,
     topics,
@@ -329,6 +347,15 @@ export function validateRoundtable(roundtable, initial, roster) {
   const hasProvenance = roundtable.generation?.character_provenance_schema !== undefined ||
     roundtable.character_registry?.schema !== undefined ||
     roundtable.topics.some(topic => topic.turns?.some(turn => turn.character_provenance !== undefined || turn.evidence_basis !== undefined));
+  const hasSourceIds = roundtable.generation?.evidence_provenance_schema !== undefined ||
+    roundtable.topics.some(topic => topic.turns?.some(turn =>
+      turn.evidence_basis?.source_scope !== undefined || turn.evidence_basis?.source_initial_execution_ids !== undefined));
+  if (hasSourceIds && roundtable.generation?.evidence_provenance_schema !== EVIDENCE_PROVENANCE_SCHEMA) {
+    throw new Error('roundtable evidence provenance schema mismatch');
+  }
+  if (hasSourceIds && !hasProvenance) {
+    throw new Error('roundtable evidence provenance requires complete character and turn provenance');
+  }
   let canonicalPeople;
   if (hasProvenance) {
     const registry = characterRegistry(roster, roundtable.character_registry?.source_access);
@@ -349,11 +376,7 @@ export function validateRoundtable(roundtable, initial, roster) {
       const subject = runnerKey(turn);
       if (hasProvenance && (turn.character_id !== turn.speaker_id || turn.generation_mode !== 'PROGRAM_ASSEMBLED' ||
           !isDeepStrictEqual(turn.character_provenance, canonicalPeople.get(turn.speaker_id)?.character_provenance) ||
-          !isDeepStrictEqual(turn.evidence_basis, {
-            kind: turn.execution_id ? 'SAVED_FORECAST_REPHRASE' : 'EDITORIAL_CONNECTIVE',
-            initial_sha256: initial.content_sha256, initial_saved_at: initial.saved_at,
-            initial_execution_id: turn.execution_id ?? null,
-          }))) {
+          !isDeepStrictEqual(turn.evidence_basis, evidenceBasis(initial, turn, hasSourceIds)))) {
         throw new Error(`roundtable turn lacks matching character or evidence provenance: ${topic.id}/${turn.turn_id}`);
       }
       if (!person || person.name !== turn.name || typeof turn.text !== 'string' || !turn.text.trim() ||

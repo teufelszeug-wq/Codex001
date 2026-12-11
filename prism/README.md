@@ -1,11 +1,15 @@
 # PRISM Development Master Plan v3
 
-Latest operational evidence: [2026-12-11 measured handoff](docs/LOCAL_OPERATIONS_20261211.md)
-and [per-stage / per-forecaster results](reports/local-operations-20261211.json).
-December12 Kochi11 and Saga11 have 76 new specialist execution IDs and two
-PRE_DAY newspapers / 14 actually viewed pages. Six saved December6 NAR races /
-seven editions are newly settled into 133 reflections; 17 official results remain
-Pending. Predictive performance is UNVALIDATED and PRODUCTION remains open.
+Latest operational evidence: [December11 evening handoff](docs/LOCAL_OPERATIONS_20261211_2110.md)
+and [measured results](reports/local-operations-20261211T2110.json).
+Kochi12/Saga12 add 76 new IDs and two PRE_DAY papers / 14 viewed pages.
+Together with the retained morning mains, December12 now has four races /
+152 IDs / 28 pages; 20 ordinary NAR races remain unexecuted here.
+Editorial source references now have a forward-only schema; 52 old connective
+turns retain their original nulls with separate post-final input-set annotations.
+Local regression passed 1211 Python / 175 Node cases, no failures or skips.
+December6 retains six settled races / seven editions / 133 reflections and
+17 Pending results. Performance is UNVALIDATED; PRODUCTION remains open.
 
 The retained December5–6 weekend snapshot follows.
 Nineteen distinct local specialist programs run without API keys. JRA December
@@ -19,7 +23,7 @@ Saturday JRA covers 36 races / 81 editions / 1539 reflections. Per-race and
 all-edition virtual portfolios are separated; validated rule adoption is zero.
 New source-bound immutable inputs, exact archived models, lossless feedback
 storage and the [shared runtime entry](docs/OPERATIONS_RUNTIME.md) preserve originals.
-Latest verified CI regression: **1136 Python / 160 Node**, no failures or skips.
+Retained December6 CI regression: **1136 Python / 160 Node**, no failures or skips.
 
 Five roles run at staggered 03/09/15/21 JST times. Fresh JRA day data currently
 returns HTTP403 via GET, form POST and normal Chromium navigation: day updates

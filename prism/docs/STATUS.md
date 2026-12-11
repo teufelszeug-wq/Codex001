@@ -1,5 +1,17 @@
 # PRISM status — latest evidence 2026-12-11
 
+## Continuation — 2026-12-11 21:10 JST
+
+See [the evening record](LOCAL_OPERATIONS_20261211_2110.md) and
+[measured results](../reports/local-operations-20261211T2110.json).
+Two additional races add 76 IDs and 14 PRE_DAY pages, bringing December12 to
+four races / 152 IDs / 28 pages. Twenty ordinary NAR races remain unexecuted.
+All 76 scores/decisions replayed exactly. Future dialogue requires source IDs;
+52 existing connective turns retain null direct IDs with later input-set annotations,
+without rewriting the discussion or adopting a new final. Local regression passed
+1211 Python / 175 Node, failure/skip zero. Seventeen results remain Pending;
+JRA403, Notion reauthentication, predictive validation and actual7/30days remain open.
+
 ## Continuation — 2026-12-11 JST
 
 See [the current operational record](LOCAL_OPERATIONS_20261211.md) and
