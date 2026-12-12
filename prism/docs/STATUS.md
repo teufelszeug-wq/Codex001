@@ -1,5 +1,17 @@
 # PRISM status — latest evidence 2026-12-12
 
+## Continuation — 2026-12-12 09:10 JST
+
+See [actual09:10 cycle](LOCAL_OPERATIONS_20261212_0910.md) and
+[scoped measurements](../reports/local-operations-20261212T0910.json).
+JRA72official links recovered;1card parsed, no JRA forecast. Its accessible
+canonical ledger confirms36current-day pre-day misses; tomorrow36are not yet due.
+NAR Kochi11 adds19UPDATE IDs and one7-page RACE_DAY_PRE supplement, all PNGs viewed;
+four PRE_DAY papers stay unchanged. Kochi12 fresh UPDATE is capacity-deferred.
+Python1266 /Node175 pass. Explicit pinned Python source relocation is verified;
+automatic runtime/Node and fullDB/catalog recovery remain open.17results remain
+Pending, Notion requires reauthentication, performance and7/30days stay open.
+
 ## Continuation — 2026-12-12 03 JST
 
 See [current audit and repair](LOCAL_OPERATIONS_20261212.md) and

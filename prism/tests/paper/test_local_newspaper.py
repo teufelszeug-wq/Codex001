@@ -75,6 +75,29 @@ def test_provider_labels_keep_provisional_and_recorded_executions_distinct():
     assert publication_description({"scope": "RECORDED_MIXED_SPECIALISTS"})[0] == "専門予測実行版"
 
 
+@pytest.mark.parametrize("condition,expected", [(None, "馬場未公表"), ("重", "馬場重")])
+def test_front_exposes_observed_track_and_same_day_update_identity(condition, expected):
+    font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+    if not font.exists():
+        pytest.skip("Japanese font needed")
+    value = payload()
+    value["card"]["track_condition"] = condition
+    value["forecast"].update(version=3, saved_at="2026-11-29T09:20:00+09:00", metadata={"phase": "UPDATE"})
+    paper = Newspaper(value, font)
+    try:
+        paper.front()
+        front = comparison_text(paper.doc[0].get_text())
+        assert comparison_text(expected) in front
+        assert comparison_text("当日差分増刊・専門プログラム実行版") in front
+        assert comparison_text("当日更新第3版保存29日09:20JST") in front
+        assert all(comparison_text(r["horse_name"]) in front for r in value["card"]["runners"])
+        assert all(paper.doc[0].rect.contains(fitz.Rect(span["bbox"]))
+                   for block in paper.doc[0].get_text("dict")["blocks"]
+                   for line in block.get("lines", []) for span in line.get("spans", []))
+    finally:
+        paper.doc.close()
+
+
 def test_declarations_racecard_keeps_each_horses_diagnosis_when_numbers_are_null():
     font = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
     if not font.exists():

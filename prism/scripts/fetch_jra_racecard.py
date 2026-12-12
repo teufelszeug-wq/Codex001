@@ -154,16 +154,28 @@ def _capture_forecast_source(directory, race, requested, final, raw, decoded, ca
     return {'raw_source_path': str(raw_path), 'raw_source_metadata_path': str(metadata_path)}
 
 
-def verify_racecard_source(card):
-    """Require the exact saved response and collection record before inference."""
+def verify_racecard_source(card, *, source_resolver=None):
+    """Require saved source bytes; relocation needs an explicit pinned resolver."""
     raw_path = Path(card.get('raw_source_path', ''))
     metadata_path = Path(card.get('raw_source_metadata_path', ''))
-    if not raw_path.is_file() or not metadata_path.is_file():
-        raise ValueError('official racecard raw source or capture metadata missing')
-    raw = raw_path.read_bytes()
+    if source_resolver is None:
+        if not raw_path.is_file() or not metadata_path.is_file():
+            raise ValueError('official racecard raw source or capture metadata missing')
+        raw = raw_path.read_bytes()
+        metadata_text = metadata_path.read_text(encoding='utf-8')
+    else:
+        from restored_source import MAX_METADATA_BYTES, RestoredSourceResolver
+        if not isinstance(source_resolver, RestoredSourceResolver):
+            raise ValueError('explicit pinned RestoredSourceResolver required')
+        raw = source_resolver.read(card.get('raw_source_path'), max_bytes=3_000_000)
+        metadata_text = source_resolver.read(card.get('raw_source_metadata_path'),
+                                             max_bytes=MAX_METADATA_BYTES).decode('utf-8')
     if hashlib.sha256(raw).hexdigest() != card.get('source_sha256'):
         raise ValueError('official racecard source bytes do not match saved SHA')
-    metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
+    metadata = json.loads(metadata_text)
+    original_path_matches = (metadata.get('raw_path') == card.get('raw_source_path')
+                             if source_resolver is not None else
+                             Path(metadata.get('raw_path', '')).resolve() == raw_path.resolve())
     day, _, venue, _, _, number = racecard_identity(metadata.get('official_url', ''))
     identity = f'{day}-JRA-{venue}-{number:02d}'
     if (metadata.get('schema') != 'prism.official_racecard_source/v1'
@@ -172,7 +184,7 @@ def verify_racecard_source(card):
             or metadata.get('official_url') != card['official_url']
             or metadata.get('sha256') != card.get('source_sha256')
             or metadata.get('captured_at') != card.get('captured_at')
-            or Path(metadata.get('raw_path', '')).resolve() != raw_path.resolve()
+            or not original_path_matches
             or metadata.get('timestamp_basis') != 'observed_at_collection'):
         raise ValueError('official racecard capture metadata mismatch')
     observed = datetime.fromisoformat(metadata['captured_at'])

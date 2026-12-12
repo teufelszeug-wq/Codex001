@@ -23,14 +23,15 @@ RECORDED_SCOPES = {"RECORDED_API_FORECASTS", "RECORDED_LOCAL_SPECIALISTS", "RECO
 
 def publication_description(payload):
     scope = payload.get("scope")
+    prefix = ("当日差分増刊・" if payload.get("forecast", {}).get("metadata", {}).get("phase") == "UPDATE" else "")
     if scope == "DECLARATIONS_PREVIEW":
         return "出走確定前暫定版", "枠番・馬番未公表。保存済みの馬名による参考評価を掲載し、買い目は全担当見送り。番号確定後の最終版は別途発行。"
     if scope == "RECORDED_LOCAL_SPECIALISTS":
-        return "専門プログラム実行版", "担当別の固有プログラムを実行。構造検証済み、予測精度の検証は継続中。"
+        return prefix + "専門プログラム実行版", "担当別の固有プログラムを実行。構造検証済み、予測精度の検証は継続中。"
     if scope == "RECORDED_MIXED_SPECIALISTS":
-        return "専門予測実行版", "担当別の専門プログラムと個別モデルの保存原本を掲載。予測性能の評価は別途行う。"
+        return prefix + "専門予測実行版", "担当別の専門プログラムと個別モデルの保存原本を掲載。予測性能の評価は別途行う。"
     if scope == "RECORDED_API_FORECASTS":
-        return "個別モデル実行版", "個別モデルの実行記録と保存済み予想を掲載。実行の確認と予測精度の評価は別に扱う。"
+        return prefix + "個別モデル実行版", "個別モデルの実行記録と保存済み予想を掲載。実行の確認と予測精度の評価は別に扱う。"
     return "編集部暫定版", "未実行・未検証の担当は各面に明記。参考印は保存された担当別計算から掲載。"
 
 
@@ -369,7 +370,12 @@ class Newspaper:
         course = card["course"]
         surface = {"TURF": "芝", "DIRT": "ダート", "JUMP": "障害", "BANEI": "ばんえい"}[course["surface"]]
         off = datetime.fromisoformat(card["off_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Tokyo"))
-        self.vertical(page, f"{surface}{course['distance_m']}米　発走{off:%H:%M}　出走{len(runners)}頭",
+        forecast = self.payload["forecast"]
+        update = ""
+        if forecast.get("metadata", {}).get("phase") == "UPDATE":
+            saved = datetime.fromisoformat(forecast["saved_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("Asia/Tokyo"))
+            update = f"　当日更新第{forecast['version']}版　保存{saved:%d日%H:%M}JST"
+        self.vertical(page, f"{surface}{course['distance_m']}米　馬場{card.get('track_condition') or '未公表'}　発走{off:%H:%M}　出走{len(runners)}頭{update}",
                       430, 55, 145, 185, 12)
         span = (WIDTH - 70) / len(runners)
         for index, horse in enumerate(sorted(runners, key=lambda r: r.get("horse_no") or r["horse_id"])):

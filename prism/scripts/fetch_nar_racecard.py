@@ -268,18 +268,34 @@ def _capture_forecast_source(directory, requested_url, final_url, body, captured
             'raw_source_metadata_path': str(metadata_path)}
 
 
-def verify_racecard_source(card):
-    """Bind a normalized NAR card to its exact retained pre-off response."""
+def verify_racecard_source(card, *, source_resolver=None):
+    """Bind a card to its retained response, optionally in a pinned restore.
+
+    A supplied RestoredSourceResolver reads unchanged original path strings
+    through an explicit manifest/root. There is no automatic relocation.
+    """
     raw_path = Path(card.get('raw_source_path', ''))
     metadata_path = Path(card.get('raw_source_metadata_path', ''))
-    if (raw_path.is_symlink() or metadata_path.is_symlink()
-            or not raw_path.is_file() or not metadata_path.is_file()):
-        raise ValueError('official NAR raw source or capture metadata missing or symlinked')
-    with raw_path.open('rb') as stream:
-        raw = stream.read(MAX_SOURCE_BYTES + 1)
+    if source_resolver is None:
+        if (raw_path.is_symlink() or metadata_path.is_symlink()
+                or not raw_path.is_file() or not metadata_path.is_file()):
+            raise ValueError('official NAR raw source or capture metadata missing or symlinked')
+        with raw_path.open('rb') as stream:
+            raw = stream.read(MAX_SOURCE_BYTES + 1)
+        metadata = metadata_path.read_text(encoding='utf-8')
+    else:
+        from restored_source import MAX_METADATA_BYTES, RestoredSourceResolver
+        if not isinstance(source_resolver, RestoredSourceResolver):
+            raise ValueError('explicit pinned RestoredSourceResolver required')
+        raw = source_resolver.read(card.get('raw_source_path'), max_bytes=MAX_SOURCE_BYTES)
+        metadata = source_resolver.read(card.get('raw_source_metadata_path'),
+                                        max_bytes=MAX_METADATA_BYTES).decode('utf-8')
     if not raw or len(raw) > MAX_SOURCE_BYTES or sha256(raw).hexdigest() != card.get('source_sha256'):
         raise ValueError('official NAR source bytes do not match saved SHA or byte limit')
-    snapshot = json.loads(metadata_path.read_text(encoding='utf-8'))
+    snapshot = json.loads(metadata)
+    original_path_matches = (snapshot.get('body_path') == card.get('raw_source_path')
+                             if source_resolver is not None else
+                             Path(snapshot.get('body_path', '')).resolve() == raw_path.resolve())
     identity = racecard_identity(card['official_url'])
     date, venue, race = identity
     race_id = f'{date.replace("-", "")}-NAR-{VENUES[venue][1]}-{race:02d}'
@@ -291,7 +307,7 @@ def verify_racecard_source(card):
             or snapshot.get('official_url') != card['official_url']
             or snapshot.get('source_sha256') != card.get('source_sha256')
             or snapshot.get('captured_at') != card.get('captured_at')
-            or Path(snapshot.get('body_path', '')).resolve() != raw_path.resolve()
+            or not original_path_matches
             or snapshot.get('encoding') != 'utf-8-sig'
             or snapshot.get('mode') != 'LIVE_FETCH'
             or snapshot.get('response_identity_verified') is not True

@@ -1,6 +1,14 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December12 early-morning audit](docs/LOCAL_OPERATIONS_20261212.md)
+Current handoff: [December12 09:10 cycle](docs/LOCAL_OPERATIONS_20261212_0910.md)
+and [measured state](reports/local-operations-20261212T0910.json).
+JRA access recovered to72official links; one18-horse card is parsed, no new JRA
+forecast. Kochi11 adds one same-day UPDATE /19IDs and a signed7-page supplement;
+four PRE_DAY papers stay unchanged. Kochi12 is capacity-deferred with fresh input
+retained. Python1266 /Node175 pass. Explicit pinned Python restored-source
+verification is implemented; automatic/fullDB restoration remains open.
+
+Earlier03JST handoff: [December12 early-morning audit](docs/LOCAL_OPERATIONS_20261212.md)
 and [measured state](reports/local-operations-20261212.json).
 Four retained PRE_DAY races /152 IDs /28 pages remain successful. Twenty other
 ordinary NAR races missed their pre-day deadline in this configured ledger;

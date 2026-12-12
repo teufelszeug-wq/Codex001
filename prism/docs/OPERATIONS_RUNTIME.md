@@ -1,5 +1,7 @@
 # 共通起動入口
 
+移設した原文を検証する明示Python APIは[RESTORED_SOURCES.md](RESTORED_SOURCES.md)を参照。共通入口による自動移設・全DB/catalog復旧とは別の限定機能である。
+
 `scripts/operations_runtime.py` は既存原本を読み取り、既存の `run_race_day.py` へ処理を渡す。初回は report-only。原本の復元・空historyの作成・外部公開は行わない。
 
 設定は `--config`、`PRISM_OPERATIONS_CONFIG`、`$XDG_CONFIG_HOME/prism/operations.json`（未設定時は `~/.config/prism/operations.json`）の順で選ぶ。標準場所からprivate設定へのsymlinkも使える。相対パスは実設定ファイルのあるディレクトリ基準。cwdに依存しない。
