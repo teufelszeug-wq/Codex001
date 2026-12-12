@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from lxml import html
-from fetch_jra_racecard import racecard_identity as jra_identity, read_jra
+from fetch_jra_racecard import (MAX_SOURCE_BYTES, racecard_identity as jra_identity,
+                               read_jra, validate_source_byte_limit)
 from fetch_nar_racecard import racecard_identity as nar_identity, VENUES
 from jra_forecast_card import date_digits, nodes, number, text
 
@@ -224,12 +225,18 @@ def _encoding_for(raw, decoded):
     raise ValueError('cannot preserve the official JRA response decoding')
 
 
-def fetch(url, timeout=15, raw_dir=None):
+def fetch(url, timeout=15, raw_dir=None, *, max_source_bytes=MAX_SOURCE_BYTES):
+    max_source_bytes = validate_source_byte_limit(max_source_bytes)
     snapshot = None
     host = urlsplit(url).hostname
     if host in {'jra.go.jp', 'www.jra.go.jp'}:
         identity = jra_identity(url, result=True)
-        final_url, raw, body = read_jra(url, timeout)
+        if max_source_bytes == MAX_SOURCE_BYTES:
+            final_url, raw, body = read_jra(url, timeout)
+        else:
+            final_url, raw, body = read_jra(url, timeout, max_source_bytes=max_source_bytes)
+        if len(raw) > max_source_bytes:
+            raise ValueError('result source too large')
         if jra_identity(final_url, result=True) != identity:
             raise ValueError('JRA response changed result identity')
         captured_at = datetime.now(timezone.utc).isoformat()
@@ -245,8 +252,8 @@ def fetch(url, timeout=15, raw_dir=None):
             final_url = response.geturl()
             if nar_identity(final_url, result=True) != identity:
                 raise ValueError('NAR response changed result identity')
-            raw = response.read(3_000_001)
-        if len(raw) > 3_000_000:
+            raw = response.read(max_source_bytes + 1)
+        if len(raw) > max_source_bytes:
             raise ValueError('result source too large')
         captured_at = datetime.now(timezone.utc).isoformat()
         if raw_dir is not None:

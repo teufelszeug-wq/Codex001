@@ -33,6 +33,16 @@ before its write. Larger outputs fail without pretending the raw was absent.
 The model's separate20M+20M admission is unchanged. Neither check reserves space
 or guarantees later writes. ENOSPC preserves partials and stops later requests.
 
+For result-only work, `--result-max-source-bytes 1000000` explicitly tightens
+the HTTP response read cap to1,000,000 bytes. The result fetcher reads at most
+the selected cap plus one byte and rejects excess bytes before raw capture,
+decoding or parsing. Admission uses that actual enforced cap, giving a
+21,600,000-byte request budget with the default20,000,000-byte reserve.
+The default raw cap stays3,000,000 bytes; card observation and the model's
+40,000,000-byte policy are unchanged. An oversized response is unavailable,
+not a verified Pending. Tightening this limit does not establish that all
+official result pages will fit it.
+
 Statuses distinguish verified Pending, ready result without settlement,
 no material change, staged-only material change, unavailable/parse failures,
 unverified baselines and capacity deferral. A legacy capture unavailable at its

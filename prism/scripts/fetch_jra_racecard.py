@@ -15,6 +15,16 @@ import argparse
 import os
 from tempfile import NamedTemporaryFile
 
+MAX_SOURCE_BYTES = 3_000_000
+
+
+def validate_source_byte_limit(value):
+    """Allow callers to tighten the existing raw-response limit only."""
+    if type(value) is not int or not 1 <= value <= MAX_SOURCE_BYTES:
+        raise ValueError(f'max_source_bytes must be a positive integer <= {MAX_SOURCE_BYTES}')
+    return value
+
+
 class TableRows(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -84,15 +94,16 @@ def racecard_identity(url, *, result=False):
     return race_date, venue, venue_id, int(meeting), int(day), int(race_no)
 
 
-def read_jra(url, timeout=15, *, form_code=None):
+def read_jra(url, timeout=15, *, form_code=None, max_source_bytes=MAX_SOURCE_BYTES):
+    max_source_bytes = validate_source_byte_limit(max_source_bytes)
     official_jra_url(url)
     data = urlencode({'cname': form_code}).encode('ascii') if form_code is not None else None
     req=Request(url,data=data,headers={'User-Agent':'PRISM-Racecard-Research/0.1 (official-source reader)'})
     with build_opener(OfficialRedirect).open(req,timeout=timeout) as response:
         final_url = response.geturl()
         official_jra_url(final_url)
-        body=response.read(3_000_001)
-        if len(body)>3_000_000:raise ValueError('source too large')
+        body=response.read(max_source_bytes + 1)
+        if len(body)>max_source_bytes:raise ValueError('source too large')
         encoding=response.headers.get_content_charset() or 'cp932'
     return final_url, body, body.decode(encoding,errors='strict')
 

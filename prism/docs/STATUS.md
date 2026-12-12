@@ -1,5 +1,17 @@
 # PRISM status — latest evidence 2026-12-12
 
+## Continuation — 2026-12-12 15:40 JST
+
+See [the audit and concrete completion](LOCAL_OPERATIONS_20261212_1540.md) and
+[scoped measurements](../reports/local-operations-20261212T1540.json).
+An opt-in enforced1M result HTTP cap completes the previously unattempted3
+results as verified Pending, without lowering reserve20M or model40M policy.
+Earlier14 and current3 observations retain separate times. Current4R/9editions/
+171IDs and five papers35pages pass scoped read-only source/time/receipt checks;
+292files and DB remain unchanged. No new forecast/publication/settlement/review.
+Python1298 /Node208 pass. Capacity, Notion, automatic/fullDB recovery, predictive
+performance and actual7/30days remain open; known deadline misses remain scoped.
+
 ## Continuation — 2026-12-12 15:10 JST
 
 See [actual15:10 cycle](LOCAL_OPERATIONS_20261212_1510.md) and

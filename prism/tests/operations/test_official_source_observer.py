@@ -194,6 +194,35 @@ def test_invalid_pending_capture_is_unverified_not_successful_pending(saved, mon
     assert report['status'] == 'INCOMPLETE' and 'PENDING_OFFICIAL_RESULT' not in report['counts']
 
 
+def test_stricter_result_response_bound_allows_small_pending_without_lowering_reserve(saved, monkeypatch):
+    history, _, out, _ = saved
+    calls = []
+    def bounded(url, *, raw_dir, max_source_bytes):
+        calls.append(max_source_bytes)
+        body = '<p>ご指定のレース成績の情報がありません</p>'.encode()
+        assert len(body) < max_source_bytes
+        snapshot = result_source._source_snapshot(raw_dir, RACE, url, url, body, NOW.isoformat(), 'utf-8-sig')
+        raise observer.OfficialResultPending(RACE, snapshot)
+    monkeypatch.setattr(observer, 'fetch_result', bounded)
+    default = observe(saved, results=[RACE], free_probe=lambda _: 22_000_000)
+    assert default['counts'] == {'NOT_FETCHED_CAPACITY_BUDGET': 1} and calls == []
+    report = observer.observe(history, out.with_name('bounded-results'), [], [RACE],
+        operation_date=DAY, reserve=20_000_000, now=NOW, free_probe=lambda _: 22_000_000,
+        result_max_source_bytes=1_000_000)
+    assert report['reserve_bytes'] == default['reserve_bytes'] == 20_000_000
+    assert report['maximum_result_raw_bytes_per_fetch'] == 1_000_000
+    assert report['counts'] == {'PENDING_OFFICIAL_RESULT': 1} and calls == [1_000_000]
+    assert report['rows'][0]['raw_source_byte_limit'] == 1_000_000
+    assert report['new_model_execution_ids'] == report['new_settlements'] == 0
+
+
+@pytest.mark.parametrize('limit', [True, 0, -1, 3_000_001, 1.5, '1000000'])
+def test_result_response_limit_rejects_invalid_values_before_output(saved, limit):
+    with pytest.raises(ValueError, match='result source byte limit'):
+        observe(saved, results=[RACE], result_max_source_bytes=limit)
+    assert not saved[2].exists()
+
+
 def test_ready_result_is_saved_without_opening_database_or_settling(saved, monkeypatch):
     history, _, _, _ = saved
     db = history / 'learning.sqlite'; db.write_bytes(b'SYNTHETIC DB sentinel, never opened by observation')
@@ -288,15 +317,18 @@ def test_main_uses_explicit_symlink_config_over_stale_environment_and_compact_st
         return {'preflight': {'readiness': 'READY'}, 'paths': {'history': str(history), 'source_root': str(source)},
                 'source': {'head': 'a' * 40}, 'observed_at': NOW.isoformat()}
     def observed(history_arg, output, races, results, **kwargs):
-        captured.update(history=history_arg, output=output, reserve=kwargs['reserve'], context=kwargs['execution_context'])
+        captured.update(history=history_arg, output=output, reserve=kwargs['reserve'], context=kwargs['execution_context'],
+                        result_limit=kwargs['result_max_source_bytes'])
         return {'schema': 'prism.official_observation/v1', 'status': 'EXECUTED', 'counts': {}, 'source_fetch_calls': 0,
                 'private_payload': {'official_url': 'https://example.invalid/private-detail', 'card': 'SYNTHETIC full card'}}
     monkeypatch.setattr(observer, 'preflight', preflight)
     monkeypatch.setattr(observer, 'observe', observed)
-    monkeypatch.setattr(sys, 'argv', ['observe_official_sources.py', '--config', str(explicit), '--date', str(DAY), '--out', str(out), '--race-id', RACE])
+    monkeypatch.setattr(sys, 'argv', ['observe_official_sources.py', '--config', str(explicit), '--date', str(DAY), '--out', str(out), '--race-id', RACE,
+                                    '--result-max-source-bytes', '1000000'])
     assert observer.main() == 0
     summary = json.loads(capsys.readouterr().out)
     assert captured['selected'] == real.resolve() and captured['context']['config_path'] == str(real.resolve())
     assert captured['dates'] == [str(DAY)] and captured['reserve'] == 20_000_000
+    assert captured['result_limit'] == 1_000_000
     assert summary['new_model_execution_ids'] == summary['new_settlements'] == 0
     assert 'private_payload' not in summary and 'official_url' not in json.dumps(summary)

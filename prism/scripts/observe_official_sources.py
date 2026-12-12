@@ -113,7 +113,8 @@ def _save_compressed(value, path, *, limit, reserve, output, free_probe):
 
 
 def observe(history, output, race_ids, pending_ids, *, operation_date, reserve,
-            discovery=False, now=None, free_probe=None, execution_context=None):
+            discovery=False, now=None, free_probe=None, execution_context=None,
+            result_max_source_bytes=MAX_RAW_BYTES):
     """The caller validates the common preflight/output; the existing lock is never created."""
     now = now or datetime.now(timezone.utc)
     free_probe = free_probe or _free
@@ -122,6 +123,8 @@ def observe(history, output, race_ids, pending_ids, *, operation_date, reserve,
         raise ValueError('explicit date differs from actual JST date')
     if type(reserve) is not int or reserve < 0:
         raise ValueError('reserve must be nonnegative integer decimal bytes')
+    if type(result_max_source_bytes) is not int or not 0 < result_max_source_bytes <= MAX_RAW_BYTES:
+        raise ValueError('result source byte limit must be a positive integer at most3000000')
     if len(race_ids) + len(pending_ids) > MAX_TARGETS:
         raise ValueError('too many observation targets')
     if any(not RACE_ID.fullmatch(race) for race in [*race_ids, *pending_ids]):
@@ -138,6 +141,7 @@ def observe(history, output, race_ids, pending_ids, *, operation_date, reserve,
               'new_model_execution_ids': 0, 'new_forecasts': 0, 'new_papers': 0,
               'new_settlements': 0, 'new_reviews': 0, 'real_purchases': 0,
               'reserve_bytes': reserve, 'maximum_raw_bytes_per_fetch': MAX_RAW_BYTES,
+              'maximum_result_raw_bytes_per_fetch': result_max_source_bytes,
               'source_fetch_calls': 0, 'rows': [], 'discovery': {},
               'entry': execution_context,
               'baseline_scope': 'latest saved edition shape/time plus exact raw/capture binding; not a full cryptographic ledger audit'}
@@ -157,10 +161,12 @@ def observe(history, output, race_ids, pending_ids, *, operation_date, reserve,
         disk_full = False
         for kind, races in (('card', race_ids), ('result', pending_ids)):
             limit = CARD_GZIP_LIMIT if kind == 'card' else RESULT_GZIP_LIMIT
+            raw_limit = MAX_RAW_BYTES if kind == 'card' else result_max_source_bytes
             # Allow the full bounded raw response, gzip output, and capture/receipt metadata.
-            required = reserve + MAX_RAW_BYTES + limit + RECEIPT_ALLOWANCE
+            required = reserve + raw_limit + limit + RECEIPT_ALLOWANCE
             for race in races:
-                row = {'race_id': race, 'kind': kind, 'forecast_execution': 'NOT_REQUESTED'}
+                row = {'race_id': race, 'kind': kind, 'forecast_execution': 'NOT_REQUESTED',
+                       'raw_source_byte_limit': raw_limit}
                 try:
                     saved, old_card, old_path = _baseline(history, race, require_raw=kind == 'card')
                     row.update(baseline_version=saved['version'], baseline_card=str(old_path),
@@ -208,7 +214,8 @@ def observe(history, output, race_ids, pending_ids, *, operation_date, reserve,
                         changed = race_day_changes(saved, value)
                         status = 'MATERIAL_CHANGE_STAGED_ONLY' if changed else 'NO_MATERIAL_CHANGE'
                     else:
-                        value = fetch_result(nar_result_url(old_card['official_url']), raw_dir=raw)
+                        fetch_options = ({'max_source_bytes': raw_limit} if raw_limit != MAX_RAW_BYTES else {})
+                        value = fetch_result(nar_result_url(old_card['official_url']), raw_dir=raw, **fetch_options)
                         if value.get('race_id') != race:
                             raise ValueError('official result race identity mismatch')
                         if not verify_saved_source(value, folder, card=old_card):
@@ -257,6 +264,8 @@ def main():
     p.add_argument('--out', required=True, type=Path)
     p.add_argument('--race-id', action='append', default=[])
     p.add_argument('--pending-result-race-id', action='append', default=[])
+    p.add_argument('--result-max-source-bytes', type=int, default=MAX_RAW_BYTES,
+                   help='Opt in to a stricter result HTTP/read cap, at most3000000 bytes; reserve/model policy is unchanged')
     p.add_argument('--discover', action='store_true')
     a = p.parse_args()
     try:
@@ -270,6 +279,7 @@ def main():
         policy = load_storage_policy(selected)
         report = observe(before['paths']['history'], output, a.race_id, a.pending_result_race_id,
                          operation_date=a.date, reserve=policy['reserve_bytes'], discovery=a.discover,
+                         result_max_source_bytes=a.result_max_source_bytes,
                          execution_context={'argv': sys.argv, 'config_path': str(selected),
                              'source': before.get('source'), 'python': sys.executable,
                              'preflight_observed_at': before['observed_at']})
