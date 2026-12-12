@@ -24,6 +24,23 @@ capture time and metadata paths remain bound to the unchanged card. An explicit
 restored-copy failure never falls back to an intact original. Normalized horse
 field reparse is separate from raw/capture verification.
 
-The two-race ZIP-only proof is bounded source evidence. Runtime/config automatic
-relocation, Node source relocation and full DB/catalog recovery remain open.
-Replays are not new forecast executions or predictive improvement.
+The matching Node API is explicit as well:
+
+```js
+import { RestoredSourceResolver, verifyRestoredRacecardSource }
+  from '../src/operations/restored_source.mjs';
+
+const sourceResolver = await RestoredSourceResolver.create({
+  manifestPath, restoredRoot, expectedManifestSha256: trustedManifestShaFromCheckpoint,
+});
+await verifyRestoredRacecardSource(unchangedSavedCard, { sourceResolver });
+```
+
+Passing this resolver to `runForecastPanel` applies the raw/capture guard before
+model calls or output writes. Omitting it keeps existing behavior. It does not
+reparse all normalized horse fields or select a resolver through the CLI/runtime.
+The Node verifier uses bounded reads and explicit official race URL/time checks.
+
+The two-race ZIP-only Python/Node proofs are bounded source evidence. Automatic
+CLI/runtime relocation and full DB/catalog recovery remain open. Replays are not
+new forecast executions or predictive improvement.

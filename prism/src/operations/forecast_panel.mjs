@@ -11,6 +11,7 @@ import { FORECAST_CONTRACT_SHA256 } from './forecaster_contracts.mjs';
 import { localProgramsSha256 } from './local_specialist_programs.mjs';
 import { verifyLocalSpecialistRecord } from './local_program_provenance.mjs';
 import { validateVideoObservationInputs } from './video_observation_inputs.mjs';
+import { verifyRestoredRacecardSource } from './restored_source.mjs';
 
 const iso = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/;
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -313,9 +314,12 @@ async function readVersion(directory, raceId, version) {
 
 export async function runForecastPanel({
   rawRacecard, directory, evidence = [], priorFeedback = null, model, localProgram = false,
-  modelIdentity = localProgram ? 'local_program' : 'local_rules', updateFrom,
+  modelIdentity = localProgram ? 'local_program' : 'local_rules', updateFrom, sourceResolver,
   now = () => new Date().toISOString(),
 }) {
+  // Relocation is explicit. Validate unchanged retained bytes before any model
+  // call or output write; default callers retain the existing live path.
+  if (sourceResolver !== undefined) await verifyRestoredRacecardSource(rawRacecard, { sourceResolver });
   const card = verifyRacecard(rawRacecard);
   validateVideoObservationInputs(card.video_observations ?? [], card, now());
   if (priorFeedback) {

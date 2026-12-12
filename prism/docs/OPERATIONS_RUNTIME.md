@@ -1,5 +1,7 @@
 # 共通起動入口
 
+新しい[低容量公式観測](OFFICIAL_OBSERVATIONS.md)も同じ設定解決・report-only preflightを利用する。モデル/精算を実行する既存modeは変更せず、観測のINCOMPLETEと予想実行を分ける。
+
 移設した原文を検証する明示Python APIは[RESTORED_SOURCES.md](RESTORED_SOURCES.md)を参照。共通入口による自動移設・全DB/catalog復旧とは別の限定機能である。
 
 `scripts/operations_runtime.py` は既存原本を読み取り、既存の `run_race_day.py` へ処理を渡す。初回は report-only。原本の復元・空historyの作成・外部公開は行わない。
