@@ -1,5 +1,17 @@
 # PRISM status — latest evidence 2026-12-12
 
+## Continuation — 2026-12-12 21:40 JST
+
+See [the DB resume correction](LOCAL_OPERATIONS_20261212_2140.md) and
+[scoped measurements](../reports/local-operations-20261212T2140.json).
+New feedback writes receive admission before writable open/schema work;
+exact replay stays read-only, and SQLite FULL rolls back into typed deferral.
+Five actual saved editions pass usual validation and defer with0writer attempts.
+No new DB feedback, models, settlements or training credit. Retained95review
+originals/76pending candidates and actual77R/1463nextinput remain distinct.
+Final local regression1341Python/208Node passes. Capacity, Notion, full recovery,
+predictive improvement and actual7/30days/production remain open.
+
 ## Continuation — 2026-12-12 21:10 JST
 
 See [actual post-off processing](LOCAL_OPERATIONS_20261212_2110.md) and

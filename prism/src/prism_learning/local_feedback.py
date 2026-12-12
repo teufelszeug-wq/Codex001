@@ -6,11 +6,12 @@ probabilities, or rewrites a saved forecast. Supplied source URLs and links are
 validated; the existing official collector/settler remains the source boundary.
 """
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 from urllib.parse import urlsplit
@@ -103,15 +104,89 @@ def _connect(path, read_only=False):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         target = str(path)
     connection = sqlite3.connect(target, uri=read_only)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys=ON")
-    if not read_only:
-        connection.executescript(SCHEMA)
     try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        if not read_only:
+            connection.executescript(SCHEMA)
         with connection:
             yield connection
     finally:
         connection.close()
+
+
+class FeedbackStorageAdmissionError(ValueError):
+    """A new feedback write was deferred; existing originals remain usable."""
+
+    def __init__(self, decision):
+        self.decision = decision
+        if decision.get("failure_basis") == "unexpected_sqlite_full":
+            message = ("feedback database write deferred: unexpected SQLite full after estimated admission; "
+                       "partial database may exist")
+        else:
+            message = ("feedback database write deferred: "
+                       f"{decision['free_bytes']} free bytes < {decision['required_free_bytes']} "
+                       "estimated payload, journal allowance, and reserve bytes")
+        super().__init__(message)
+
+
+def _storage_integer(value, field):
+    if type(value) is not int or value < 0:
+        raise ValueError(field + " must be a nonnegative integer decimal byte count")
+    return value
+
+
+def assess_feedback_storage(db_path, payload_bytes, *, reserve_bytes=20_000_000):
+    """Estimate a new insert's space, without opening or creating a database.
+
+    Count actual UTF-8 SQL string payloads, double them for an estimated page/
+    index cost, round to4096 bytes, and allow another1M for working/journal
+    overhead. This is not a reservation or a guarantee of a later SQLite write.
+    The caller supplies the common configured reserve; the standalone default
+    is20M. Forecast admission and read-only feedback access are separate.
+    """
+    payload_bytes = _storage_integer(payload_bytes, "payload_bytes")
+    reserve_bytes = _storage_integer(reserve_bytes, "reserve_bytes")
+    # SQLite follows a database-file symlink, so measure its actual target's
+    # volume rather than the directory containing the link.
+    probe = Path(db_path).expanduser().resolve(strict=False).parent
+    while not probe.is_dir():
+        if probe.parent == probe:
+            raise ValueError("no existing directory for feedback storage probe")
+        probe = probe.parent
+    estimate = ((2 * payload_bytes + 4095) // 4096) * 4096
+    required = reserve_bytes + estimate + 1_000_000
+    free = shutil.disk_usage(probe).free
+    return {"schema": "prism.feedback_storage_admission/v1",
+            "stage": "feedback_database_write",
+            "status": "ADMITTED" if free >= required else "DEFERRED_INSUFFICIENT_STORAGE",
+            "admitted": free >= required, "observed_at": datetime.now(timezone.utc).isoformat(),
+            "probe_directory": str(probe), "free_bytes": free,
+            "required_free_bytes": required, "reserve_bytes": reserve_bytes,
+            "payload_bytes": payload_bytes, "estimated_payload_page_bytes": estimate,
+            "estimated_page_bytes": 4096, "overhead_allowance_bytes": 1_000_000,
+            "bytes_unit": "decimal_bytes", "estimate_only": True,
+            "space_reserved": False, "success_guaranteed": False}
+
+
+def _existing_feedback(db_path, feedback_id, input_hash):
+    if not Path(db_path).is_file():
+        return None
+    try:
+        with _connect(db_path, read_only=True) as connection:
+            old = connection.execute("SELECT input_hash,payload_json FROM lf_feedback WHERE id=?",
+                                     (feedback_id,)).fetchone()
+    except sqlite3.OperationalError as error:
+        # A valid database can contain other PRISM tables but no feedback yet.
+        # Corruption, locking and all other SQLite errors stay ordinary errors.
+        if str(error) != "no such table: lf_feedback":
+            raise
+        return None
+    if old:
+        if old["input_hash"] != input_hash:
+            raise ValueError("same original identity has changed content; preserve originals and use a correction version")
+        return {**json.loads(old["payload_json"]), "created": False}
+    return None
 
 
 def _source(url):
@@ -194,13 +269,15 @@ def _scores(probabilities, winners):
             "log_loss_probability_floor": 1e-15}
 
 
-def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=None):
+def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=None,
+                    reserve_bytes=20_000_000):
     """Append a verified-input review; exact replays do not create another event.
 
     An observed collection time is a conservative result-availability boundary,
     not proof of the official publication time. Unknown availability is kept
     descriptive only. `recorded_at` is a further learning-availability boundary.
     """
+    reserve_bytes = _storage_integer(reserve_bytes, "reserve_bytes")
     recorded = _time(recorded_at, "recorded_at")
     race_id = _text(forecast.get("race_id"), "race_id")
     forecast_hash = _hash(forecast.get("content_sha256"), "forecast hash")
@@ -379,20 +456,44 @@ def ingest_feedback(db_path, forecast, result, settlement, *, recorded_at, card=
                "recorded_at": recorded_at, "forecaster_count": len(reviews), "entity_review_count": len(entity_reviews),
                "available_for_learning": published is not None, "source_authenticity_verified": False,
                "unavailable_reason": None if published is not None else "RESULT_PUBLICATION_TIME_UNKNOWN"}
-    with _connect(db_path) as connection:
-        old = connection.execute("SELECT input_hash,payload_json FROM lf_feedback WHERE id=?", (feedback_id,)).fetchone()
-        if old:
-            if old["input_hash"] != input_hash:
-                raise ValueError("same original identity has changed content; preserve originals and use a correction version")
-            return {**json.loads(old["payload_json"]), "created": False}
-        connection.execute("INSERT INTO lf_feedback VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                           (feedback_id, race_id, forecast_hash, result_identity, input_hash, forecast["saved_at"],
-                            forecast["off_at"], published_at, recorded_at, recorded_at if published else None,
-                            encode(conditions), encode(payload)))
-        connection.execute("INSERT INTO lf_input_originals VALUES(?,?)", (feedback_id,
-            json.dumps({"forecast": forecast, "result": result, "settlement": settlement, "card": card}, ensure_ascii=False)))
-        connection.executemany("INSERT INTO lf_agent_reviews VALUES(?,?,?)", [(feedback_id, r["agent_id"], encode(r)) for r in reviews])
-        connection.executemany("INSERT INTO lf_entity_reviews VALUES(?,?,?,?,?)", [(feedback_id, a, k, i, encode(r)) for a, k, i, r in entity_reviews])
+    old = _existing_feedback(db_path, feedback_id, input_hash)
+    if old is not None:
+        return old
+    feedback_values = (feedback_id, race_id, forecast_hash, result_identity, input_hash, forecast["saved_at"],
+                       forecast["off_at"], published_at, recorded_at, recorded_at if published else None,
+                       encode(conditions), encode(payload))
+    original_values = (feedback_id, json.dumps({"forecast": forecast, "result": result,
+                       "settlement": settlement, "card": card}, ensure_ascii=False))
+    agent_values = [(feedback_id, r["agent_id"], encode(r)) for r in reviews]
+    entity_values = [(feedback_id, a, k, i, encode(r)) for a, k, i, r in entity_reviews]
+    payload_bytes = sum(len(value.encode("utf-8"))
+                        for row in (feedback_values, original_values, *agent_values, *entity_values)
+                        for value in row if isinstance(value, str))
+    decision = assess_feedback_storage(db_path, payload_bytes, reserve_bytes=reserve_bytes)
+    if not decision["admitted"]:
+        raise FeedbackStorageAdmissionError(decision)
+    try:
+        with _connect(db_path) as connection:
+            old = connection.execute("SELECT input_hash,payload_json FROM lf_feedback WHERE id=?", (feedback_id,)).fetchone()
+            if old:
+                if old["input_hash"] != input_hash:
+                    raise ValueError("same original identity has changed content; preserve originals and use a correction version")
+                return {**json.loads(old["payload_json"]), "created": False}
+            connection.execute("INSERT INTO lf_feedback VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", feedback_values)
+            connection.execute("INSERT INTO lf_input_originals VALUES(?,?)", original_values)
+            connection.executemany("INSERT INTO lf_agent_reviews VALUES(?,?,?)", agent_values)
+            connection.executemany("INSERT INTO lf_entity_reviews VALUES(?,?,?,?,?)", entity_values)
+    except sqlite3.OperationalError as error:
+        if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+            raise
+        # The connection context has rolled back/closed. Keep a new schema or
+        # other partial files: an estimate never promised a successful write.
+        raise FeedbackStorageAdmissionError({**decision,
+            "status": "DEFERRED_INSUFFICIENT_STORAGE", "admitted": False,
+            "initial_admission_status": decision["status"],
+            "failure_basis": "unexpected_sqlite_full",
+            "partial_database_may_exist": True,
+            "sqlite_errorcode": sqlite3.SQLITE_FULL}) from error
     return {**payload, "created": True}
 
 

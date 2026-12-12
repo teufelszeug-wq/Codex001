@@ -5,7 +5,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from prism_learning.local_feedback import ingest_feedback, read_feedback_context, read_entity_feedback, build_calibration_candidate
+from prism_learning.local_feedback import (ingest_feedback, read_feedback_context,
+    read_entity_feedback, build_calibration_candidate, FeedbackStorageAdmissionError)
+from storage_policy import load_storage_policy
 
 
 def read(path):
@@ -15,6 +17,7 @@ def read(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
+    parser.add_argument("--config", help="Common operations config; explicit selection overrides environment/standard")
     commands = parser.add_subparsers(dest="command", required=True)
     ingest = commands.add_parser("ingest")
     for name in ("forecast", "result", "settlement"):
@@ -37,8 +40,14 @@ def main():
     entity.add_argument("--forecaster")
     args = parser.parse_args()
     if args.command == "ingest":
-        value = ingest_feedback(args.db, read(args.forecast), read(args.result), read(args.settlement),
-                                recorded_at=args.recorded_at, card=read(args.card) if args.card else None)
+        try:
+            value = ingest_feedback(args.db, read(args.forecast), read(args.result), read(args.settlement),
+                                    recorded_at=args.recorded_at, card=read(args.card) if args.card else None,
+                                    reserve_bytes=load_storage_policy(args.config)['reserve_bytes'])
+        except FeedbackStorageAdmissionError as error:
+            print(json.dumps({**error.decision, "pipeline_status": "INCOMPLETE",
+                              "feedback_created": False, "learning_available": False}, ensure_ascii=False))
+            return 1
     elif args.command == "context":
         value = read_feedback_context(args.db, as_of=args.as_of, current_race_id=args.race, forecaster_id=args.forecaster)
     elif args.command == "entity":
@@ -47,7 +56,8 @@ def main():
     else:
         value = build_calibration_candidate(args.db, forecaster_id=args.forecaster, as_of=args.as_of, created_at=args.created_at)
     print(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

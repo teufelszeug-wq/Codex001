@@ -14,7 +14,7 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from prism_learning.local_feedback import ingest_feedback
+from prism_learning.local_feedback import ingest_feedback, FeedbackStorageAdmissionError
 from prism_records.feedback_context import (MAX_FEEDBACK_BYTES, _feedback_path,
     feedback_context_file, feedback_pool_file, feedback_pool_dependencies)
 
@@ -25,7 +25,7 @@ from run_forecast_batch import read_json, run as forecast_batch, run_panel, save
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
 from fetch_jra_track_observations import fetch_observations as fetch_track_observations
 from fetch_jra_racecard import verify_racecard_source
-from storage_policy import StorageAdmissionError
+from storage_policy import StorageAdmissionError, load_storage_policy
 
 OPERATIONS = Path(__file__).parent
 RACE_ID = re.compile(r'\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}')
@@ -367,7 +367,8 @@ def restore_feedback_history(history):
                 continue
             forecast, result, settlement, card = _feedback_paths(directory, receipt)
             value = ingest_feedback(history / 'learning.sqlite', forecast, result, settlement,
-                                    recorded_at=receipt['recorded_at'], card=card)
+                                    recorded_at=receipt['recorded_at'], card=card,
+                                    reserve_bytes=load_storage_policy()['reserve_bytes'])
             if value['id'] != receipt['id']:
                 raise ValueError('restored feedback identity mismatch')
             seen[receipt['id']] = identity
@@ -686,9 +687,18 @@ def settle_one(directory, previous, result_url, *, refresh_result=False):
                 (old.get('forecast_sha256'), old.get('result_source_sha256')) == (previous['content_sha256'], official['source_sha256'])):
             receipt = old
     card_path = _card_for_forecast(directory, previous)
-    feedback = ingest_feedback(history_db := directory.parent / 'learning.sqlite', previous, official, settlement,
-                               recorded_at=receipt['recorded_at'] if receipt else datetime.now(JST).isoformat(),
-                               card=read_json(card_path) if card_path.is_file() else None)
+    try:
+        feedback = ingest_feedback(history_db := directory.parent / 'learning.sqlite', previous, official, settlement,
+                                   recorded_at=receipt['recorded_at'] if receipt else datetime.now(JST).isoformat(),
+                                   card=read_json(card_path) if card_path.is_file() else None,
+                                   reserve_bytes=load_storage_policy()['reserve_bytes'])
+    except FeedbackStorageAdmissionError as error:
+        return {**error.decision, 'race_id': directory.name, 'version': previous['version'],
+                'stage': 'feedback_DB_ingestion',
+                'pipeline_status': 'SETTLEMENT_REVIEW_SAVED_DB_DEFERRED_STORAGE',
+                'result_file': result_path.name, 'settlement_file': output.name,
+                'review_file': review_path.name, 'forecasters': len(settlement['summary']),
+                'feedback_created': False, 'learning_available': False}
     if receipt and (receipt['id'] != feedback['id'] or not _same_result_normalization(receipt, official)):
         raise ValueError('saved learning feedback receipt mismatch')
     if not feedback_path.exists():
@@ -855,17 +865,25 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     with (args.out / '.race-day.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        restore_deferred = []
         for archive in args.restore:
-            restore_history(args.out, archive)
+            try:
+                restore_history(args.out, archive)
+            except FeedbackStorageAdmissionError as error:
+                restore_deferred.append({**error.decision, 'stage': 'feedback_DB_restore',
+                                         'archive': str(archive), 'feedback_created': False})
         report = run(args.out, days, model=args.model, card_seeds=args.jra_card_seed,
                      result_seeds=args.jra_result_seed, mode=args.mode, lookback=args.settle_lookback,
                      versions=args.version, all_saved_versions=args.all_saved_versions, refresh_results=args.refresh_results)
+        report['restore_deferred'] = restore_deferred
         if args.archive:
             export_history(args.out, args.archive, report)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return int(bool(report['errors'] or report['discovery_errors'] or report['forecast']['errors']
                     or report['forecast'].get('deferred')
-                    or any(row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE' for row in report['updates'])))
+                    or report['restore_deferred']
+                    or any(row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE'
+                           for row in [*report['updates'], *report['settlements']])))
 
 
 if __name__ == '__main__':

@@ -298,7 +298,14 @@ def execute_report(report):
                 if isinstance(deferred, list) and isinstance(updates, list):
                     deferred = [*deferred, *(row for row in updates if isinstance(row, dict)
                                             and row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE')]
-                if (isinstance(deferred, list) and deferred
+                for field in ('settlements', 'restore_deferred'):
+                    rows = activity.get(field, []) if isinstance(activity, dict) else []
+                    if isinstance(deferred, list) and isinstance(rows, list):
+                        deferred.extend(row for row in rows if isinstance(row, dict)
+                                        and row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE')
+                ordinary_errors = (activity.get('errors') or activity.get('discovery_errors')
+                                   or forecast.get('errors')) if isinstance(activity, dict) and isinstance(forecast, dict) else True
+                if (not ordinary_errors and isinstance(deferred, list) and deferred
                         and all(isinstance(row, dict) and row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE'
                                 for row in deferred)):
                     execution.update({'status': 'INCOMPLETE',
