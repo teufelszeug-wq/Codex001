@@ -21,7 +21,8 @@ from prism_records.feedback_context import (MAX_FEEDBACK_BYTES, _feedback_path,
 from discover_official_races import discover_jra, discover_nar, nar_result_url
 from fetch_official_result import OfficialResultPending, fetch as fetch_result, verify_pending_source, verify_saved_source
 from jra_forecast_card import JST
-from run_forecast_batch import read_json, run as forecast_batch, run_panel, save_bytes_once, save_input, target, validate_panel_output
+from run_forecast_batch import (read_json, run as forecast_batch, run_panel, save_bytes_once,
+    save_input, target, validate_panel_output, is_banei_race_id, banei_dispatch_record)
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
 from fetch_jra_track_observations import fetch_observations as fetch_track_observations
 from fetch_jra_racecard import verify_racecard_source
@@ -499,6 +500,8 @@ def _track_values(track):
 
 
 def refresh_one(history, directory, previous, url):
+    if is_banei_race_id(directory.name):
+        return banei_dispatch_record(directory.name, source=url)
     path = directory / f'racecard-v{previous["version"] + 1}.json'
     staged = read_json(path) if path.exists() else None
     # A card observed on the previous calendar day can occupy the next slot
@@ -781,6 +784,8 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback,
     errors, discovery_errors, updates, settlements = [], [], [], []
     activity = {'finalized': 0, 'declarations': 0, 'races': [], 'errors': []}
     urls = {}
+    ordinary_urls = {}
+    separate_model_targets = []
     existing = {}
     for directory in active_history(history, days, today, lookback):
         try:
@@ -797,12 +802,21 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback,
                 discovered, problems = future.result()
                 urls.update(discovered)
                 discovery_errors.extend(problems)
-        activity = forecast_batch(history, [url for race, url in urls.items() if race not in existing], model=model)
+        ordinary_urls = {race: url for race, url in urls.items() if not is_banei_race_id(race)}
+        separate_model_targets = [banei_dispatch_record(race, source=url, model=model)
+                                  for race, url in urls.items() if is_banei_race_id(race)]
+        activity = forecast_batch(history, [url for race, url in ordinary_urls.items() if race not in existing], model=model)
+        known_separate = {row['race_id'] for row in separate_model_targets}
+        for row in activity.get('separate_model_targets', []):
+            ordinary_urls.pop(row['race_id'], None)
+            if row['race_id'] not in known_separate:
+                separate_model_targets.append(row)
+                known_separate.add(row['race_id'])
         # Only races that already had an official final before this cycle need a fresh input capture.
         updates = collect_jobs([
             (race, refresh_one, (history, path, version, urls[race]))
             for race, (path, version) in sorted(existing.items(), key=lambda row: datetime.fromisoformat(row[1][1]['off_at']))
-            if race[:8] == today.strftime('%Y%m%d') and race in urls and datetime.fromisoformat(version['off_at']) > now
+            if race[:8] == today.strftime('%Y%m%d') and race in ordinary_urls and datetime.fromisoformat(version['off_at']) > now
         ], errors)
     if mode != 'forecast':
         due, grouped = [], {}
@@ -834,7 +848,9 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback,
             settlements.extend(batch['settlements'])
             errors.extend(batch['errors'])
     return {'generated_at': datetime.now(JST).isoformat(), 'dates': [day.isoformat() for day in days],
-            'discovered': len(urls), 'already_final': sorted(set(urls) & existing.keys()),
+            'discovered': len(ordinary_urls), 'discovered_all': len(urls),
+            'separate_model_targets': separate_model_targets,
+            'already_final': sorted(set(ordinary_urls) & existing.keys()),
             'forecast': activity, 'updates': updates, 'settlements': settlements,
             'discovery_errors': discovery_errors, 'errors': errors}
 

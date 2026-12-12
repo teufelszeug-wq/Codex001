@@ -321,6 +321,19 @@ export async function runForecastPanel({
   // call or output write; default callers retain the existing live path.
   if (sourceResolver !== undefined) await verifyRestoredRacecardSource(rawRacecard, { sourceResolver });
   const card = verifyRacecard(rawRacecard);
+  // This panel's ordinary programs do not establish a BANEI model. Keep the
+  // parser and historical stores usable, but stop generation before roster,
+  // execution-cache, provider, catalog or forecast-output work.
+  if (card.course.surface === 'BANEI' && rawRacecard.authority !== 'NAR') {
+    throw new Error('verified official forecast racecard required: BANEI is NAR-only');
+  }
+  if (rawRacecard.authority === 'NAR' &&
+      (/^\d{8}-NAR-OBIHIRO-\d{2}$/.test(card.race_id) || card.course.surface === 'BANEI')) {
+    const error = new Error('BANEI_SEPARATE_MODEL_REQUIRED: ordinary forecast programs cannot generate BANEI forecasts');
+    error.code = 'BANEI_SEPARATE_MODEL_REQUIRED';
+    error.race_id = card.race_id;
+    throw error;
+  }
   validateVideoObservationInputs(card.video_observations ?? [], card, now());
   if (priorFeedback) {
     const cutoff = Date.parse(priorFeedback.as_of);

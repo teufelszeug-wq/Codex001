@@ -27,6 +27,51 @@ from prism_records.feedback_context import (MAX_FEEDBACK_BYTES, SHARED_FEEDBACK_
     SHARED_PARTS_SCHEMA, FEEDBACK_BINDINGS, _feedback_path, _feedback_bindings,
     feedback_bytes, read_saved_feedback_context)
 
+
+def is_banei_race_id(race):
+    return isinstance(race, str) and re.fullmatch(r'\d{8}-NAR-OBIHIRO-\d{2}', race) is not None
+
+
+def banei_dispatch_record(race, *, source=None, model=None):
+    return {'race_id': race, 'status': 'BANEI_SEPARATE_MODEL_REQUIRED',
+            'source': source, 'requested_model': model,
+            'reason': 'ordinary forecast models do not execute BANEI; a separate model route is required',
+            'ordinary_model_executed': False}
+
+
+class BaneiSeparateModelRequired(ValueError):
+    def __init__(self, race):
+        self.race_id = race
+        super().__init__('BANEI requires a separate model route: ' + str(race))
+
+
+def _banei_url_race(url):
+    # Classify the official URL before prepare can make a raw/race directory.
+    # Keep target()'s legacy fetcher call shape and synthetic ordinary stubs.
+    if urlsplit(url).hostname != 'www.keiba.go.jp':
+        return None
+    day, venue, number = nar_identity(url)
+    race = f'{day.replace("-", "")}-NAR-{VENUES[venue][1]}-{number:02d}'
+    return race if is_banei_race_id(race) else None
+
+
+def _ordinary_card(card):
+    if not isinstance(card, dict):
+        raise ValueError('racecard must be an object')
+    race = card.get('race_id')
+    authority = card.get('authority')
+    course = card.get('course')
+    surface = course.get('surface') if isinstance(course, dict) else None
+    if authority == 'JRA' and surface == 'BANEI':
+        raise ValueError('JRA racecard cannot use BANEI surface')
+    if is_banei_race_id(race):
+        if authority not in (None, 'NAR'):
+            raise ValueError('BANEI racecard authority mismatch')
+        raise BaneiSeparateModelRequired(race)
+    if authority == 'NAR' and surface == 'BANEI':
+        raise BaneiSeparateModelRequired(race)
+
+
 def target(url, *, previous_runners=(), raw_dir=None):
     host = urlsplit(url).hostname
     if host in {'jra.go.jp', 'www.jra.go.jp'}:
@@ -153,6 +198,8 @@ def validate_feedback_identity(value, card):
 
 def prepare(directory, url):
     race, _ = target(url)
+    if is_banei_race_id(race):
+        raise BaneiSeparateModelRequired(race)
     race_dir = directory / race
     numbered = race_dir / 'racecard.json'
     early = race_dir / 'declarations-racecard.json'
@@ -178,6 +225,7 @@ def prepare(directory, url):
         card = save_input(path, card)
     if card['race_id'] != race:
         raise ValueError('saved racecard identity mismatch')
+    _ordinary_card(card)
     return race, card
 
 
@@ -289,6 +337,15 @@ def _completed_panel(directory, card_path, model, update_from=None):
 
 
 def run_panel(directory, card_path, model, update_from=None):
+    if card_path.is_file():
+        card = read_json(card_path)
+        if not isinstance(card, dict):
+            raise ValueError('racecard must be an object')
+        if is_banei_race_id(card_path.parent.name) and card.get('authority') not in (None, 'NAR'):
+            raise ValueError('BANEI racecard authority mismatch')
+        _ordinary_card(card)
+    if is_banei_race_id(card_path.parent.name):
+        raise BaneiSeparateModelRequired(card_path.parent.name)
     if not _completed_panel(directory, card_path, model, update_from):
         require_forecast_storage(directory, stage='panel')
     arguments = ['node', str(PANEL), '--card', str(card_path), '--out', str(directory), '--model', model]
@@ -384,6 +441,15 @@ def verified_local_program_panel(forecasts):
 
 def run(directory, urls, *, model='specialists'):
     errors, prepared, deferred = [], [], []
+    separate_model_targets = []
+    separate_model_inputs = 0
+    separated_races = set()
+    def separate(race, source=None):
+        nonlocal separate_model_inputs
+        separate_model_inputs += 1
+        if race not in separated_races:
+            separate_model_targets.append(banei_dispatch_record(race, source=source, model=model))
+            separated_races.add(race)
     exhausted = False
     def source_deferral(url, decision):
         try:
@@ -393,6 +459,9 @@ def run(directory, urls, *, model='specialists'):
         return {'source': url, 'race_id': race, **decision}
     for url in urls:
         try:
+            if banei := _banei_url_race(url):
+                separate(banei, url)
+                continue
             # After an actual write failure, a saved numbered card can still be
             # read.  Do not acquire more raw data for unsaved candidates.
             if exhausted:
@@ -404,6 +473,8 @@ def run(directory, urls, *, model='specialists'):
                     continue
             race, card = prepare(directory, url)
             prepared.append((datetime.fromisoformat(card['off_at']), race, card))
+        except BaneiSeparateModelRequired as error:
+            separate(error.race_id, url)
         except StorageAdmissionError as error:
             deferred.append(source_deferral(url, error.decision))
         except OSError as error:
@@ -445,6 +516,8 @@ def run(directory, urls, *, model='specialists'):
                 'roundtable': value['roundtable'], 'saved_at': value['saved_at'],
                 'reused_existing': reused,
             })
+        except BaneiSeparateModelRequired as error:
+            separate(error.race_id)
         except StorageAdmissionError as error:
             deferred.append({'race_id': race, **error.decision})
         except OSError as error:
@@ -463,7 +536,10 @@ def run(directory, urls, *, model='specialists'):
     for row in rows:
         backend = row['model_backend']
         backend_counts[backend] = backend_counts.get(backend, 0) + 1
-    return {'generated_at': datetime.now(timezone.utc).isoformat(), 'requested_urls': len(urls),
+    return {'generated_at': datetime.now(timezone.utc).isoformat(),
+            'input_urls': len(urls), 'requested_urls': len(urls) - separate_model_inputs,
+            'separate_model_input_urls': separate_model_inputs,
+            'separate_model_targets': separate_model_targets,
             'model_backend_counts': backend_counts,
             'external_model_races': sum(row['verified_api_panel'] for row in rows),
             'local_specialist_races': sum(row['verified_local_program_panel'] for row in rows),

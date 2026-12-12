@@ -1,4 +1,17 @@
-# PRISM status — latest evidence 2026-12-12
+# PRISM status — latest evidence 2026-12-13
+
+## Continuation — 2026-12-13 03:10 JST
+
+See [actual continuation](LOCAL_OPERATIONS_20261213.md) and
+[scoped measurements](../reports/local-operations-20261213.json).
+All-object-preserving Git compaction/font cache recovery enabled one guarded
+DB append:19Saga11v2 reviews, old rows preserved; available context78R/1482each78.
+Remaining4editions/76version reviews/57latest candidates stay pending. Fresh
+36JRA+32ordinaryNAR targets are40M-deferred;68canonical pre-day paper misses are
+confirmed separately from source access. BANEI12 is excluded by Python/Node
+ordinary-generation gates; no dedicated model execution claimed. Final local
+1358Python/216Node passes. Prior171IDs/fivepapers35pages and old critical/success
+scopes remain; performance/Notion/fullrecovery/real7and30days/PRODUCTION stay open.
 
 ## Continuation — 2026-12-12 21:40 JST
 
