@@ -10,18 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     container: python:3.11-bookworm
+    env:
+      OPENAI_API_KEY: ''
+      PRISM_OPENAI_MODEL: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install paper runtime
+      - name: Install PRISM test dependencies and paper runtime
         run: |
-          python -m pip install playwright==1.56.0 lxml==6.0.2 PyMuPDF==1.26.6
+          python -m pip install './prism[research,paper,video,operations]' pytest
           apt-get update
           apt-get install -y chromium fonts-noto-cjk poppler-utils
       - name: Run all Python groups, pre-day gate and Node suites
-        run: python prism/scripts/verify_operations.py --out /tmp/prism-software-verification
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python prism/scripts/verify_operations.py --out /tmp/prism-software-verification
       - uses: actions/upload-artifact@v4
         if: always()
         with:

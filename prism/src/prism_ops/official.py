@@ -266,14 +266,22 @@ def parse_nar_racecard(snapshot: dict, *, expected_date: str, expected_venue,
         name = _text(anchors[0])
         if not name or name in ("馬名", "取消", "除外"):
             raise OfficialSourceError("official horse name is unavailable")
-        # Current changes occur in odds/weight cells, not historical result cells.
+        # Read only the current horse's cells, excluding historical result cells.
         block = [row]
         for sibling in list(row.itersiblings())[:4]:
             if sibling.xpath('./td[' + _class("horseNum") + ']'):
                 break
             block.append(sibling)
         changes = " ".join(_text(c) for r in block for c in r.xpath('./td[' + _class("odds_weight") + ']'))
-        status = "SCRATCHED" if any(x in changes for x in ("取消", "除外")) else "DECLARED"
+        # NAR also publishes current withdrawals in the fifth row's info cell.
+        # Match only the official status labels in direct cells of this horse's
+        # block; historical text or a longer informational sentence is not a
+        # declaration change.
+        info_changes = {re.sub(r"\s+", "", _text(c)) for r in block
+                        for c in r.xpath('./td[' + _class("info") + ']')}
+        withdrawn = (any(x in changes for x in ("取消", "除外")) or
+                     bool(info_changes & {"出走取消", "競走除外"}))
+        status = "SCRATCHED" if withdrawn else "DECLARED"
         runners.append({"horse_id": _horse_id(anchors[0], snapshot["official_url"]),
                         "horse_name": name, "horse_no": int(_text(number_nodes[0])),
                         "frame_no": frame, "status": status})

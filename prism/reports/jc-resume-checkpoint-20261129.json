@@ -1,0 +1,16 @@
+{
+  "race_id": "20261129-JRA-TOKYO-12",
+  "recorded_at": "2026-11-29T23:02:03+09:00",
+  "required_version": 3,
+  "expected_execution_originals": 57,
+  "expected_probability_panels": 8,
+  "archive_verified": false,
+  "settlement_authorized": false,
+  "source": "prism/docs/LOCAL_DAY_UPDATE_20261129.md",
+  "source_blob_sha": "798df56916e25edf7f5a78ff0d3b374691c83fc7",
+  "blocker": "v3 archive not located in retrieved Library report; v2 is not a substitute",
+  "next_command": "python3 prism/scripts/run_race_day.py --out ./forecast-history --date 2026-11-29 --mode settle --model specialists --settle-lookback 0 --jra-result-seed https://www.jra.go.jp/datafile/seiseki/g1/jc/result/jc2026.html",
+  "precondition": "Restore and validate v3 original and execution records before running; verify official result independently",
+  "new_forecasts": 0,
+  "adopted_rules": 0
+}

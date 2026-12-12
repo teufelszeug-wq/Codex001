@@ -1,5 +1,13 @@
 # PRISM operational pipeline — 2026-11-15
 
+> Historical optional API-provider workflow retained for asset compatibility.
+> The current default is API-free: `publish_newspaper.py --model auto` or
+> `run_forecast_panel.mjs --model specialists`. Follow
+> [API_OPTIONAL_POLICY.md](API_OPTIONAL_POLICY.md) and
+> [LOCAL_OPERATIONS_20261129.md](LOCAL_OPERATIONS_20261129.md) for current operation.
+> The API receipt requirements below apply only when this optional provider
+> workflow is selected; they are not PRISM completion requirements.
+
 This track implements the approved preceding-day workflow. It preserves the six
 phases, the experimental research engine and the existing immutable records.
 Implementation and software/layout verification do not establish genuine forward

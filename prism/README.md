@@ -1,5 +1,87 @@
 # PRISM Development Master Plan v3
 
+Current handoff: [December12 21:40 DB resume guard](docs/LOCAL_OPERATIONS_20261212_2140.md)
+and [measured state](reports/local-operations-20261212T2140.json).
+New feedback admission precedes writable SQLite/schema work; exact existing
+feedback reuses read-only data. Typed capacity/FULL deferral preserves artifacts
+and runtime INCOMPLETE. Five actual saved inputs pass normal validation and
+defer with zero writer attempts. No new ingestion or next-input reviews;
+95 originals and77R/1463 input reviews remain. Python1341 /Node208 pass.
+
+Earlier21:10 handoff: [December12 post-off processing](docs/LOCAL_OPERATIONS_20261212_2110.md)
+and [measured state](reports/local-operations-20261212T2110.json).
+Four official results produced five saved FINAL/UPDATE settlements and95 review
+originals. Latest-per-race virtual3400→11450yen stays separate from all-five
+comparison4200→11670yen. DB ingestion is capacity-deferred;76 dedup candidates
+are pending, and actual next input stays77races/1463reviews. No new forecasts,
+papers, views or rule adoption. Existing171IDs and five papers35pages remain.
+
+Earlier15:40 handoff: [December12 audit and completion](docs/LOCAL_OPERATIONS_20261212_1540.md)
+and [measured state](reports/local-operations-20261212T1540.json).
+A stricter enforced result HTTP cap completes the three previously deferred
+result observations: three verified Pending at15:53 JST, with no settlement.
+The earlier14 observations retain their own time window. Reserve20M and model40M
+admission remain unchanged. Four races /171 IDs /five papers35 pages and the DB
+are unchanged. Python1298 /Node208 pass. Notion and full recovery remain open.
+
+Earlier15JST handoff: [December12 15:10 cycle](docs/LOCAL_OPERATIONS_20261212_1510.md)
+and [measured state](reports/local-operations-20261212T1510.json).
+The bounded public observer compares exact latest saved inputs, not the initial
+card or unexecuted stages. Four fresh material changes are retained but model
+admission remains deferred;14results were recheckedPending and3were not fetched
+for budget. Existing171IDs and5papers35pages stay unchanged. Explicit pinned
+Node raw/capture verification now guards optional panel calls before models or
+writes. Python1281 /Node208 pass. Automatic/fullDB recovery remains open.
+
+Earlier09JST handoff: [December12 09:10 cycle](docs/LOCAL_OPERATIONS_20261212_0910.md)
+and [measured state](reports/local-operations-20261212T0910.json).
+JRA access recovered to72official links; one18-horse card is parsed, no new JRA
+forecast. Kochi11 adds one same-day UPDATE /19IDs and a signed7-page supplement;
+four PRE_DAY papers stay unchanged. Kochi12 is capacity-deferred with fresh input
+retained. Python1266 /Node175 pass. Explicit pinned Python restored-source
+verification is implemented; automatic/fullDB restoration remains open.
+
+Earlier03JST handoff: [December12 early-morning audit](docs/LOCAL_OPERATIONS_20261212.md)
+and [measured state](reports/local-operations-20261212.json).
+Four retained PRE_DAY races /152 IDs /28 pages remain successful. Twenty other
+ordinary NAR races missed their pre-day deadline in this configured ledger;
+later work cannot relabel them PRE_DAY. New writes have configurable storage
+admission and structured deferral; existing reads and result observation remain
+available. Local regression passed1230 Python /175 Node, no failures/skips.
+Notion reauthentication, JRA403,17Pending results and PRODUCTION remain open.
+
+Retained operational evidence: [December11 evening handoff](docs/LOCAL_OPERATIONS_20261211_2110.md)
+and [measured results](reports/local-operations-20261211T2110.json).
+Kochi12/Saga12 add 76 new IDs and two PRE_DAY papers / 14 viewed pages.
+Together with the retained morning mains, December12 now has four races /
+152 IDs / 28 pages; 20 ordinary NAR races remain unexecuted here.
+Editorial source references now have a forward-only schema; 52 old connective
+turns retain their original nulls with separate post-final input-set annotations.
+Local regression passed 1211 Python / 175 Node cases, no failures or skips.
+December6 retains six settled races / seven editions / 133 reflections and
+17 Pending results. Performance is UNVALIDATED; PRODUCTION remains open.
+
+The retained December5–6 weekend snapshot follows.
+Nineteen distinct local specialist programs run without API keys. JRA December
+5–6 has 72 numbered initial/final forecasts and 72 issued newspapers / 501 pages;
+2 separate provisional papers add 15 pages. Every page has actual visual and text
+review evidence. Sunday pre-day publication is **35/36**: Nakayama12 was issued
+at 03:13 JST as RACE_DAY_PRE, with its missed deadline retained.
+
+December 2 NAR settlement covers 36 races / 60 editions / 1140 reflections.
+Saturday JRA covers 36 races / 81 editions / 1539 reflections. Per-race and
+all-edition virtual portfolios are separated; validated rule adoption is zero.
+New source-bound immutable inputs, exact archived models, lossless feedback
+storage and the [shared runtime entry](docs/OPERATIONS_RUNTIME.md) preserve originals.
+Retained December6 CI regression: **1136 Python / 160 Node**, no failures or skips.
+
+Five roles run at staggered 03/09/15/21 JST times. Fresh JRA day data currently
+returns HTTP403 via GET, form POST and normal Chromium navigation: day updates
+are zero, not successful unchanged forecasts. Notion requires reauthentication.
+Sunday official settlement, the missed pre-day paper, validated learning,
+historical coverage and actual 7/30-day operation remain open. No formal
+production acceptance is claimed. Dated sections below retain earlier evidence.
+
 2026-11-15 operational implementation: [runbook](docs/OPERATIONS_RUNBOOK.md).
 The preceding-day API workflow, immutable day revisions, official settlement and
 vertical PDF/PNG path have software/layout acceptance evidence. Real independent

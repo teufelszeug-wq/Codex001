@@ -1,0 +1,1959 @@
+{
+  "schema": "prism.character_profiles/v1",
+  "source_snapshot": "https://app.notion.com/p/e4615cdcad494bf7a177c7708b5fe627",
+  "source_checked_at": "2026-11-28T18:31:53.495Z",
+  "policy": "原本確認と正式採用を区別する。現在のDB空欄は過去案が存在しなかった証拠ではない。出生・占術設定は予測根拠に使わない。未確認を補完せず、りおを編集長にしない。",
+  "profiles": [
+    {
+      "id": "PRISM-EDITOR-01",
+      "source_page": "https://app.notion.com/3f976efc40298167923fc558013d1d35",
+      "profile_status": "確定",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "篠宮 律",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298167923fc558013d1d35"
+        },
+        "reading": {
+          "value": "しのみや りつ",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298167923fc558013d1d35"
+        },
+        "specialty": {
+          "value": "編集統括・進行・品質監査",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298167923fc558013d1d35"
+        },
+        "personality_speech": {
+          "value": "冷静・公平・厳格。誤りを認め、りおや専門家の反論を歓迎する",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298167923fc558013d1d35"
+        },
+        "appearance": {
+          "value": "未確定",
+          "status": "UNCONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298167923fc558013d1d35"
+        },
+        "meeting_role": {
+          "value": "司会。議題設定、発言調整、質問→反論→再反論の促進、少数意見保護、最終総括",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298167923fc558013d1d35"
+        }
+      },
+      "algorithm": null,
+      "judgment_contract_ref": null,
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-EDITOR-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-EDITOR-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "HONSHI",
+      "source_page": null,
+      "profile_status": "EDITORIAL_SLOT",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "NOT_APPLICABLE",
+          "source": null
+        },
+        "name": {
+          "value": "本紙",
+          "status": "SOURCE_CONFIRMED",
+          "source": "forecast_roster.json"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-editorial",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#HONSHI",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=HONSHI",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=HONSHI",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-REPORTER-01",
+      "source_page": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4",
+      "profile_status": "確定",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "りお",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4"
+        },
+        "reading": {
+          "value": "りお",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4"
+        },
+        "specialty": {
+          "value": "全頭診断・取材・質問・予想・反省学習・新聞制作",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4"
+        },
+        "personality_speech": {
+          "value": "【確定】人懐っこく率直に質問し、疑問を深掘りする。【旧人物紹介シート由来・詳細要照合】好奇心旺盛・素直・負けず嫌い。一人称『わたし』、明るく前向きで『～です！』『～ですよね？』など。役職に関する旧画像記述は誤設定のため一切不採用。",
+          "status": "PROPOSAL_OR_PARTLY_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4"
+        },
+        "appearance": {
+          "value": "髪を束ねてヘアピン、垂れ目、たぬき・小動物系の顔、人懐っこい笑顔",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4"
+        },
+        "meeting_role": {
+          "value": "司会ではなく質問・掘り下げ役。最後に必ず自分の独立した印と見解を発表",
+          "status": "SOURCE_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc40298195b387e14cb4cde5a4"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-reporter",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-REPORTER-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-REPORTER-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-REPORTER-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-VIDEO-01",
+      "source_page": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "三崎 レイ",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70"
+        },
+        "specialty": {
+          "value": "映像・不利",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70"
+        },
+        "meeting_role": {
+          "value": "レース映像、進路、不利の分析",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029818dad21e7d42c0add70"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-video",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-VIDEO-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-VIDEO-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-VIDEO-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-STATE-01",
+      "source_page": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "佐伯 恒一",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b"
+        },
+        "specialty": {
+          "value": "状態・ローテ",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b"
+        },
+        "meeting_role": {
+          "value": "休養明け・調整過程・状態変化",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981d78cf6c9ada157d89b"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-state",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-STATE-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-STATE-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-STATE-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-LEARNING-01",
+      "source_page": "https://app.notion.com/3f976efc402981a6817fe60101b65aca",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "児玉 栞",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a6817fe60101b65aca"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981a6817fe60101b65aca"
+        },
+        "specialty": {
+          "value": "学習・成長",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a6817fe60101b65aca",
+          "interpretation": "専門AIの振り返り・改善規則の検証。馬の加齢成長専門へ置換しない。"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981a6817fe60101b65aca"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981a6817fe60101b65aca"
+        },
+        "meeting_role": {
+          "value": "専門AIの振り返りと学習ルールの監査",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a6817fe60101b65aca"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-learning",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-LEARNING-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-LEARNING-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-LEARNING-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-ABILITY-01",
+      "source_page": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "堂前 岳",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca"
+        },
+        "specialty": {
+          "value": "能力・馬体",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca"
+        },
+        "meeting_role": {
+          "value": "基礎能力・クラス水準・馬体診断",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981fe9750dfe86379f0ca"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-ability",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-ABILITY-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-ABILITY-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-ABILITY-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-COURSE-01",
+      "source_page": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "宮坂 直矩",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a"
+        },
+        "specialty": {
+          "value": "コース構造",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a"
+        },
+        "meeting_role": {
+          "value": "コース形状・枠・ゲート位置の分析",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981e4b188f0f891ff132a"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-course",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-COURSE-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-COURSE-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-COURSE-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-VALUE-01",
+      "source_page": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "御影 透",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9"
+        },
+        "specialty": {
+          "value": "オッズ・期待値",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9"
+        },
+        "meeting_role": {
+          "value": "確率と市場価格の乖離、Valueを検証",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029815a8a26e99a1b745da9"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-value",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-VALUE-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-VALUE-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-VALUE-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-START-01",
+      "source_page": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "戸倉 迅",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2"
+        },
+        "specialty": {
+          "value": "発馬・位置取り",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2"
+        },
+        "meeting_role": {
+          "value": "スタート・序盤のポジション評価",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981b3966efaae40d49cd2"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-position",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-START-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-START-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-START-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-PACE-01",
+      "source_page": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "早瀬 展",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c"
+        },
+        "specialty": {
+          "value": "展開・ペース",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c"
+        },
+        "meeting_role": {
+          "value": "先行圧、脚質配置、想定ペース",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029813f9824cc4d12a6e96c"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-pace",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-PACE-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-PACE-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-PACE-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-JOCKEY-01",
+      "source_page": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "桐生 駿",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4"
+        },
+        "specialty": {
+          "value": "騎手",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4"
+        },
+        "meeting_role": {
+          "value": "位置取り選択・騎乗戦術の分析",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981d4b58cffedf2f8f4c4"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-jockey",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-JOCKEY-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-JOCKEY-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-JOCKEY-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-BIAS-01",
+      "source_page": "https://app.notion.com/3f976efc402981808755e060807590d9",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "橘 潮",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981808755e060807590d9"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981808755e060807590d9"
+        },
+        "specialty": {
+          "value": "馬場バイアス",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981808755e060807590d9"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981808755e060807590d9"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981808755e060807590d9"
+        },
+        "meeting_role": {
+          "value": "馬場・トラックバイアス分析",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981808755e060807590d9"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-track_bias",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-BIAS-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-BIAS-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-BIAS-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-REPORT-01",
+      "source_page": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "牧野 俊介",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb"
+        },
+        "specialty": {
+          "value": "厩舎・取材",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb"
+        },
+        "meeting_role": {
+          "value": "厩舎情報、陣営コメントの信頼性評価",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981bfb56af5a35ebffefb"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-stable",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-REPORT-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-REPORT-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-REPORT-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-BLOOD-01",
+      "source_page": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "白峰 遥",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8"
+        },
+        "specialty": {
+          "value": "血統",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8"
+        },
+        "meeting_role": {
+          "value": "距離・馬場・成長適性の血統検証",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981eea2c2cc3759b80cf8"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-pedigree",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-BLOOD-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-BLOOD-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-BLOOD-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-VALUE-01",
+      "source_page": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "穴見 爆",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56"
+        },
+        "specialty": {
+          "value": "穴馬発掘",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56"
+        },
+        "meeting_role": {
+          "value": "少数意見・穴馬候補を検証",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981dd9fd0ebb7a31d4d56"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-longshot",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-VALUE-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-VALUE-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-VALUE-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-WEATHER-01",
+      "source_page": "https://app.notion.com/3f976efc4029818eac24db5d836985f3",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "藤代 環",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029818eac24db5d836985f3"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029818eac24db5d836985f3"
+        },
+        "specialty": {
+          "value": "気象",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029818eac24db5d836985f3"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029818eac24db5d836985f3"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029818eac24db5d836985f3"
+        },
+        "meeting_role": {
+          "value": "天候、含水、馬場への影響の分析",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029818eac24db5d836985f3"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-weather",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-WEATHER-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-WEATHER-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-WEATHER-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-SECTIONAL-01",
+      "source_page": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "高梨 慧",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d"
+        },
+        "specialty": {
+          "value": "上がり・ラップ",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d"
+        },
+        "meeting_role": {
+          "value": "終盤ラップ、上がり3F、持続力の比較",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc40298146863ae6e912f5e45d"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-sectional",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-SECTIONAL-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-SECTIONAL-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-SECTIONAL-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "PRISM-WORKOUT-01",
+      "source_page": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "鷹取 美冬",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226"
+        },
+        "reading": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226"
+        },
+        "specialty": {
+          "value": "調教",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226"
+        },
+        "personality_speech": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226"
+        },
+        "appearance": {
+          "value": null,
+          "status": "NOT_RECORDED_IN_CURRENT_DB",
+          "source": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226"
+        },
+        "meeting_role": {
+          "value": "追い切り映像・調教評価",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc4029812dbf0acfe53bf5e226"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-workout",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#PRISM-WORKOUT-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=PRISM-WORKOUT-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=PRISM-WORKOUT-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    },
+    {
+      "id": "RIO-DATA-01",
+      "source_page": "https://app.notion.com/3f976efc402981a79587f1a24646b85c",
+      "profile_status": "要照合",
+      "fields": {
+        "age": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "birthplace": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "mbti": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "blood_type": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "zodiac_sign": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "four_pillars": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "heavenly_stem_earthly_branch": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "animal_fortune": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "dialect": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "icon": {
+          "value": null,
+          "status": "UNCONFIRMED",
+          "source": null
+        },
+        "name": {
+          "value": "黒川 統司",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a79587f1a24646b85c"
+        },
+        "reading": {
+          "value": "くろかわ とうじ",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a79587f1a24646b85c"
+        },
+        "specialty": {
+          "value": "統計・勝率",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a79587f1a24646b85c"
+        },
+        "personality_speech": {
+          "value": "【2026-09-29人物紹介シート由来・要照合】冷静・論理的・探究心が強い。一人称『私』。『～ですね』『データ上は～です』と根拠を明示。感情論・根拠のない人気・雑な断定を嫌う。確定人格としての承認は未確認。",
+          "status": "PROPOSAL_OR_PARTLY_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc402981a79587f1a24646b85c"
+        },
+        "appearance": {
+          "value": "【旧人物紹介画像由来・要照合】40代後半の男性イメージ。眼鏡、暗色スーツ、少し無造作な黒髪、短い髭。画像を正式アイコンとして固定した証拠は未確認。",
+          "status": "PROPOSAL_OR_PARTLY_CONFIRMED",
+          "source": "https://app.notion.com/3f976efc402981a79587f1a24646b85c"
+        },
+        "meeting_role": {
+          "value": "確率校正、Brier・Log Loss、確率配分の検証",
+          "status": "SOURCE_VERIFIED_PENDING_CANON",
+          "source": "https://app.notion.com/3f976efc402981a79587f1a24646b85c"
+        }
+      },
+      "algorithm": {
+        "program_id": "prism-specialist-statistics",
+        "program_version": "1.0.0",
+        "validation": "STRUCTURAL_REGRESSION",
+        "predictive_performance": "UNVALIDATED"
+      },
+      "judgment_contract_ref": "forecaster_contracts.json#RIO-DATA-01",
+      "forecast_history_ref": "forecast_history/v1 records forecaster_id=RIO-DATA-01",
+      "learning_history_ref": "learning.sqlite lf_agent_reviews agent_id=RIO-DATA-01",
+      "favorable_conditions": null,
+      "unfavorable_conditions": null,
+      "condition_performance_status": "REQUIRES_MEASURED_PRIOR_RACE_HISTORY"
+    }
+  ]
+}
