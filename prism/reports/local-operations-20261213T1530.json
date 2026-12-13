@@ -1,0 +1,358 @@
+{
+  "schema": "prism.local_operations/v15-1530",
+  "operation_day_jst": "2026-12-13",
+  "scheduled_window_jst": "15:30 newspaper production",
+  "actual_first_clock_utc": "2026-12-13T06:32:15+00:00",
+  "observed_at_utc": "2026-12-13T06:54:21.452187+00:00",
+  "observed_at_jst": "2026-12-13T15:54:21.452187+09:00",
+  "source_head_before": "ac77985cb0ef2376437b2536633e1f6ea7889311",
+  "previous_snapshot": "local-operations-20261213T0910.json",
+  "common_runtime": {
+    "running_connected_after_transient_startup_wait": true,
+    "shared_config_symlink_Python_gitroot_HEAD_verified": true,
+    "explicit_actual_JST_date": "2026-12-13",
+    "preflight": "READY",
+    "existing_shared_lock_primary_data_writer": true
+  },
+  "new_forecasts": 0,
+  "new_models_or_execution_IDs": 0,
+  "new_UPDATE_editions": 0,
+  "new_DB_feedback": 0,
+  "new_settlements": 0,
+  "new_review_originals": 0,
+  "new_papers": 0,
+  "new_PDF_or_PNG_files": 0,
+  "new_actual_page_views": 0,
+  "new_signatures_or_publication_receipts": 0,
+  "new_dialogues": 0,
+  "new_training_credit": 0,
+  "generation_API_requests": 0,
+  "real_purchases": 0,
+  "adopted_rules": 0,
+  "performance": "UNVALIDATED",
+  "production_certified": false,
+  "incremental_Git_compaction": {
+    "command": [
+      "git",
+      "repack",
+      "-d",
+      "-n",
+      "--keep-unreachable",
+      "--threads=1",
+      "--window-memory=64m"
+    ],
+    "all_object_IDs_before_after": 4364,
+    "object_ID_sets_equal": true,
+    "refs_reflogs_index_status_dirty_file_SHA_equal_during_compaction": true,
+    "old_pack_files_unchanged": 3,
+    "old_pack_not_rewritten_without_a": true,
+    "fsck_full_returncode": 0,
+    "actual_free_gain_before_receipt": 352256,
+    "full_snapshot_lists_in_RAM_and_digest_in_private_receipt": true,
+    "keep_unreachable_option_redundant_without_a": true,
+    "no_gc_unique_object_prune_or_protected_original_DB_ZIP_baseline_failure_log_deletion": true,
+    "not_full_history_backup": true
+  },
+  "existing_paper_integrity": {
+    "PUBLISHED_papers": 5,
+    "PDFs": 5,
+    "PNGs": 35,
+    "PDF_pages_read_only": 35,
+    "issued_artifact_files": 40,
+    "issued_artifact_bytes": 19699775,
+    "referenced_file_descriptors_rechecked": 64,
+    "PRE_DAY_papers": 4,
+    "PRE_DAY_pages": 28,
+    "RACE_DAY_PRE_papers": 1,
+    "RACE_DAY_PRE_pages": 7,
+    "stored_all_page_reviewers_times_and_SHA_bindings_present": true,
+    "stored_actual_open_records": 35,
+    "new_actual_views_or_visual_QA": 0,
+    "stored_receipt_verification_not_new_visual_review": true,
+    "unsigned_update_attempt01_excluded": true,
+    "source_file_mismatches": 0,
+    "initial_audit_helper_descriptor_selfcomparison_corrected_with_history": true,
+    "artifact_root_resolution": "Task-specified artifact root; common config has no artifact-root key."
+  },
+  "paper_storage_boundary": {
+    "publication_gate_before_history_edition_attempt_mkdir": true,
+    "startup_required_free_bytes": 22000000,
+    "startup_common_reserve_bytes": 20000000,
+    "startup_working_allowance_bytes": 2000000,
+    "startup_is_edition_filesystem_estimate_not_all_upstream_write_bound": true,
+    "known_path_resume_identity_and_PUBLISHED_errors_before_capacity": true,
+    "renderer_RAM_serialized_PDF_PNG_layout_actual_bytes_before_output_mkdir": true,
+    "renderer_per_file_block_rounding_bytes": 4096,
+    "renderer_receipt_allowance_bytes": 500000,
+    "renderer_remaining_plan_rechecked_between_exclusive_writes": true,
+    "existing_outputs_not_overwritten": true,
+    "ENOSPC_completed_incomplete_outputs_retained": true,
+    "primary_paper_decision_preserved_on_secondary_receipt_OSError": true,
+    "capacity_only_exitcode": 1,
+    "secondary_non_ENOSPC_visible_ordinary_errors_exitcode": 2,
+    "read_only_QA_and_review_not_blanket_blocked": true,
+    "successful_render_not_signed_without_actual_all_page_review": true,
+    "config_selected_reserve_propagated_to_renderer": true,
+    "model40M_policy_changed": false,
+    "space_reserved_or_success_guaranteed": false
+  },
+  "real_publisher_admission_probe": {
+    "started_at": "2026-12-13T06:45:52.075648+00:00",
+    "finished_at": "2026-12-13T06:45:54.616142+00:00",
+    "current_missing_input_target_and_saved_original_target": 2,
+    "both_capacity_deferred_before_work": true,
+    "free_bytes_each_probe": [
+      20312064,
+      20312064
+    ],
+    "required_free_bytes_each_probe": [
+      22000000,
+      22000000
+    ],
+    "PUBLISHED_resume_ordinary_immutable_rejection_before_capacity": true,
+    "new_edition_or_attempt_directories": 0,
+    "raw_model_render_subprocess_calls": {
+      "prepare": 0,
+      "model": 0,
+      "render": 0,
+      "subprocess": 0
+    },
+    "production_write_events": 0,
+    "safety_fences_unreached_not_capacity_or_validation_bypass": true,
+    "saved_forecast_source_card_capture_binding_read_only_verified": 1,
+    "current_day_input_availability": "NOT_VALIDATED_AFTER_EARLY_STORAGE_DENIAL",
+    "current_day_publication_window": "NOT_ASSIGNED_NO_PUBLICATION",
+    "pipeline_status": "INCOMPLETE",
+    "expected_returncode": 1
+  },
+  "fresh_navigation": {
+    "started_at": "2026-12-13T06:41:40.237833+00:00",
+    "finished_at": "2026-12-13T06:41:50.338594+00:00",
+    "JRA_navigation_links": 36,
+    "ordinary_NAR_navigation_links": 32,
+    "BANEI_links_separate": 12,
+    "errors": 0,
+    "fullcards": 0,
+    "navigation_raw_archived": false,
+    "link_discovery_not_card_diagnosis_or_no_change_evidence": true
+  },
+  "retained_previous_scope": {
+    "Dec12_forecast_races": 4,
+    "forecast_versions": 9,
+    "model_IDs": 171,
+    "programs": 19,
+    "each_program": 9,
+    "PUBLISHED_papers": 5,
+    "PUBLISHED_pages": 35,
+    "PRE_DAY_papers": 4,
+    "PRE_DAY_pages": 28,
+    "RACE_DAY_PRE_pages": 7,
+    "Dec12_saved_result_races": 4,
+    "saved_FINAL_UPDATE_settlements": 5,
+    "saved_review_originals": 95,
+    "new_model_IDs_or_settlements_from_recheck_or_DB_ingestion": 0,
+    "old292_and_existing14_original_file_SHA_bytes_preserved": true,
+    "old370turns272direct98null_postfinal_sidecars_and_nonadoption_retained": true,
+    "Dec5_6_JRA72_4256IDs_72final501pages_2provisional15pages": true,
+    "Dec2NAR_and_Dec5JRA_and_Dec6NAR_feedback_and_virtual_portfolios_separate": true,
+    "old_v4five_raw_JCv3_original_and_UNVERIFIED_archive_gates_retained": true
+  },
+  "retained_Dec12_virtual_portfolios": {
+    "v2_one_per_race": {
+      "editions": 4,
+      "stake_yen": 3400,
+      "payout_yen": 11450
+    },
+    "latest_one_per_race": {
+      "editions": 4,
+      "stake_yen": 3400,
+      "payout_yen": 11450
+    },
+    "all_five_version_comparison": {
+      "editions": 5,
+      "stake_yen": 4200,
+      "payout_yen": 11670
+    },
+    "scope": "Only the four prospectively saved Dec12 races; fixed100yen virtual tickets, real purchases0. All-five comparison repeats one race and is not a single-purchase portfolio or evidence of predictive improvement."
+  },
+  "retained_learning": {
+    "DB_bytes": 227852288,
+    "DB_SHA_unchanged_since03_append": true,
+    "context_races": 78,
+    "context_reviews": 1482,
+    "each_of19_agents": 78,
+    "remaining_DB_FINAL_UPDATE_editions": 4,
+    "remaining_version_review_originals": 76,
+    "remaining_latest_race_agent_candidates": 57,
+    "review_originals_retained": 95,
+    "prior03_append19_reviews_not_new_this_cycle": true,
+    "no_new_context_consumption_or_calibration_adoption": true
+  },
+  "old_result_scope": {
+    "not_reobserved_this_paper_cycle": true,
+    "prior09_actual_fetches_Pending": 16,
+    "prior09_capacity_unfetched": 1,
+    "old_raw_current_path_UNVERIFIED": 17,
+    "prior_status_and_raw_not_rebound": true,
+    "additional_settlements_or_reviews": 0
+  },
+  "software_tests": {
+    "Python_regular": 1431,
+    "Node": 216,
+    "failures": 0,
+    "skips": 0,
+    "new_paper_storage_tests": 22,
+    "focused_paper_restore": 115,
+    "focused_preday_immutability": 29,
+    "focused_distinct": 144,
+    "dedicated22_is_subset_not_added": true,
+    "source_file_count": 358,
+    "source_tree_sha256": "af1c833c209e7792e207b755ad8c7e40559d44201b6eab71f512682097c21ff8",
+    "report_SHA256": "9d58845f1014d70178a50de2395239be7a8c9081c45a91cf5e12f33f77114cf2",
+    "starting_ac77985_actual_six_CI_success_confirmed": true,
+    "new_HEAD_CI": "Read postpublication final private receipt/PR; startingCI and currentlocaltests separate."
+  },
+  "storage": {
+    "reserve_bytes": 20000000,
+    "new_forecast_bytes": 20000000,
+    "model_required_free_bytes": 40000000,
+    "free_bytes": 20213760,
+    "policy_lowered": false,
+    "source_or_PDF_PNG_originals_DB_ZIP_baselines_failure_logs_deleted": 0,
+    "old157_167ZIP_recreated": 0,
+    "external_private_attachments": 0,
+    "new_backup_or_full_DB_catalog_restore": false
+  },
+  "milestones": {
+    "M-LOCAL.0": {
+      "stage": "VERIFIED",
+      "scope": "API optional software and actual zero-API specialist runs"
+    },
+    "M-LOCAL.1": {
+      "stage": "EXECUTED",
+      "remaining": "Full cards/models/papers beyond capacity; evidence gaps stay scoped.",
+      "scope": "FreshDec13navigation36JRA32ordinaryNAR12BANEI;0fullcards,68ordinarycapacitydeferred and12separate-model targets."
+    },
+    "M-LOCAL.2": {
+      "stage": "EXECUTED",
+      "remaining": "Unrecovered assets and Notion character attributes"
+    },
+    "M-LOCAL.3": {
+      "stage": "VERIFIED",
+      "scope": "19 distinct programs computation/provenance only",
+      "remaining": "Predictive performance and full specialist evidence"
+    },
+    "M-LOCAL.4": {
+      "stage": "EXECUTED",
+      "remaining": "DB capacity, idempotent ingestion/dedup, validated rule adoption and predictive gain.",
+      "scope": "Context78R1482each78 retained;5savededitions normalvalidation gives1exactreuse4DBdeferred; newcalibration19realguarddeferrals/candidates0/adoption0."
+    },
+    "M-LOCAL.5": {
+      "stage": "EXECUTED",
+      "remaining": "Naturalness and deduplicated training proof; dialogue is assembled",
+      "scope": "Stored5paper35page allartifact SHA/bytes andprior review/open bindings verified; newpaper2capacitydenials beforework, productionnewrender/view/sign0."
+    },
+    "M-LOCAL.6": {
+      "stage": "IMPLEMENTED",
+      "scope": "Existing local video code and regression tests; routine video coverage unverified",
+      "remaining": "Routinevideo evidence and actual separateBANEI program execution; ordinaryPython/Node BANEI gates nowverified."
+    },
+    "M-LOCAL.7": {
+      "stage": "VERIFIED",
+      "scope": "Four PRE_DAY papers28pages retained plus one RACE_DAY_PRE supplement7actual viewed pages.",
+      "remaining": "All-race deadlines; old4success and newlyverified36JRA/20NAR misses preserved."
+    },
+    "M-LOCAL.8": {
+      "stage": "EXECUTED",
+      "remaining": "17 unavailable official results and Sunday JRA result scope",
+      "scope": "Prior5settlements95review originals retained;09additionalsettlement/review/DB0; old16freshPending1capacityunfetched witholdstate preserved."
+    },
+    "M-LOCAL.9": {
+      "stage": "EXECUTED",
+      "remaining": "Scoped NAR20/JRA36deadline misses, durable capacity, automatic runtime/Node relocated source resolution, fullDB/catalog restore, Notion, real7/30days; PRODUCTION open.",
+      "scope": "Paper startup/actualartifact admission, partial retention andordinary-vs-capacity tested; sourcepreserving incrementalGitcompaction; no fullPRODUCTION."
+    }
+  },
+  "PhaseA_F_scoped_snapshot": {
+    "A": {
+      "stage": "VERIFIED",
+      "scope": "Preserve prior foundation gate; current config/original references and saved input provenance only.",
+      "historical_asset_gate_not_closed": true
+    },
+    "B": {
+      "stage": "EXECUTED",
+      "scope": "Retained09JST19UPDATE executions; current4R9editions171IDs; this audit new execution0, performanceUNVALIDATED."
+    },
+    "C": {
+      "stage": "EXECUTED",
+      "scope": "Actualcontext78R1482each78 unchanged;19calibrationcandidate attempts capacitydeferred beforewrite, rules0 andmodelconsumption0."
+    },
+    "D": {
+      "stage": "EXECUTED",
+      "scope": "Frozenlocal1431Python216Node passed;22newpaper cases synthetic/RAM not newforecast/training."
+    },
+    "E": {
+      "stage": "EXECUTED",
+      "scope": "StoredPUBLISHED5papers35pages verified unchanged; currentreal2admissiondeferrals/noimages/views/signatures; existingpre-dayCritical retained."
+    },
+    "F": {
+      "stage": "EXECUTED",
+      "scope": "Papercapacityexit1 withprimarydecision retained; secondaryordinaryreceiptfailures exit2; upstreamguards andfullrestore/PRODUCTION limitations retained."
+    }
+  },
+  "M_LOCAL_9_R1_R8": {
+    "R1": {
+      "stage": "VERIFIED",
+      "scope": "Shared config/actual date/source/Python checks; explicit selected config propagated."
+    },
+    "R2": {
+      "stage": "VERIFIED",
+      "scope": "All4364Gitobjects/oldpack files preserved duringcompaction; DBand5issuedpapers unchanged, no wholearchivebackupclaim."
+    },
+    "R3": {
+      "stage": "EXECUTED",
+      "scope": "Primarysolecanonicalwriter/lock maintained; reviewer/testsyntheticRAM distinct, no paperortrainingduplication; schedulenotcontinuityproof."
+    },
+    "R4": {
+      "stage": "EXECUTED",
+      "scope": "RealJSTDec13 explicit date/commonconfig overoldenv reachesrestore/DB/model/resume; no backdatedforecasts orPRE_DAY."
+    },
+    "R5": {
+      "stage": "EXECUTED",
+      "scope": "PinnedPython/Node priorZIPonly2R4editions retained; operational/history extractionguard verified, forward167payloadplanonly; automaticCLI/runtime/NodeHTML/fullDBcatalogrestore open."
+    },
+    "R6": {
+      "stage": "VERIFIED",
+      "scope": "Paperstartup+actualartifact guard verified; capacity-only andsecondaryordinaryerrors distinct; earlierCritical/success preserved."
+    },
+    "R7": {
+      "stage": "DESIGN",
+      "remaining": "Actual7consecutive full operational days."
+    },
+    "R8": {
+      "stage": "DESIGN",
+      "remaining": "Actual30consecutive full operational days."
+    }
+  },
+  "critical_items": {
+    "Dec13_JRA36_past_deadline_newly_confirmed": 36,
+    "Dec13_ordinary_NAR32_past_deadline_newly_confirmed": 32,
+    "Dec12_JRA36_NAR20_previous_confirmed_retained": true,
+    "old_Nakayama12_deadline_critical_retained": true,
+    "Dec12_four_PRE_DAY_success_and_Dec6_other35_pre_day_papers_retained": true,
+    "global_all_forecasts_failed": false
+  },
+  "Notion": {
+    "people_live_check": "UNAUTHORIZED_REAUTH_REQUIRED",
+    "plan_previous_state_cache_original2026_11_22_and_unconfirmed_attributes_preserved": true,
+    "progress_sync": "UNSENT_DRAFT"
+  },
+  "formal_PRODUCTION_closed": 0,
+  "formal_PRODUCTION_total": 10,
+  "remaining": [
+    "No new executedforecastinput fornewpaper; model40M/current68ordinarytarget capacity andpriorpaper deadline misses retained, notnewlyrecounted.",
+    "Startup2M allowance isnot collector/model/restore/fallback/inputexport/globalfilesystem guarantee; artifactguard uses actualserializedbytes andretainsunexpectedpartials.",
+    "Remaining4DBeditions/76versionreviews/57latestcandidates, current78R1482context, BANEI12separate model, forwardbundleadapter/fullDBcatalog/NodeHTML/runtime remainopen.",
+    "Old17UNVERIFIED/v4five/JCv3gates, Notion/personality/video, performanceUNVALIDATED/adoption0/actual7and30days/formalPRODUCTION remainopen."
+  ]
+}

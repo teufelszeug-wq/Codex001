@@ -1,6 +1,18 @@
 # PRISM status — latest evidence 2026-12-13
 
-## Continuation — 2026-12-13 09:10 JST
+## Continuation — 2026-12-13 15:30 JST
+
+See [newspaper continuation](LOCAL_OPERATIONS_20261213_1530.md) and
+[measured state](../reports/local-operations-20261213T1530.json).
+Paper startup uses reserve+2M estimate; renderer uses actual RAM PDF/PNG/layout
+bytes with remaining-plan checks. Capacity-only exit1 and secondaryordinary
+receipt-error exit2 preserve the primary decision. Real2entries deferred before
+work, with PUBLISHED rejection beforeprobe. Fiveissuedpapers35pages/40artifacts
+and stored reviews/open records verify unchanged; newrender/view/sign/paper0.
+1431Python216Node pass. Context78R1482/171IDs, previousCritical/success/source
+scopes and real7/30day/PRODUCTION limitations remain open.
+
+## Earlier continuation — 2026-12-13 09:10 JST
 
 See [actual continuation](LOCAL_OPERATIONS_20261213_0910.md) and
 [scoped measurements](../reports/local-operations-20261213T0910.json).

@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from prism_paper.newspaper import render_newspaper, verify_newspaper
+from prism_paper.storage import (DEFAULT_RESERVE_BYTES, PaperStorageAdmissionError,
+    require_publication_storage, paper_write_full, validate_paper_output)
 from run_forecast_batch import prepare, run_panel
 from run_race_day import restore_history, admit_history_restore
 from prism_records.checkpoint import RestoreStorageAdmissionError
@@ -59,11 +61,19 @@ def publish(args):
         os.environ['PRISM_OPERATIONS_CONFIG'] = str(operations_config_path(args.config))
     if args.resume:
         retained = read(args.resume.resolve() / 'publication-state.json')
+        if not isinstance(retained, dict):
+            raise ValueError('invalid publication resume state')
         if retained.get('status') in ('PUBLISHED', 'PROVISIONAL_PUBLISHED') or retained.get('published_at'):
             raise ValueError('published edition is immutable; omit --resume to create a new edition')
+        if (retained.get('race_id') != args.race_id or retained.get('history') != str(history)
+                or not isinstance(retained.get('attempts'), list)):
+            raise ValueError('resume identity or history mismatch')
+        if retained.get('fallback_history'):
+            validate_paper_output(retained['fallback_history'])
+    validate_paper_output(history)
+    reserve = load_storage_policy(getattr(args, 'config', None))['reserve_bytes']
     if args.restore:
         try:
-            reserve = load_storage_policy(getattr(args, 'config', None))['reserve_bytes']
             for archive in args.restore:
                 admit_history_restore(history, archive, reserve_bytes=reserve)
         except RestoreStorageAdmissionError as error:
@@ -71,22 +81,37 @@ def publish(args):
                     'race_id': args.race_id, 'history': str(history), 'edition': None,
                     'resume_stage': 'LOAD_ASSETS', 'blocking_reasons': [str(error)],
                     'restore_deferred': [error.decision], 'production_system_complete': False}
-    history.mkdir(parents=True, exist_ok=True)
-    if args.resume:
-        edition = args.resume.resolve()
-        state = read(edition / "publication-state.json")
-        if state["race_id"] != args.race_id or state["history"] != str(history):
-            raise ValueError("resume identity or history mismatch")
-        if state.get("status") in ("PUBLISHED", "PROVISIONAL_PUBLISHED") or state.get("published_at"):
-            raise ValueError("published edition is immutable; omit --resume to create a new edition")
-    else:
-        edition = args.out.resolve() / args.race_id / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-        edition.mkdir(parents=True)
-        state = {"schema": "prism.newspaper_publication/v1", "race_id": args.race_id,
-                 "history": str(history), "edition": str(edition), "attempts": [],
-                 "checklist": {stage: False for stage in STAGES}}
+    destination = args.resume.resolve() if args.resume else args.out.resolve()
+    try:
+        startup_admission = require_publication_storage(destination, reserve_bytes=reserve)
+    except PaperStorageAdmissionError as error:
+        return {'schema': 'prism.newspaper_publication/v1', 'status': 'INCOMPLETE',
+                'race_id': args.race_id, 'history': str(history),
+                'edition': str(destination) if args.resume else None,
+                'resume_stage': 'PUBLICATION_STORAGE', 'blocking_reasons': [str(error)],
+                'paper_deferred': [error.decision], 'dependent_work_started': False,
+                'prior_resume_state_unchanged': bool(args.resume), 'production_system_complete': False}
+    edition = args.resume.resolve() if args.resume else (args.out.resolve() / args.race_id /
+        datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
+    state = retained if args.resume else {
+        'schema': 'prism.newspaper_publication/v1', 'race_id': args.race_id,
+        'history': str(history), 'edition': str(edition), 'attempts': [],
+        'checklist': {stage: False for stage in STAGES}}
     attempt = edition / f"attempt-{len(state['attempts']) + 1:02d}"
-    attempt.mkdir()
+    try:
+        history.mkdir(parents=True, exist_ok=True)
+        if not args.resume:
+            edition.mkdir(parents=True)
+        attempt.mkdir()
+    except OSError as error:
+        deferred = paper_write_full(edition, error, stage='publication_startup', decision=startup_admission)
+        return {**state, 'status': 'INCOMPLETE', 'resume_stage': 'PUBLICATION_STORAGE',
+                'paper_deferred': [deferred.decision], 'blocking_reasons': [str(deferred)],
+                'resume_persisted': False, 'dependent_work_started': False,
+                'production_system_complete': False}
+    for key in ('paper_deferred', 'resume_persisted', 'resume_write_errors', 'ordinary_errors'):
+        state.pop(key, None)
+    state['paper_startup_admission'] = startup_admission
     log = []
     attempt_info = {"directory": str(attempt), "started_at": datetime.now(timezone.utc).isoformat()}
     state["attempts"].append(attempt_info)
@@ -169,7 +194,8 @@ def publish(args):
         state["scope"] = payload["scope"]
         state["checklist"][stage] = True
         stage = STAGES[4]
-        pdf, pngs, layout = render_newspaper(payload, attempt / "paper", args.font)
+        render_options = {'reserve_bytes': reserve} if reserve != DEFAULT_RESERVE_BYTES else {}
+        pdf, pngs, layout = render_newspaper(payload, attempt / "paper", args.font, **render_options)
         state["checklist"][stage] = True
         stage = STAGES[5]
         qa = verify_newspaper(payload, pdf, pngs, layout)
@@ -195,6 +221,10 @@ def publish(args):
         if isinstance(error, (RestoreStorageAdmissionError, FeedbackStorageAdmissionError)):
             state['restore_deferred'] = [{**error.decision,
                 **({'stage': 'feedback_DB_restore'} if isinstance(error, FeedbackStorageAdmissionError) else {})}]
+        elif isinstance(error, PaperStorageAdmissionError):
+            state['paper_deferred'] = [error.decision]
+        elif isinstance(error, OSError) and error.errno == errno.ENOSPC:
+            state['paper_deferred'] = [paper_write_full(attempt, error, stage=stage).decision]
     finally:
         state["checklist"]["SAVE_RESUME"] = True
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -210,12 +240,26 @@ def publish(args):
             try:
                 save(path, value)
             except OSError as error:
-                if not state.get('restore_deferred') or error.errno != errno.ENOSPC:
+                if error.errno != errno.ENOSPC and not state.get('paper_deferred'):
                     raise
                 state['resume_persisted'] = False
+                state['checklist']['SAVE_RESUME'] = False
                 state.setdefault('resume_write_errors', []).append({
                     'path': str(path), 'type': type(error).__name__,
                     'error': str(error), 'errno': error.errno})
+                if error.errno != errno.ENOSPC:
+                    state.setdefault('ordinary_errors', []).append({
+                        'stage': 'SAVE_RESUME', 'path': str(path), 'type': type(error).__name__,
+                        'error': str(error), 'errno': error.errno})
+                # Preserve any ordinary primary failure. If rendering/QA had
+                # completed, an unsaved restart receipt still cannot be called
+                # pending visual review or publication success.
+                if state['status'] != 'INCOMPLETE':
+                    state.update(status='INCOMPLETE', resume_stage='SAVE_RESUME',
+                                 blocking_reasons=[f'{type(error).__name__}: {error}'])
+                    if error.errno == errno.ENOSPC:
+                        deferred = paper_write_full(path, error, stage='SAVE_RESUME')
+                        state.update(blocking_reasons=[str(deferred)], paper_deferred=[deferred.decision])
     return state
 
 
@@ -281,8 +325,10 @@ def main():
     if args.visual_review and not args.resume:
         parser.error("--visual-review requires --resume")
     state = review(args) if args.visual_review else publish(args)
-    print(json.dumps({key: state.get(key) for key in ("status", "scope", "race_id", "edition", "checklist", "pages", "independent_api_records", "independent_local_program_records", "independent_specialist_records", "blocking_reasons", "resume_stage", "artifacts", "restore_deferred")}, ensure_ascii=False, indent=2))
-    if state.get('restore_deferred'):
+    print(json.dumps({key: state.get(key) for key in ("status", "scope", "race_id", "edition", "checklist", "pages", "independent_api_records", "independent_local_program_records", "independent_specialist_records", "blocking_reasons", "resume_stage", "artifacts", "restore_deferred", "paper_deferred", "resume_persisted", "resume_write_errors", "ordinary_errors")}, ensure_ascii=False, indent=2))
+    if state.get('ordinary_errors'):
+        return 2
+    if state.get('restore_deferred') or state.get('paper_deferred'):
         return 1
     return 2 if state["status"] == "INCOMPLETE" else 0
 

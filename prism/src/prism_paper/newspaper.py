@@ -3,6 +3,7 @@ import hashlib
 from io import BytesIO
 import json
 import math
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -12,6 +13,8 @@ from urllib.parse import urlsplit
 
 import fitz
 from PIL import Image, ImageChops
+from .storage import (DEFAULT_RESERVE_BYTES, PaperStorageAdmissionError,
+                      require_render_storage, paper_write_full, validate_paper_output)
 
 INK = (0.07, 0.12, 0.18)
 RED = (0.65, 0.07, 0.12)
@@ -588,28 +591,55 @@ class Newspaper:
         return self.doc
 
 
-def render_newspaper(payload, output, font_file):
+def render_newspaper(payload, output, font_file, *, reserve_bytes=DEFAULT_RESERVE_BYTES):
     output = Path(output)
-    output.mkdir(parents=True, exist_ok=True)
+    validate_paper_output(output)
+    # A partial or prior render is an original too. A retry uses a new attempt;
+    # neither a capacity decision nor a direct library call may overwrite it.
+    if (output / 'PRISM_M_PAPER.pdf').exists() or (output / 'layout.json').exists() or any(output.glob('PRISM_M_PAPER_*.png')):
+        raise ValueError('newspaper output already contains artifacts; use a new attempt')
     paper = Newspaper(payload, font_file)
     document = paper.render()
-    paper.preserve_source_unicode()
-    font_embedding = paper.subset_font()
-    pdf = output / "PRISM_M_PAPER.pdf"
-    document.save(pdf, garbage=4, deflate=True, deflate_fonts=True,
-                  deflate_images=True, use_objstms=1)
-    document.close()
+    try:
+        paper.preserve_source_unicode()
+        font_embedding = paper.subset_font()
+        pdf_bytes = document.tobytes(garbage=4, deflate=True, deflate_fonts=True,
+                                    deflate_images=True, use_objstms=1)
+    finally:
+        document.close()
+    artifacts = [(output / 'PRISM_M_PAPER.pdf', pdf_bytes)]
     pngs = []
-    with fitz.open(pdf) as reopened:
+    with fitz.open(stream=pdf_bytes, filetype='pdf') as reopened:
         for index, page in enumerate(reopened):
             path = output / f"PRISM_M_PAPER_{index + 1:02d}.png"
-            page.get_pixmap(dpi=120, alpha=False).save(path)
+            artifacts.append((path, page.get_pixmap(dpi=120, alpha=False).tobytes('png')))
             pngs.append(path)
     layout = {"schema": "prism.newspaper_layout/v1", "writing_mode": "vertical-rl",
               "source_forecast_sha256": payload["original_forecast_sha256"],
               "text_chunks": paper.chunks, "orientation": paper.orientation,
               "page_sections": paper.page_sections, "font_embedding": font_embedding}
-    (output / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=2), encoding="utf-8")
+    artifacts.append((output / 'layout.json', json.dumps(layout, ensure_ascii=False, indent=2).encode('utf-8')))
+    decision = require_render_storage(output, [len(data) for _, data in artifacts], reserve_bytes=reserve_bytes)
+    completed = []
+    try:
+        output.mkdir(parents=True, exist_ok=True)
+        for index, (path, data) in enumerate(artifacts):
+            decision = require_render_storage(output, [len(value) for _, value in artifacts[index:]],
+                                              reserve_bytes=reserve_bytes)
+            with path.open('xb') as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            completed.append(path)
+    except PaperStorageAdmissionError as error:
+        raise PaperStorageAdmissionError({**error.decision,
+            'completed_new_files': [str(path) for path in completed],
+            'partial_files_retained': bool(completed), 'partial_work_may_exist': bool(completed),
+            'incomplete_output': str(output), 'dependent_work_allowed': False}) from error
+    except OSError as error:
+        raise paper_write_full(output, error, stage='paper_artifact_write', decision=decision,
+                               completed_files=completed) from error
+    pdf = output / 'PRISM_M_PAPER.pdf'
     return pdf, pngs, layout
 
 

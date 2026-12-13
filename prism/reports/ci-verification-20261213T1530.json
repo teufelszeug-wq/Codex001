@@ -1,0 +1,94 @@
+{
+  "schema": "prism.actual_ci_verification/v14",
+  "observed_at_utc": "2026-12-13T06:54:21.452187+00:00",
+  "verified_source_commit": "ac77985cb0ef2376437b2536633e1f6ea7889311",
+  "tree_sha": "e97db915a1448becd3002451ab63df581201dab1",
+  "python_regular": 1409,
+  "python_native_subtests_separately": 283,
+  "node_tests": 216,
+  "failures": 0,
+  "skips": 0,
+  "all_six_success": true,
+  "integration_run": 49075766754,
+  "integration_job": 150959308615,
+  "runs": [
+    {
+      "id": 49075762560,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 58,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075762560/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075762560/logs",
+      "workflow_id": 435984111,
+      "event": "push",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/49075762560"
+    },
+    {
+      "id": 49075762554,
+      "name": "PRISM prediction-to-preday regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 175,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075762554/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075762554/logs",
+      "workflow_id": 423820005,
+      "event": "push",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/49075762554"
+    },
+    {
+      "id": 49075762547,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 245,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075762547/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075762547/logs",
+      "workflow_id": 411049488,
+      "event": "push",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/49075762547"
+    },
+    {
+      "id": 49075766728,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 59,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075766728/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075766728/logs",
+      "workflow_id": 435984111,
+      "event": "pull_request",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/49075766728"
+    },
+    {
+      "id": 49075766704,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 246,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075766704/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075766704/logs",
+      "workflow_id": 411049488,
+      "event": "pull_request",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/49075766704"
+    },
+    {
+      "id": 49075766754,
+      "name": "PRISM operational integration",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 39,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075766754/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49075766754/logs",
+      "workflow_id": 419094899,
+      "event": "pull_request",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/49075766754"
+    }
+  ],
+  "reconfirmed_six_API_responses_this_cycle": true,
+  "current_local_not_this_commit_CI": {
+    "Python_regular": 1431,
+    "Node": 216
+  },
+  "new_HEAD_CI": "Read actual postpublication receipt/PR; this file verifiesac77985 only. EarlierCI failures retained."
+}

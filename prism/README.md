@@ -1,6 +1,14 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December13 09:10 continuation](docs/LOCAL_OPERATIONS_20261213_0910.md)
+Current handoff: [December13 15:30 newspaper work](docs/LOCAL_OPERATIONS_20261213_1530.md)
+and [measurements](reports/local-operations-20261213T1530.json).
+[Paper admission](docs/PAPER_STORAGE_ADMISSION.md) now separates startup work
+from actual RAM artifact sizing, with exclusive writes/partial retention.
+Real2entry probes deferred beforedirs/render; stored5papers35pages/40artifacts
+remain verified, with no new view/sign/publication. Local1431Python216Node pass.
+Model40M/reserve20M, context78R1482 and prior deadline/source gates remain.
+
+Earlier09:10 handoff: [December13 continuation](docs/LOCAL_OPERATIONS_20261213_0910.md)
 and [measurements](reports/local-operations-20261213T0910.json).
 [Calibration/restore admission](docs/CALIBRATION_AND_RESTORE_STORAGE.md) now
 precedes writable setup. Real19candidate checks and a verified167payload
