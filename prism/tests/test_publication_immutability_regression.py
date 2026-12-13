@@ -5,14 +5,20 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 import tempfile
 import unittest
 from zoneinfo import ZoneInfo
+
+# This dedicated CI suite runs with no PYTHONPATH or third-party packages.
+# Import only the stdlib storage/config helpers needed by the extracted AST.
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'scripts')]
 from prism_paper.storage import write_paper_json_bytes, PaperStorageAdmissionError
 from storage_policy import load_storage_policy
 
-SOURCE = Path(__file__).resolve().parents[1] / "scripts" / "publish_newspaper.py"
+SOURCE = ROOT / "scripts" / "publish_newspaper.py"
 
 class PublicationRegression(unittest.TestCase):
     def setUp(self):

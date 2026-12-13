@@ -325,7 +325,8 @@
     "focused_Python_distinct": 72,
     "focused_Node_distinct": 18,
     "independent_RAM_review_probes": 4,
-    "all_focus_probes_subset_not_new_training": true
+    "all_focus_probes_subset_not_new_training": true,
+    "full_local_scope": "1448Python223Node at first published snapshot1521; fixture-only import bootstrap changed afterwards. Exact offline4-case checks passed; final CI verifies corrected snapshot."
   },
   "Notion": {
     "people_live_response": "UNAUTHORIZED_REAUTH_REQUIRED",
@@ -341,5 +342,90 @@
   ],
   "formal_PRODUCTION_closed": 0,
   "formal_PRODUCTION_total": 10,
-  "private_external_attachments": 0
+  "private_external_attachments": 0,
+  "post_publication_fixture_fix": {
+    "observed_at_UTC": "2026-12-13T12:54:35.238923+00:00",
+    "first_published_HEAD": "1521c159a0309c6c4bc62538e7f842855d51794a",
+    "first_HEAD_runs_actual": [
+      {
+        "id": 49111742681,
+        "name": "PRISM publication regression",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 62,
+        "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111742681/jobs",
+        "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111742681/logs",
+        "workflow_id": 435984111,
+        "event": "push"
+      },
+      {
+        "id": 49111742623,
+        "name": "PRISM forecast history regression",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 249,
+        "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111742623/jobs",
+        "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111742623/logs",
+        "workflow_id": 411049488,
+        "event": "push"
+      },
+      {
+        "id": 49111742621,
+        "name": "PRISM prediction-to-preday regression",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 177,
+        "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111742621/jobs",
+        "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111742621/logs",
+        "workflow_id": 423820005,
+        "event": "push"
+      },
+      {
+        "id": 49111747627,
+        "name": "PRISM publication regression",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 63,
+        "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111747627/jobs",
+        "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111747627/logs",
+        "workflow_id": 435984111,
+        "event": "pull_request"
+      },
+      {
+        "id": 49111747581,
+        "name": "PRISM operational integration",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 41,
+        "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111747581/jobs",
+        "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111747581/logs",
+        "workflow_id": 419094899,
+        "event": "pull_request"
+      },
+      {
+        "id": 49111747575,
+        "name": "PRISM forecast history regression",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 250,
+        "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111747575/jobs",
+        "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/49111747575/logs",
+        "workflow_id": 411049488,
+        "event": "pull_request"
+      }
+    ],
+    "publication_push_PR_failed_runs": [
+      49111742681,
+      49111747627
+    ],
+    "failure": "ModuleNotFoundError prism_paper in stdlib-only AST fixture (no PYTHONPATH)",
+    "production_code_changed_for_fix": false,
+    "test_count_changed": false,
+    "fixture_fix": "Resolve own src/scripts paths before pure stdlib helper imports.",
+    "exact_CI_command_no_PYTHONPATH_tests": 4,
+    "python_S_no_site_tests": 4,
+    "both_failed_skipped": 0,
+    "normal4_and_no_site4_are_same_existing_cases_not8new": true,
+    "new_HEAD_actual_CI": "Pending followup publication; final response must be checked separately."
+  }
 }

@@ -17,3 +17,5 @@
 今回公式取得0。15:41navigation JRA36/通常NAR32/別ばんえい12、21:09旧結果17Pending/error0の実観測は前回保存分として保持し、21:30fresh観測へ再計上しない。旧raw17UNVERIFIEDへ後取得を付替えず、旧09時16Pending＋1未取得も保持。68通常の前日新聞未達と旧Critical/他成功を再加算や遡及変更しない。
 
 新予想/ID/UPDATE/DB/精算/反省原本/紙面/実開/署名/会話/訓練/API/実購入は全0。既存171ID/95反省原本/残DB4版76反省57最新候補/370turnの272直接ID98編集nullと後時刻補注を保持。規則採用0/性能UNVALIDATED、NotionはUNAUTHORIZED再認証待ち・cache元日時/未確認属性を保ちdraft未送信。旧v4五版/JCv3gate・専用ばんえい・全体復旧・未確認人物映像・正式PRODUCTION/実7・30日を閉じない。
+
+公開後21:54台の専用CI確認では初回HEAD1521c159の刊行専用push/PRがModuleNotFoundErrorで失敗した。統合CIは1448通常＋native283別/223Node成功、他CIも成功だが全6成功とはしない。原因はAST fixtureの新helper importに自身のsrc/scripts探索pathが無かったこと。fixture1fileだけを修正し、PYTHONPATH無しのCI同一unittest入口4件とpython -S入口の同じ4件が成功。productionコードと試験件数は不変、旧失敗を消さず、修正版HEADの全6実CIは公開後に別確認する。ローカル全回帰のSHAは初回snapshotの証拠として保持する。
