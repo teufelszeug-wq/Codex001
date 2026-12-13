@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from prism_paper.newspaper import render_newspaper, verify_newspaper
 from prism_paper.storage import (DEFAULT_RESERVE_BYTES, PaperStorageAdmissionError,
-    require_publication_storage, paper_write_full, validate_paper_output)
+    require_publication_storage, paper_write_full, validate_paper_output, write_paper_json_bytes)
 from run_forecast_batch import prepare, run_panel
 from run_race_day import restore_history, admit_history_restore
 from prism_records.checkpoint import RestoreStorageAdmissionError
@@ -39,17 +39,26 @@ def sha(path):
 
 def save(path, value):
     path = Path(path)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
+    # Serialize exactly once; admit the whole new temporary without crediting
+    # an old state file which must remain available until atomic replacement.
+    data = (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
+    mutable = path.name == 'publication-state.json'
+    if mutable and path.is_file():
+        retained = read(path)
+        if retained.get('status') in ('PUBLISHED', 'PROVISIONAL_PUBLISHED') or retained.get('published_at'):
+            raise ValueError('published edition is immutable; create a new edition')
+    return write_paper_json_bytes(path, data,
+        reserve_bytes=load_storage_policy()['reserve_bytes'], replace=mutable)
 
 
 def run_command(arguments, log):
     result = subprocess.run(arguments, text=True, capture_output=True, timeout=650, check=False)
+    encoded = result.stdout.encode('utf-8')
     log.append({"arguments": list(map(str, arguments)), "returncode": result.returncode,
-                "stdout": result.stdout, "stderr": result.stderr})
+                'stdout_bytes': len(encoded), 'stdout_sha256': hashlib.sha256(encoded).hexdigest(),
+                "stderr": result.stderr})
     if result.returncode:
-        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or "required subprocess failed")
+        raise RuntimeError(result.stderr.strip() or "required subprocess failed; stdout retained only as bytes/SHA metadata")
     return result.stdout
 
 
@@ -180,9 +189,13 @@ def publish(args):
         state["checklist"][stage] = True
         stage = STAGES[2]
         payload_path = attempt / "newspaper-inputs.json"
-        run_command(["node", str(ROOT / "scripts/export_newspaper_inputs.mjs"), "--history", str(history),
-                     "--race", args.race_id, "--out", str(payload_path)], log)
-        payload = read(payload_path)
+        exported = run_command(["node", str(ROOT / "scripts/export_newspaper_inputs.mjs"), "--history", str(history),
+                                "--race", args.race_id, '--stdout-payload'], log)
+        payload = json.loads(exported)
+        if (not isinstance(payload, dict) or payload.get('schema') != 'prism.newspaper_inputs/v1'
+                or payload.get('race_id') != args.race_id):
+            raise ValueError('exported newspaper inputs identity or schema mismatch')
+        write_paper_json_bytes(payload_path, exported.encode('utf-8'), reserve_bytes=reserve)
         save(attempt / "execution-originals.json", {"executions": payload["executions"],
              "source_paths": payload["source_paths"], "original_forecast_sha256": payload["original_forecast_sha256"]})
         state["checklist"][stage] = True
@@ -225,6 +238,8 @@ def publish(args):
             state['paper_deferred'] = [error.decision]
         elif isinstance(error, OSError) and error.errno == errno.ENOSPC:
             state['paper_deferred'] = [paper_write_full(attempt, error, stage=stage).decision]
+        else:
+            state.setdefault('ordinary_errors', []).append(dict(attempt_info['error']))
     finally:
         state["checklist"]["SAVE_RESUME"] = True
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -239,6 +254,16 @@ def publish(args):
                             (edition / 'publication-state.json', state)):
             try:
                 save(path, value)
+            except PaperStorageAdmissionError as error:
+                state['resume_persisted'] = False
+                state['checklist']['SAVE_RESUME'] = False
+                state.setdefault('resume_write_errors', []).append({
+                    'path': str(path), 'type': type(error).__name__, 'error': str(error),
+                    'storage_decision': error.decision})
+                state.setdefault('paper_deferred', []).append(error.decision)
+                if state['status'] != 'INCOMPLETE':
+                    state.update(status='INCOMPLETE', resume_stage='SAVE_RESUME',
+                                 blocking_reasons=[str(error)])
             except OSError as error:
                 if error.errno != errno.ENOSPC and not state.get('paper_deferred'):
                     raise
@@ -268,6 +293,7 @@ def review(args):
     state = read(edition / "publication-state.json")
     if state.get("status") in ("PUBLISHED", "PROVISIONAL_PUBLISHED") or state.get("published_at"):
         raise ValueError("published edition is immutable; create a new edition for revised review")
+    retained = dict(state)
     if state["race_id"] != args.race_id or state["status"] != "PENDING_VISUAL_REVIEW":
         raise ValueError("only matching, successfully rendered editions can receive visual review")
     if not all(state["checklist"].get(name) for name in STAGES):
@@ -302,7 +328,15 @@ def review(args):
     state["pre_day_complete"] = (state["status"] == "PUBLISHED" and
         state["forecast_window"] == state["newspaper_window"] == "PRE_DAY")
     state["updated_at"] = state["visual_review"]["reviewed_at"]
-    save(edition / "publication-state.json", state)
+    if getattr(args, 'config', None):
+        os.environ['PRISM_OPERATIONS_CONFIG'] = str(operations_config_path(args.config))
+    try:
+        save(edition / "publication-state.json", state)
+    except PaperStorageAdmissionError as error:
+        return {**retained, 'status': 'INCOMPLETE', 'resume_stage': 'VISUAL_REVIEW',
+                'blocking_reasons': [str(error)], 'paper_deferred': [error.decision],
+                'visual_review_saved': False, 'publication_record_saved': False,
+                'prior_resume_state_unchanged': True}
     return state
 
 

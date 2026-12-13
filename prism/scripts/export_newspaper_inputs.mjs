@@ -17,9 +17,12 @@ const read = path => readFile(path, 'utf8').then(JSON.parse);
 async function main() {
   const { values: options } = parseArgs({ options: {
     history: { type: 'string' }, race: { type: 'string' }, out: { type: 'string' },
+    'stdout-payload': { type: 'boolean', default: false },
   } });
-  if (!options.history || !/^\d{8}-(JRA|NAR)-[A-Z]+-\d{2}$/.test(options.race ?? '') || !options.out) {
-    throw new Error('usage: export_newspaper_inputs.mjs --history DIR --race RACE_ID --out FILE');
+  const hasOutput = options.out !== undefined;
+  if (!options.history || !/^\d{8}-(JRA|NAR)-[A-Z]+-\d{2}$/.test(options.race ?? '') ||
+      hasOutput === options['stdout-payload'] || (hasOutput && !options.out)) {
+    throw new Error('usage: export_newspaper_inputs.mjs --history DIR --race RACE_ID (--out FILE | --stdout-payload)');
   }
   const directory = join(options.history, options.race);
   const files = await readdir(directory);
@@ -134,7 +137,14 @@ async function main() {
     source_paths: { card: cardPath,
       forecast: join(directory, early ? 'declarations-v1.json' : `v${forecast.version}.json`),
       roundtable: join(directory, early ? 'declarations-roundtable-v1.json' : 'roundtable-v1.json') } };
-  await writeFile(options.out, JSON.stringify(payload) + '\n', { flag: 'wx' });
+  const encoded = JSON.stringify(payload) + '\n';
+  if (options['stdout-payload']) {
+    // The publisher admits these exact UTF-8 bytes before a private file write.
+    // Emit only the validated payload; no output directory or file is created.
+    process.stdout.write(encoded);
+    return;
+  }
+  await writeFile(options.out, encoded, { flag: 'wx' });
   console.log(JSON.stringify({ race_id: options.race, runners: runners.length, records: records.length,
     independent_api: executions.filter(row => row.independent_ai_verified).length,
     independent_local_programs: executions.filter(row => row.independent_local_program_verified).length, topics: roundtable.topics.length }));

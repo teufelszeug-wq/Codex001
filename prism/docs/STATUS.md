@@ -1,6 +1,17 @@
 # PRISM status — latest evidence 2026-12-13
 
-## Continuation — 2026-12-13 15:30 JST
+## Continuation — 2026-12-13 21:30 JST
+
+See [newspaper JSON admission](LOCAL_OPERATIONS_20261213_2130.md) and
+[measured state](../reports/local-operations-20261213T2130.json).
+Publisher inputs use validated RAM stdout, then exact UTF8 temp-byte admission.
+Unique exclusive temporaries preserve originals/partials; command logs store
+bytes/SHA only. Small signoff JSON guard cannot return an unsaved publication.
+Real803449B saved export required20815104B vs free20234240B: deferred beforeopen.
+Existing9250canonicalfiles/5papers35pages/context78R1482 unchanged; newpaper/view/
+signature0. Local1448Python/223Node pass. PriorCritical/source/7day/30day gates remain.
+
+## Earlier continuation — 2026-12-13 15:30 JST
 
 See [newspaper continuation](LOCAL_OPERATIONS_20261213_1530.md) and
 [measured state](../reports/local-operations-20261213T1530.json).

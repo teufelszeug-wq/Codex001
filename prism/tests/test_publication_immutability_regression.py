@@ -9,6 +9,8 @@ from types import SimpleNamespace
 import tempfile
 import unittest
 from zoneinfo import ZoneInfo
+from prism_paper.storage import write_paper_json_bytes, PaperStorageAdmissionError
+from storage_policy import load_storage_policy
 
 SOURCE = Path(__file__).resolve().parents[1] / "scripts" / "publish_newspaper.py"
 
@@ -25,7 +27,9 @@ class PublicationRegression(unittest.TestCase):
             def now(cls, tz=None):
                 return cls(2026, 11, 29, 0, 0, tzinfo=dt.timezone.utc)
         self.ns = dict(Path=Path, json=json, hashlib=hashlib, os=os, datetime=Clock,
-                       timezone=dt.timezone, JST=ZoneInfo("Asia/Tokyo"), re=__import__("re"), STAGES=["QA"])
+                       timezone=dt.timezone, JST=ZoneInfo("Asia/Tokyo"), re=__import__("re"), STAGES=["QA"],
+                       write_paper_json_bytes=write_paper_json_bytes, load_storage_policy=load_storage_policy,
+                       PaperStorageAdmissionError=PaperStorageAdmissionError)
         exec(compile(module, str(SOURCE), "exec"), self.ns)
         self.args = SimpleNamespace(resume=self.root, race_id="20261129-JRA-TOKYO-12",
             history=self.root, reviewed_pages="1", visual_review="fixture review", reviewer="test")

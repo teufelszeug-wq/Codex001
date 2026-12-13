@@ -44,11 +44,12 @@ def stored_inputs(args, monkeypatch):
                         'roundtable-v1.json': {'SYNTHETIC': 'retained-roundtable'}}.items():
         (folder / name).write_text(json.dumps(value))
     originals = {p: p.read_bytes() for p in folder.iterdir()}
-    payload = {'executions': [], 'source_paths': {}, 'original_forecast_sha256': 'a' * 64,
+    payload = {'schema': 'prism.newspaper_inputs/v1', 'race_id': args.race_id,
+               'executions': [], 'source_paths': {}, 'original_forecast_sha256': 'a' * 64,
                'scope': 'SYNTHETIC_STORAGE_ONLY'}
     def export(arguments, log):
-        Path(arguments[arguments.index('--out') + 1]).write_text(json.dumps(payload))
-        return ''
+        assert '--stdout-payload' in arguments and '--out' not in arguments
+        return json.dumps(payload) + '\n'
     monkeypatch.setattr(publisher, 'run_command', export)
     monkeypatch.setattr(publisher, 'run_panel', Mock(side_effect=AssertionError('existing final reran models')))
     return originals
@@ -271,7 +272,7 @@ def test_ordinary_artifact_permission_error_is_not_capacity_deferral(tmp_path, m
         newspaper.render_newspaper(payload, tmp_path / 'output', '/unused')
 
 
-def test_visual_signoff_remains_available_without_capacity_probe(tmp_path, monkeypatch):
+def test_visual_signoff_small_json_does_not_use_startup_capacity_gate(tmp_path, monkeypatch):
     args = options(tmp_path); args.resume = tmp_path / 'synthetic-edition'; args.resume.mkdir()
     artifact = tmp_path / 'synthetic-existing.pdf'; artifact.write_bytes(b'SYNTHETIC existing artifact')
     inputs = tmp_path / 'synthetic-inputs.json'
@@ -282,6 +283,7 @@ def test_visual_signoff_remains_available_without_capacity_probe(tmp_path, monke
         'checklist': {name: True for name in publisher.STAGES}, 'paper_inputs': str(inputs),
         'artifacts': [{'path': str(artifact), 'sha256': publisher.sha(artifact)}]})
     args.reviewed_pages = '1'; args.reviewer = 'synthetic-test'; args.visual_review = 'SYNTHETIC fixture, no actual visual certification'
-    monkeypatch.setattr(storage.shutil, 'disk_usage', Mock(side_effect=AssertionError('review-only read probed capacity')))
+    monkeypatch.setattr(publisher, 'require_publication_storage', Mock(side_effect=AssertionError('review used startup gate')))
+    monkeypatch.setattr(storage.shutil, 'disk_usage', lambda path: SimpleNamespace(free=21_999_999))
     state = publisher.review(args)
     assert state['status'] == 'PROVISIONAL_PUBLISHED' and artifact.read_bytes() == b'SYNTHETIC existing artifact'

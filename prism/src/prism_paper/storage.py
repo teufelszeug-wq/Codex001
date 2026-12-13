@@ -3,11 +3,13 @@ from datetime import datetime, timezone
 import errno
 from pathlib import Path
 import shutil
+from uuid import uuid4
 
 DEFAULT_RESERVE_BYTES = 20_000_000
 STARTUP_WORKING_BYTES = 2_000_000
 RECEIPT_ALLOWANCE_BYTES = 500_000
 ESTIMATED_BLOCK_BYTES = 4096
+JSON_METADATA_ALLOWANCE_BYTES = 8192
 
 
 class PaperStorageAdmissionError(ValueError):
@@ -88,6 +90,63 @@ def require_render_storage(path, file_sizes, *, reserve_bytes=DEFAULT_RESERVE_BY
     if not decision['admitted']:
         raise PaperStorageAdmissionError(decision)
     return decision
+
+
+def require_json_storage(path, payload_bytes, *, reserve_bytes=DEFAULT_RESERVE_BYTES):
+    """Budget the full new temporary JSON beside any retained mutable target."""
+    payload_bytes = _integer(payload_bytes, 'JSON payload bytes')
+    rounded = ((payload_bytes + ESTIMATED_BLOCK_BYTES - 1) // ESTIMATED_BLOCK_BYTES) * ESTIMATED_BLOCK_BYTES
+    decision = _decision(Path(path).parent, stage='publication_json_write', reserve_bytes=reserve_bytes,
+                         payload_bytes=payload_bytes,
+                         additional_bytes=rounded + JSON_METADATA_ALLOWANCE_BYTES,
+                         output_path=str(path), block_rounded_estimate_bytes=rounded,
+                         estimated_block_bytes=ESTIMATED_BLOCK_BYTES,
+                         metadata_allowance_bytes=JSON_METADATA_ALLOWANCE_BYTES,
+                         payload_basis='actual once-serialized UTF-8 JSON temporary bytes; no old-target space credit')
+    if not decision['admitted']:
+        raise PaperStorageAdmissionError(decision)
+    return decision
+
+
+def write_paper_json_bytes(path, data, *, reserve_bytes=DEFAULT_RESERVE_BYTES, replace=False):
+    """Persist already serialized JSON through a unique, exclusive temporary.
+
+    New originals use an exclusive hard link; only an explicitly mutable state
+    may atomically replace an existing regular file. Failed temporaries remain
+    available for inspection. No output directory is created here.
+    """
+    import os
+    path = Path(path)
+    if not isinstance(data, bytes) or type(replace) is not bool:
+        raise TypeError('serialized JSON bytes and a boolean replacement policy required')
+    if not path.parent.is_dir():
+        raise ValueError('JSON output parent must already be a directory')
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError('JSON target must be an absent path or regular file')
+    if path.exists() and not replace:
+        raise FileExistsError('immutable JSON output already exists: ' + str(path))
+    decision = require_json_storage(path, len(data), reserve_bytes=reserve_bytes)
+    temporary = path.with_name(path.name + '.' + uuid4().hex + '.tmp')
+    committed = False
+    try:
+        with temporary.open('xb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if replace:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)
+            committed = True
+            temporary.unlink()
+        committed = True
+    except OSError as error:
+        deferred = paper_write_full(temporary, error, stage='publication_json_write', decision=decision,
+                                    completed_files=[path] if committed else [])
+        deferred.decision.update(temporary_path=str(temporary), target_committed=committed,
+                                 mutable_target_replace=replace)
+        raise deferred from error
+    return {**decision, 'json_saved': True, 'mutable_target_replace': replace}
 
 
 def paper_write_full(path, error, *, stage, decision=None, completed_files=()):
