@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from hashlib import sha256
 import json
 import math
+import errno
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -120,8 +122,9 @@ class FeedbackStorageAdmissionError(ValueError):
 
     def __init__(self, decision):
         self.decision = decision
-        if decision.get("failure_basis") == "unexpected_sqlite_full":
-            message = ("feedback database write deferred: unexpected SQLite full after estimated admission; "
+        if decision.get("failure_basis") in {"unexpected_sqlite_full", "unexpected_filesystem_full"}:
+            failure = "SQLite" if decision["failure_basis"] == "unexpected_sqlite_full" else "filesystem"
+            message = (f"feedback database write deferred: unexpected {failure} full after estimated admission; "
                        "partial database may exist")
         else:
             message = ("feedback database write deferred: "
@@ -630,18 +633,93 @@ def _history_row(row, review):
             "target_scope": calibration_scope(review)}
 
 
-def build_calibration_candidate(db_path, *, forecaster_id, as_of, created_at, min_train=20, min_validation=10):
+def _read_calibration_candidate(connection, candidate_id, *, allow_missing_table=False):
+    try:
+        row = connection.execute("SELECT payload_json FROM lf_calibration_candidates WHERE id=?",
+                                 (candidate_id,)).fetchone()
+    except sqlite3.OperationalError as error:
+        if not allow_missing_table or str(error) != "no such table: lf_calibration_candidates":
+            raise
+        return None
+    return json.loads(row["payload_json"]) if row else None
+
+
+def _calibration_source_state(path):
+    """Reject candidate reads that SQLite could turn into sidecar writes.
+
+    Candidate generation supports quiescent rollback-journal sources.  WAL or
+    journal sidecars are ordinary unsupported-source errors, not empty history
+    or capacity failures.  Never use immutable=1 to hide active WAL commits.
+    """
+    resolved = Path(path).expanduser().resolve(strict=False)
+    with resolved.open("rb") as source:
+        header = source.read(100)
+        info = os.fstat(source.fileno())
+    if header.startswith(b"SQLite format 3\x00") and any(value == 2 for value in header[18:20]):
+        raise ValueError("calibration candidate no-sidecar reads do not support WAL databases")
+    if any(Path(str(resolved) + suffix).exists() for suffix in ("-wal", "-shm", "-journal")):
+        raise ValueError("calibration candidate requires a quiescent source without WAL/journal sidecars")
+    current = resolved.stat()
+    identity = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
+    if identity != (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns):
+        raise ValueError("calibration source changed while checking its identity")
+    return {"path": str(resolved), "identity": identity}
+
+
+@contextmanager
+def _calibration_writer(path, source_state):
+    """Open only the admitted source, without create-on-open for existing DBs.
+
+    The caller's race-day operation lock still owns concurrent operation safety.
+    Identity checks detect normal disappearance/replacement, not arbitrary
+    external writers racing the last check; they are not a file snapshot.
+    """
+    existed = source_state is not None
+    resolved = Path(path).expanduser().resolve(strict=False)
+    if existed:
+        if _calibration_source_state(path) != source_state:
+            raise ValueError("calibration source changed during admission; retry its saved history")
+    else:
+        resolved.parent.mkdir(parents=True, exist_ok=True)
+        # A competing new file or symlink is never silently initialized as our
+        # earlier absent source. Any zero-byte file created here is retained if
+        # a later write fails, rather than deleting an unverified partial.
+        with resolved.open("xb"):
+            pass
+        source_state = _calibration_source_state(resolved)
+    connection = sqlite3.connect(resolved.as_uri() + "?mode=rw", uri=True)
+    try:
+        connection.row_factory = sqlite3.Row
+        if _calibration_source_state(path) != source_state:
+            raise ValueError("calibration source changed while opening the admitted database")
+        if existed:
+            # Reject an unrelated replacement before any schema initialization.
+            connection.execute("SELECT f.id,a.agent_id FROM lf_feedback f "
+                               "JOIN lf_agent_reviews a ON a.feedback_id=f.id LIMIT 0")
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.executescript(SCHEMA)
+        with connection:
+            yield connection
+    finally:
+        connection.close()
+
+
+def build_calibration_candidate(db_path, *, forecaster_id, as_of, created_at, min_train=20, min_validation=10,
+                                reserve_bytes=20_000_000):
     """Fit one exact model/condition cohort; 20 older + 10 later races minimum.
 
     Existing legacy probability records can still be assessed descriptively, but
     cannot automatically alter a future version without a complete model scope.
+    Exact candidate reuse is read-only and needs no free-space probe.  A new
+    payload is admitted before any writable open, mkdir or schema creation.
+    No-sidecar reads require a quiescent rollback-journal source; WAL is rejected
+    without connecting. Callers retain the normal race-day operation lock.
     """
     if type(min_train) is not int or type(min_validation) is not int or min_train < 20 or min_validation < 10:
         raise ValueError("at least 20 train and 10 validation races required; minimum 30 races")
     if _time(as_of, "as_of") > _time(created_at, "created_at"):
         raise ValueError("candidate cannot be created before its data cutoff")
-    with _connect(db_path) as connection:
-        eligible = _eligible_rows(connection, as_of, agent_id=forecaster_id)
+    def inputs(eligible):
         rows = [(r, json.loads(r["review_json"])) for r in eligible
                 if json.loads(r["review_json"]).get("baseline_win_probabilities", json.loads(r["review_json"])["win_probabilities"]) is not None]
         scope = calibration_scope(rows[-1][1]) if rows else {"conditions": None, "probability_model": {}, "source_program": {}}
@@ -651,10 +729,26 @@ def build_calibration_candidate(db_path, *, forecaster_id, as_of, created_at, mi
             "min_train": min_train, "min_validation": min_validation, "temperatures": [0.75, 1, 1.25, 1.5, 2],
             "algorithm": "chronological-temperature/v2", "target_scope": scope})
         candidate_id = "calibration_" + input_signature
-        existing = connection.execute("SELECT payload_json FROM lf_calibration_candidates WHERE id=?", (candidate_id,)).fetchone()
-        if existing:
-            return json.loads(existing["payload_json"])
-        candidate = {"schema": "prism.local_temperature_candidate/v2", "agent_id": forecaster_id,
+        return rows, scope, history, candidate_id
+
+    path = Path(db_path)
+    existed = path.exists() or path.is_symlink()
+    source_state = None
+    if existed:
+        # Only a genuinely absent database has an empty-history compatibility
+        # path. Corruption, an unrelated schema, locking and missing feedback
+        # tables must not be replaced by an empty calibration source.
+        source_state = _calibration_source_state(path)
+        with _connect(db_path, read_only=True) as connection:
+            rows, scope, history, candidate_id = inputs(_eligible_rows(connection, as_of, agent_id=forecaster_id))
+            existing = _read_calibration_candidate(connection, candidate_id, allow_missing_table=True)
+            if _calibration_source_state(path) != source_state:
+                raise ValueError("calibration source changed during its read-only lookup")
+            if existing is not None:
+                return existing
+    else:
+        rows, scope, history, candidate_id = inputs([])
+    candidate = {"schema": "prism.local_temperature_candidate/v2", "agent_id": forecaster_id,
                      "as_of": as_of, "created_at": created_at, "race_ids": [r["race_id"] for r, _ in rows],
                      "feedback_ids": [r["id"] for r, _ in rows], "minimum_train_races": min_train,
                      "minimum_validation_races": min_validation, "adopted": False, "application_eligible": False,
@@ -662,31 +756,68 @@ def build_calibration_candidate(db_path, *, forecaster_id, as_of, created_at, mi
                      "status": "INSUFFICIENT_PROBABILITY_HISTORY", "temperature": None,
                      "training_feedback_ids": [], "validation_feedback_ids": [],
                      "train_races": 0, "validation_races": 0, "validation": None}
-        if len(rows) >= min_train + min_validation:
-            split = max(min_train, len(rows) - max(min_validation, len(rows) // 3))
-            train, holdout = rows[:split], rows[split:]
-            first_holdout_saved = min(_time(r["forecast_saved_at"], "saved_at") for r, _ in holdout)
-            temporal = all(_time(r["eligible_at"], "available_at") < first_holdout_saved for r, _ in train)
-            candidate.update(train_races=len(train), validation_races=len(holdout),
-                training_feedback_ids=[r["id"] for r, _ in train], validation_feedback_ids=[r["id"] for r, _ in holdout])
-            if not temporal:
-                candidate["status"] = "HISTORICAL_AVAILABILITY_UNVERIFIED"
-            else:
-                def metrics(part, temperature):
-                    scores = [_scores(_temperature(v.get("baseline_win_probabilities", v["win_probabilities"]), temperature),
-                                      set(v["winner_horse_nos"])) for _, v in part]
-                    return {key: sum(s[key] for s in scores) / len(scores) for key in ("log_loss", "brier_score")}
-                temperature = min((0.75, 1.0, 1.25, 1.5, 2.0), key=lambda t: (metrics(train, t)["log_loss"], abs(t - 1)))
-                before, after = metrics(holdout, 1.0), metrics(holdout, temperature)
-                adopted = after["log_loss"] < before["log_loss"] - 1e-8 and after["brier_score"] <= before["brier_score"] + 1e-8
-                candidate.update(temperature=temperature, validation={"baseline": before, "candidate": after}, adopted=adopted,
-                                 application_eligible=bool(adopted and _application_scope(scope, history)),
-                                 status="VALIDATED_LOCAL_CALIBRATION" if adopted else "HOLDOUT_DID_NOT_IMPROVE")
-        candidate["id"] = candidate_id
-        candidate["canonical_json"] = encode(candidate)
-        candidate["content_sha256"] = sha256(candidate["canonical_json"].encode("utf-8")).hexdigest()
-        connection.execute("INSERT INTO lf_calibration_candidates VALUES(?,?,?,?,?)",
-                           (candidate["id"], forecaster_id, created_at, int(candidate["adopted"]), encode(candidate)))
+    if len(rows) >= min_train + min_validation:
+        split = max(min_train, len(rows) - max(min_validation, len(rows) // 3))
+        train, holdout = rows[:split], rows[split:]
+        first_holdout_saved = min(_time(r["forecast_saved_at"], "saved_at") for r, _ in holdout)
+        temporal = all(_time(r["eligible_at"], "available_at") < first_holdout_saved for r, _ in train)
+        candidate.update(train_races=len(train), validation_races=len(holdout),
+            training_feedback_ids=[r["id"] for r, _ in train], validation_feedback_ids=[r["id"] for r, _ in holdout])
+        if not temporal:
+            candidate["status"] = "HISTORICAL_AVAILABILITY_UNVERIFIED"
+        else:
+            def metrics(part, temperature):
+                scores = [_scores(_temperature(v.get("baseline_win_probabilities", v["win_probabilities"]), temperature),
+                                  set(v["winner_horse_nos"])) for _, v in part]
+                return {key: sum(s[key] for s in scores) / len(scores) for key in ("log_loss", "brier_score")}
+            temperature = min((0.75, 1.0, 1.25, 1.5, 2.0), key=lambda t: (metrics(train, t)["log_loss"], abs(t - 1)))
+            before, after = metrics(holdout, 1.0), metrics(holdout, temperature)
+            adopted = after["log_loss"] < before["log_loss"] - 1e-8 and after["brier_score"] <= before["brier_score"] + 1e-8
+            candidate.update(temperature=temperature, validation={"baseline": before, "candidate": after}, adopted=adopted,
+                             application_eligible=bool(adopted and _application_scope(scope, history)),
+                             status="VALIDATED_LOCAL_CALIBRATION" if adopted else "HOLDOUT_DID_NOT_IMPROVE")
+    candidate["id"] = candidate_id
+    candidate["canonical_json"] = encode(candidate)
+    candidate["content_sha256"] = sha256(candidate["canonical_json"].encode("utf-8")).hexdigest()
+    serialized = encode(candidate)
+    values = (candidate["id"], forecaster_id, created_at, int(candidate["adopted"]), serialized)
+    payload_bytes = sum(len(value.encode("utf-8")) for value in values if isinstance(value, str))
+    decision = {**assess_feedback_storage(db_path, payload_bytes, reserve_bytes=reserve_bytes),
+                "stage": "calibration_candidate_write"}
+    if not decision["admitted"]:
+        raise FeedbackStorageAdmissionError(decision)
+    # A source that appeared while admitting an absent database must be
+    # inspected, not silently treated as the earlier empty-history snapshot.
+    if not existed and (path.exists() or path.is_symlink()):
+        _calibration_source_state(path)
+        with _connect(db_path, read_only=True) as connection:
+            _eligible_rows(connection, as_of, agent_id=forecaster_id)
+            existing = _read_calibration_candidate(connection, candidate_id, allow_missing_table=True)
+            if existing is not None:
+                return existing
+        raise ValueError("calibration source database appeared during admission; retry its saved history")
+    try:
+        with _calibration_writer(db_path, source_state) as connection:
+            existing = _read_calibration_candidate(connection, candidate_id)
+            if existing is not None:
+                return existing
+            connection.execute("INSERT INTO lf_calibration_candidates VALUES(?,?,?,?,?)", values)
+    except sqlite3.OperationalError as error:
+        if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+            raise
+        raise FeedbackStorageAdmissionError({**decision,
+            "status": "DEFERRED_INSUFFICIENT_STORAGE", "admitted": False,
+            "initial_admission_status": decision["status"],
+            "failure_basis": "unexpected_sqlite_full", "partial_database_may_exist": True,
+            "sqlite_errorcode": sqlite3.SQLITE_FULL}) from error
+    except OSError as error:
+        if error.errno != errno.ENOSPC:
+            raise
+        raise FeedbackStorageAdmissionError({**decision,
+            "status": "DEFERRED_INSUFFICIENT_STORAGE", "admitted": False,
+            "initial_admission_status": decision["status"],
+            "failure_basis": "unexpected_filesystem_full", "partial_database_may_exist": True,
+            "errno": errno.ENOSPC}) from error
     return candidate
 
 

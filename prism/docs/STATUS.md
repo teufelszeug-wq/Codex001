@@ -1,6 +1,19 @@
 # PRISM status — latest evidence 2026-12-13
 
-## Continuation — 2026-12-13 03:10 JST
+## Continuation — 2026-12-13 09:10 JST
+
+See [actual continuation](LOCAL_OPERATIONS_20261213_0910.md) and
+[scoped measurements](../reports/local-operations-20261213T0910.json).
+Calibration and ZIP extraction admission now precede writable setup; exact
+retained extraction is read-only, with separate DB reconstruction admission.
+WAL candidate inputs remain ordinary unsupported errors. Real19candidate
+deferrals and a verified167payload forward-format size plan created0files;
+that format still lacks a full restore adapter. Fresh oldresults16Pending plus
+1capacity-unfetched are distinct. Context78R1482each78/171IDs/fivepapers35pages
+retained; no new forecast/DB/paper/training credit. Local1409Python216Node pass.
+Model40M/reserve20M, deadlines, source gates, actual7/30days and production stay open.
+
+## Earlier continuation — 2026-12-13 03:10 JST
 
 See [actual continuation](LOCAL_OPERATIONS_20261213.md) and
 [scoped measurements](../reports/local-operations-20261213.json).

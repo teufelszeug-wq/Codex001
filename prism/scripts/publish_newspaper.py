@@ -1,6 +1,7 @@
 """Run PRISM from the newspaper request, retaining originals and restart state."""
 import argparse
 from datetime import datetime, timezone
+import errno
 import hashlib
 import json
 import os
@@ -14,7 +15,11 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from prism_paper.newspaper import render_newspaper, verify_newspaper
 from run_forecast_batch import prepare, run_panel
-from run_race_day import restore_history
+from run_race_day import restore_history, admit_history_restore
+from prism_records.checkpoint import RestoreStorageAdmissionError
+from prism_learning.local_feedback import FeedbackStorageAdmissionError
+from storage_policy import load_storage_policy
+from operations_runtime import config_path as operations_config_path
 
 STAGES = ["LOAD_ASSETS", "CALL_REQUIRED_WORK", "SAVE_AI_ORIGINALS", "NO_FABRICATION",
           "LAYOUT_DIAGNOSIS_AND_ROUNDTABLE", "TEXT_VERTICAL_QA", "VERIFY_PNG_PDF", "SAVE_RESUME"]
@@ -50,6 +55,22 @@ def publish(args):
     if not re.fullmatch(r"\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}", args.race_id):
         raise ValueError("invalid race_id")
     history = args.history.resolve()
+    if getattr(args, 'config', None):
+        os.environ['PRISM_OPERATIONS_CONFIG'] = str(operations_config_path(args.config))
+    if args.resume:
+        retained = read(args.resume.resolve() / 'publication-state.json')
+        if retained.get('status') in ('PUBLISHED', 'PROVISIONAL_PUBLISHED') or retained.get('published_at'):
+            raise ValueError('published edition is immutable; omit --resume to create a new edition')
+    if args.restore:
+        try:
+            reserve = load_storage_policy(getattr(args, 'config', None))['reserve_bytes']
+            for archive in args.restore:
+                admit_history_restore(history, archive, reserve_bytes=reserve)
+        except RestoreStorageAdmissionError as error:
+            return {'schema': 'prism.newspaper_publication/v1', 'status': 'INCOMPLETE',
+                    'race_id': args.race_id, 'history': str(history), 'edition': None,
+                    'resume_stage': 'LOAD_ASSETS', 'blocking_reasons': [str(error)],
+                    'restore_deferred': [error.decision], 'production_system_complete': False}
     history.mkdir(parents=True, exist_ok=True)
     if args.resume:
         edition = args.resume.resolve()
@@ -85,7 +106,7 @@ def publish(args):
         state["loaded_assets"] = [{"path": str(path), "sha256": sha(path), "bytes": path.stat().st_size} for path in assets]
         save(attempt / "loaded-assets.json", {"assets": state["loaded_assets"], "external_manifest": manifest})
         for archive in args.restore:
-            restore_history(history, archive)
+            restore_history(history, archive, reserve_bytes=reserve)
         state["checklist"][stage] = True
         stage = STAGES[1]
         # Resume the local fallback itself, never reinterpret partially saved
@@ -171,6 +192,9 @@ def publish(args):
         state["resume_stage"] = stage
         state["blocking_reasons"] = [f"{type(error).__name__}: {error}"]
         attempt_info["error"] = {"stage": stage, "type": type(error).__name__, "message": str(error)}
+        if isinstance(error, (RestoreStorageAdmissionError, FeedbackStorageAdmissionError)):
+            state['restore_deferred'] = [{**error.decision,
+                **({'stage': 'feedback_DB_restore'} if isinstance(error, FeedbackStorageAdmissionError) else {})}]
     finally:
         state["checklist"]["SAVE_RESUME"] = True
         state["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -178,10 +202,20 @@ def publish(args):
         state["resume_command"] = [sys.executable, str(Path(__file__).resolve()), "--race-id", args.race_id,
               "--history", state["history"], "--out", str(args.out.resolve()), "--resume", str(edition), "--model", args.model,
               *(["--assets-manifest", str(args.assets_manifest.resolve())] if args.assets_manifest else []),
+              *(["--config", str(operations_config_path(args.config))] if getattr(args, 'config', None) else []),
               *(["--official-url", args.official_url] if args.official_url else []), "--font", str(args.font)]
-        save(attempt / "commands.json", log)
-        save(attempt / "publication-result.json", state)
-        save(edition / "publication-state.json", state)
+        for path, value in ((attempt / 'commands.json', log),
+                            (attempt / 'publication-result.json', state),
+                            (edition / 'publication-state.json', state)):
+            try:
+                save(path, value)
+            except OSError as error:
+                if not state.get('restore_deferred') or error.errno != errno.ENOSPC:
+                    raise
+                state['resume_persisted'] = False
+                state.setdefault('resume_write_errors', []).append({
+                    'path': str(path), 'type': type(error).__name__,
+                    'error': str(error), 'errno': error.errno})
     return state
 
 
@@ -236,6 +270,7 @@ def main():
     parser.add_argument("--official-url")
     parser.add_argument("--assets-manifest", type=Path)
     parser.add_argument("--restore", type=Path, action="append", default=[])
+    parser.add_argument("--config", type=Path, help='shared operations/storage configuration')
     parser.add_argument("--model", choices=("auto", "specialists", "local", "openai"), default="auto")
     parser.add_argument("--font", type=Path, default=Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"))
     parser.add_argument("--resume", type=Path)
@@ -246,7 +281,9 @@ def main():
     if args.visual_review and not args.resume:
         parser.error("--visual-review requires --resume")
     state = review(args) if args.visual_review else publish(args)
-    print(json.dumps({key: state.get(key) for key in ("status", "scope", "race_id", "edition", "checklist", "pages", "independent_api_records", "independent_local_program_records", "independent_specialist_records", "blocking_reasons", "resume_stage", "artifacts")}, ensure_ascii=False, indent=2))
+    print(json.dumps({key: state.get(key) for key in ("status", "scope", "race_id", "edition", "checklist", "pages", "independent_api_records", "independent_local_program_records", "independent_specialist_records", "blocking_reasons", "resume_stage", "artifacts", "restore_deferred")}, ensure_ascii=False, indent=2))
+    if state.get('restore_deferred'):
+        return 1
     return 2 if state["status"] == "INCOMPLETE" else 0
 
 

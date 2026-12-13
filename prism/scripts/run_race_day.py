@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
@@ -17,6 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from prism_learning.local_feedback import ingest_feedback, FeedbackStorageAdmissionError
 from prism_records.feedback_context import (MAX_FEEDBACK_BYTES, _feedback_path,
     feedback_context_file, feedback_pool_file, feedback_pool_dependencies)
+from prism_records.checkpoint import (DEFAULT_RESTORE_RESERVE_BYTES,
+    RestoreStorageAdmissionError, require_restore_storage, restore_enospc)
 
 from discover_official_races import discover_jra, discover_nar, nar_result_url
 from fetch_official_result import OfficialResultPending, fetch as fetch_result, verify_pending_source, verify_saved_source
@@ -27,6 +30,7 @@ from resolve_official_horse_names import carry_forward_names, resolve_result_nam
 from fetch_jra_track_observations import fetch_observations as fetch_track_observations
 from fetch_jra_racecard import verify_racecard_source
 from storage_policy import StorageAdmissionError, load_storage_policy
+from operations_runtime import config_path as operations_config_path
 
 OPERATIONS = Path(__file__).parent
 RACE_ID = re.compile(r'\d{8}-(?:JRA|NAR)-[A-Z]+-\d{2}')
@@ -56,61 +60,101 @@ def official_source_checkpoint(name):
             and re.fullmatch(r'[a-f0-9]{64}(?:\.html|-[a-f0-9]{16}\.json)', name.name))
 
 
-def restore_history(history, archive):
+def _history_restore_plan(history, package):
+    """Validate selected CRC/content dependencies and every existing conflict."""
+    records = {}
+    for info in package.infolist():
+        name = PurePosixPath(info.filename)
+        valid_pool = feedback_pool_file(info.filename)
+        valid_race = (len(name.parts) == 2 and RACE_ID.fullmatch(name.parts[0]) and
+                      (name.name.endswith(('.json', '.md', '.txt')) or
+                       feedback_context_file(name) or
+                       re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', name.name)))
+        valid_root = (len(name.parts) == 1 and name.name in ROOT_SIDECARS)
+        valid_audit = (len(name.parts) == 2 and name.parts[0] == 'audit' and name.name.endswith('.json'))
+        if not (valid_race or valid_root or valid_audit or specialist_checkpoint(name)
+                or official_source_checkpoint(name) or valid_pool) or '..' in name.parts:
+            continue
+        if name.is_absolute() or '\\' in info.filename or str(name) != info.filename:
+            raise ValueError('unsafe history archive path')
+        if valid_pool and (len(name.parts) != 2 or name.parts[0] != '.feedback-context-pool'):
+            raise ValueError('invalid shared feedback pool namespace')
+        if info.is_dir() or stat.S_ISLNK(info.external_attr >> 16):
+            raise ValueError('history archive must contain regular files')
+        limit = MAX_FEEDBACK_BYTES if valid_pool or feedback_context_file(name) else 12_000_000
+        if info.file_size > limit:
+            raise ValueError(f'oversized history record: {name}')
+        if info.filename in records:
+            raise ValueError('duplicate history archive record')
+        records[info.filename] = info
+
+    def read_record(name, max_bytes):
+        info = records[name]
+        if info.file_size > max_bytes:
+            raise ValueError('feedback context exceeds byte limit')
+        return package.read(info)
+
+    dependencies = feedback_pool_dependencies(records, read_record)
+    if {name for name in records if feedback_pool_file(name)} != dependencies:
+        raise ValueError('unreferenced shared feedback archive blob')
+    plan = []
+    for name, info in records.items():
+        path = _feedback_path(history.joinpath(*PurePosixPath(name).parts))
+        data = package.read(info)  # Validate every selected member's CRC before capacity.
+        present = path.exists()
+        if present and (not path.is_file() or path.stat().st_size != len(data) or path.read_bytes() != data):
+            raise ValueError(f'history archive disagrees with the saved record: {name}')
+        plan.append((path, info, present))
+    return plan
+
+
+def admit_history_restore(history, archive, *, reserve_bytes=DEFAULT_RESTORE_RESERVE_BYTES):
+    """Read-only admission before CLI lock/edition directories are created."""
     history = _feedback_path(history)
     with ZipFile(archive) as package:
-        records = {}
-        for info in package.infolist():
-            name = PurePosixPath(info.filename)
-            valid_pool = feedback_pool_file(info.filename)
-            valid_race = (len(name.parts) == 2 and RACE_ID.fullmatch(name.parts[0]) and
-                          (name.name.endswith(('.json', '.md', '.txt')) or
-                           feedback_context_file(name) or
-                           re.fullmatch(r'official-result-source-[a-f0-9]{64}\.html', name.name)))
-            valid_root = (len(name.parts) == 1 and name.name in ROOT_SIDECARS)
-            valid_audit = (len(name.parts) == 2 and name.parts[0] == 'audit' and name.name.endswith('.json'))
-            if not (valid_race or valid_root or valid_audit or specialist_checkpoint(name)
-                    or official_source_checkpoint(name) or valid_pool) or '..' in name.parts:
-                continue
-            if name.is_absolute() or '\\' in info.filename or str(name) != info.filename:
-                raise ValueError('unsafe history archive path')
-            if valid_pool and (len(name.parts) != 2 or name.parts[0] != '.feedback-context-pool'):
-                raise ValueError('invalid shared feedback pool namespace')
-            if info.is_dir() or stat.S_ISLNK(info.external_attr >> 16):
-                raise ValueError('history archive must contain regular files')
-            limit = MAX_FEEDBACK_BYTES if valid_pool or feedback_context_file(name) else 12_000_000
-            if info.file_size > limit:
-                raise ValueError(f'oversized history record: {name}')
-            if info.filename in records:
-                raise ValueError('duplicate history archive record')
-            records[info.filename] = info
+        plan = _history_restore_plan(history, package)
+        return require_restore_storage([(path, info.file_size) for path, info, present in plan if not present],
+                                       reserve_bytes=reserve_bytes, stage='history_extract')
 
-        def read_record(name, max_bytes):
-            info = records[name]
-            if info.file_size > max_bytes:
-                raise ValueError('feedback context exceeds byte limit')
-            return package.read(info)
 
-        dependencies = feedback_pool_dependencies(records, read_record)
-        if {name for name in records if feedback_pool_file(name)} != dependencies:
-            raise ValueError('unreferenced shared feedback archive blob')
-        # Validate every context and conflict before creating any retained file.
-        for name, info in records.items():
-            path = _feedback_path(history.joinpath(*PurePosixPath(name).parts))
+def restore_history(history, archive, *, reserve_bytes=DEFAULT_RESTORE_RESERVE_BYTES):
+    history = _feedback_path(history)
+    written = 0
+    with ZipFile(archive) as package:
+        plan = _history_restore_plan(history, package)
+        admission = require_restore_storage([(path, info.file_size) for path, info, present in plan if not present],
+                                           reserve_bytes=reserve_bytes, stage='history_extract')
+        for path, info, _ in plan:
+            path = _feedback_path(path)
             data = package.read(info)
-            if path.exists() and (not path.is_file() or path.stat().st_size != len(data) or path.read_bytes() != data):
-                raise ValueError(f'history archive disagrees with the saved record: {name}')
-        for name, info in records.items():
-            path = history.joinpath(*PurePosixPath(name).parts)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            data = package.read(info)
-            if save_bytes_once(path, data) != data:
-                raise ValueError(f'history archive disagrees with the saved record: {name}')
+            if path.exists():
+                if not path.is_file() or path.read_bytes() != data:
+                    raise ValueError(f'history archive disagrees with the saved record: {info.filename}')
+                continue  # Existing identical files need no temporary duplicate.
+            try:
+                require_restore_storage([(path, info.file_size)], reserve_bytes=reserve_bytes,
+                                        stage='history_extract')
+                path.parent.mkdir(parents=True, exist_ok=True)
+                # Extraction is exclusive and validated first. Keep an
+                # unexpected partial target as UNVERIFIED on ENOSPC, rather
+                # than deleting an unpublished temporary copy or backfilling.
+                with path.open('xb') as output:
+                    output.write(data)
+            except RestoreStorageAdmissionError as error:
+                error.decision['completed_new_files'] = written
+                error.decision['partial_files_retained'] = bool(written)
+                raise
+            except OSError as error:
+                restore_enospc(error, admission, completed_new_files=written, target=path)
+            written += 1
     # Verify retained result evidence even when settlement/learning has not run.
     for directory in saved_races(history):
         for result in _saved_results(directory).values():
-            _verify_result_source(directory, result)
-    restore_feedback_history(history)
+            _verify_result_source(directory, result, preserve_portable=False)
+    restore_feedback_history(history, reserve_bytes=reserve_bytes)
+    return {'schema': 'prism.history_archive_restore/v1', 'verified_files': len(plan),
+            'new_files': written, 'storage_admission': admission,
+            'original_forecast_timestamps_modified': False}
 
 
 def _save_original(path, value):
@@ -172,7 +216,7 @@ def _same_result_normalization(value, result):
     return type(version) is int and version == _normalization_version(result)
 
 
-def _verify_result_source(directory, result):
+def _verify_result_source(directory, result, *, preserve_portable=True):
     snapshot = result.get('source_snapshot')
     if snapshot is None:
         return  # Legacy parsed originals retain their existing evidence limits.
@@ -189,7 +233,10 @@ def _verify_result_source(directory, result):
     data = source.read_bytes()
     if hashlib.sha256(data).hexdigest() != key:
         raise ValueError('official result raw source bytes changed')
-    if save_bytes_once(portable, data) != data:
+    if portable.exists():
+        if not portable.is_file() or portable.read_bytes() != data:
+            raise ValueError('portable official result raw source conflict')
+    elif preserve_portable and save_bytes_once(portable, data) != data:
         raise ValueError('portable official result raw source conflict')
     metadata_original = Path(snapshot.get('metadata_path', ''))
     metadata_portable = directory / f'official-result-source-{_result_artifact_key(result, directory.name)}.json'
@@ -199,7 +246,10 @@ def _verify_result_source(directory, result):
     if not metadata_source.is_file():
         raise ValueError('official result capture metadata missing')
     metadata_bytes = metadata_source.read_bytes()
-    if save_bytes_once(metadata_portable, metadata_bytes) != metadata_bytes:
+    if metadata_portable.exists():
+        if not metadata_portable.is_file() or metadata_portable.read_bytes() != metadata_bytes:
+            raise ValueError('portable official result metadata conflict')
+    elif preserve_portable and save_bytes_once(metadata_portable, metadata_bytes) != metadata_bytes:
         raise ValueError('portable official result metadata conflict')
     card_path = directory / 'racecard.json'
     card = read_json(card_path) if result.get('name_corrections') and card_path.is_file() else None
@@ -349,11 +399,11 @@ def _feedback_paths(directory, receipt):
             or card.get('source_sha256') != metadata['source_sha256']
             or metadata.get('captured_at') and card.get('captured_at') != metadata['captured_at']):
         raise ValueError('feedback racecard does not match the saved forecast source')
-    _verify_result_source(directory, result)
+    _verify_result_source(directory, result, preserve_portable=False)
     return forecast, result, settlement, card
 
 
-def restore_feedback_history(history):
+def restore_feedback_history(history, *, reserve_bytes=None):
     # Rebuild derived tables from every versioned/correction receipt plus legacy
     # receipts; do not copy a possibly older SQLite file over current learning.
     restored, seen = [], {}
@@ -369,7 +419,8 @@ def restore_feedback_history(history):
             forecast, result, settlement, card = _feedback_paths(directory, receipt)
             value = ingest_feedback(history / 'learning.sqlite', forecast, result, settlement,
                                     recorded_at=receipt['recorded_at'], card=card,
-                                    reserve_bytes=load_storage_policy()['reserve_bytes'])
+                                    reserve_bytes=(load_storage_policy()['reserve_bytes']
+                                                   if reserve_bytes is None else reserve_bytes))
             if value['id'] != receipt['id']:
                 raise ValueError('restored feedback identity mismatch')
             seen[receipt['id']] = identity
@@ -858,6 +909,7 @@ def run(history, days, *, model, card_seeds, result_seeds, mode, lookback,
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', required=True, type=Path)
+    parser.add_argument('--config', type=Path, help='shared operations/storage configuration')
     parser.add_argument('--date', action='append', type=date.fromisoformat)
     parser.add_argument('--jra-card-seed', action='append', default=[])
     parser.add_argument('--jra-result-seed', action='append', default=[])
@@ -875,19 +927,50 @@ def main():
         parser.error('settlement version must be at least 2')
     if args.settle_lookback < 0:
         parser.error('settle lookback cannot be negative')
+    if args.config:
+        os.environ['PRISM_OPERATIONS_CONFIG'] = str(operations_config_path(args.config))
     today = datetime.now(JST).date()
     horizon = {3: 3, 4: 2}.get(today.weekday(), 1)
     days = sorted(set(args.date or [today + timedelta(days=offset) for offset in range(horizon + 1)]))
+    reserve = load_storage_policy()['reserve_bytes'] if args.restore else DEFAULT_RESTORE_RESERVE_BYTES
+    denied_archives = {}
+    for archive in args.restore:
+        try:
+            admit_history_restore(args.out, archive, reserve_bytes=reserve)
+        except RestoreStorageAdmissionError as error:
+            denied_archives[str(archive)] = {**error.decision, 'archive': str(archive),
+                                            'feedback_created': False}
+    if denied_archives and not args.out.is_dir():
+        # Do not create an empty replacement history/lock to report a denial.
+        print(json.dumps({'generated_at': datetime.now(JST).isoformat(),
+            'dates': [day.isoformat() for day in days], 'forecast': {'errors': [], 'finalized': 0},
+            'updates': [], 'settlements': [], 'errors': [], 'discovery_errors': [],
+            'restore_deferred': list(denied_archives.values())}, ensure_ascii=False, indent=2))
+        return 1
     args.out.mkdir(parents=True, exist_ok=True)
     with (args.out / '.race-day.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        restore_deferred = []
+        restore_deferred = list(denied_archives.values())
         for archive in args.restore:
+            if str(archive) in denied_archives:
+                continue
             try:
-                restore_history(args.out, archive)
+                restore_history(args.out, archive, reserve_bytes=reserve)
+            except RestoreStorageAdmissionError as error:
+                restore_deferred.append({**error.decision, 'archive': str(archive),
+                                         'feedback_created': False})
             except FeedbackStorageAdmissionError as error:
                 restore_deferred.append({**error.decision, 'stage': 'feedback_DB_restore',
                                          'archive': str(archive), 'feedback_created': False})
+        if any(row.get('storage_exhausted') for row in restore_deferred):
+            # A target may contain an explicitly UNVERIFIED partial JSON/DB.
+            # Keep it for inspection and refuse dependent work/backfilling.
+            print(json.dumps({'generated_at': datetime.now(JST).isoformat(),
+                'dates': [day.isoformat() for day in days], 'forecast': {'errors': [], 'finalized': 0},
+                'updates': [], 'settlements': [], 'errors': [], 'discovery_errors': [],
+                'restore_deferred': restore_deferred, 'dependent_work_started': False},
+                ensure_ascii=False, indent=2))
+            return 1
         report = run(args.out, days, model=args.model, card_seeds=args.jra_card_seed,
                      result_seeds=args.jra_result_seed, mode=args.mode, lookback=args.settle_lookback,
                      versions=args.version, all_saved_versions=args.all_saved_versions, refresh_results=args.refresh_results)

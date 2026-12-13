@@ -1,6 +1,14 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December13 03:10 continuation](docs/LOCAL_OPERATIONS_20261213.md)
+Current handoff: [December13 09:10 continuation](docs/LOCAL_OPERATIONS_20261213_0910.md)
+and [measurements](reports/local-operations-20261213T0910.json).
+[Calibration/restore admission](docs/CALIBRATION_AND_RESTORE_STORAGE.md) now
+precedes writable setup. Real19candidate checks and a verified167payload
+forward-bundle size plan deferred; that format still lacks a full restore API.
+Context78R/1482 and five published papers35pages remain; no new model/DB/paper
+credit. Final local1409Python/216Node pass. Model40M/reserve20M unchanged.
+
+Earlier03:10 handoff: [December13 continuation](docs/LOCAL_OPERATIONS_20261213.md)
 and [measured state](reports/local-operations-20261213.json).
 Preserved-object Git compaction and regenerable font-cache recovery admitted
 Saga11v2 feedback:19reviews appended, prior DB rows preserved, context now78R/

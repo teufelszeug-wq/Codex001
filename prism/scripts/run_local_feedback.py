@@ -54,7 +54,14 @@ def main():
         value = read_entity_feedback(args.db, subject_type=args.kind, source_identity=args.id, as_of=args.as_of,
                                      current_race_id=args.race, forecaster_id=args.forecaster)
     else:
-        value = build_calibration_candidate(args.db, forecaster_id=args.forecaster, as_of=args.as_of, created_at=args.created_at)
+        try:
+            value = build_calibration_candidate(args.db, forecaster_id=args.forecaster, as_of=args.as_of,
+                                                created_at=args.created_at,
+                                                reserve_bytes=load_storage_policy(args.config)['reserve_bytes'])
+        except FeedbackStorageAdmissionError as error:
+            print(json.dumps({**error.decision, "pipeline_status": "INCOMPLETE",
+                              "candidate_created": False, "calibration_adopted": False}, ensure_ascii=False))
+            return 1
     print(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False))
     return 0
 

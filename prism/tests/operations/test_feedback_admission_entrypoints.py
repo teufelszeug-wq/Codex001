@@ -191,6 +191,7 @@ def test_race_day_main_keeps_capacity_only_run_nonzero(tmp_path, monkeypatch, ca
         report['settlements'] = [storage_decision()]
     else:
         args.extend(['--restore', str(tmp_path / 'unused-synthetic.zip')])
+        monkeypatch.setattr(race_day, 'admit_history_restore', Mock(return_value={'admitted': True}))
         monkeypatch.setattr(race_day, 'restore_history',
                             Mock(side_effect=FeedbackStorageAdmissionError(storage_decision())))
     monkeypatch.setattr(race_day, 'run', Mock(return_value=report))
