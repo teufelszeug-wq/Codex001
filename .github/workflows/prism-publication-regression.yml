@@ -7,11 +7,13 @@ on:
       - 'prism/scripts/publish_newspaper.py'
       - 'prism/scripts/export_newspaper_inputs.mjs'
       - 'prism/scripts/write_newspaper_input.py'
+      - 'prism/scripts/render_roundtable.mjs'
       - 'prism/scripts/storage_policy.py'
       - 'prism/src/prism_paper/storage.py'
       - 'prism/tests/test_publication_immutability_regression.py'
       - 'prism/tests/paper/test_newspaper_input_bridge.py'
       - 'prism/tests/operations/newspaper_legacy_storage.test.mjs'
+      - 'prism/tests/operations/roundtable_article_handoff.test.mjs'
       - '.github/workflows/prism-publication-regression.yml'
   workflow_dispatch:
 permissions:
@@ -34,3 +36,5 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: node --test prism/tests/operations/newspaper_legacy_storage.test.mjs
+      - name: Run saved roundtable article handoff regression
+        run: node --test prism/tests/operations/roundtable_article_handoff.test.mjs

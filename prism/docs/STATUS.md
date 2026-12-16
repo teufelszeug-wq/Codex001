@@ -1,6 +1,15 @@
 # PRISM status — latest evidence 2026-12-16
 
-Current handoff: [December16 09:10 continuation](LOCAL_OPERATIONS_20261216_0910.md)
+Current handoff: [December16 09:30 article verification](LOCAL_OPERATIONS_20261216_0930.md)
+and [measurements](../reports/local-operations-20261216T0930.json).
+Saved Markdown handoff now verifies both19-person ledgers, meeting/final chains,
+and exact saved final-comparison JSON semantics before output. New stdout mode
+creates no file. Four retained v2 sources/76 comparison rows match69725UTF8bytes;
+no new dialogue/training/paper/view credit. Local1466Python/279Node pass, new33
+Node cases are subsets.143d JSON guard unchanged; directMarkdownwx admission,
+capacity, Notion, full recovery and formalPRODUCTION remain open.
+
+Earlier handoff: [December16 09:10 continuation](LOCAL_OPERATIONS_20261216_0910.md)
 and [measurements](../reports/local-operations-20261216T0910.json).
 Direct Node legacy `--out` now uses the shared exact-byte immutable JSON guard;
 stdout remains Node-only, ordinary exit1 and success summary stay compatible.
