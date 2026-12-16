@@ -9,6 +9,7 @@ it does not verify a release, live Notion, fresh official input, or training.
 """
 import argparse
 from datetime import datetime
+import errno
 import hashlib
 import json
 import os
@@ -225,6 +226,52 @@ def audit_saved(history, race, declarations=False):
         raise ValueError("saved roundtable QA failed: invalid arguments, child response, or saved source contract") from None
 
 
+def legacy_output_path(path):
+    """Reject retained targets and bad parents before inputs, policy, or probes."""
+    if isinstance(path, str) and not path:
+        raise ValueError("legacy QA output path must be nonempty")
+    path = Path(path).absolute()
+    # exists() alone misses a dangling link. Do not resolve away its identity.
+    if os.path.lexists(path):
+        raise FileExistsError(errno.EEXIST, "immutable QA output already exists", str(path))
+    if not path.parent.is_dir():
+        raise ValueError("legacy QA output parent must already be a directory")
+    return path
+
+
+def save_legacy_report(path, data, audit_status, explicit_config=None):
+    """Guard exact serialized report bytes without certifying an unsaved PASS."""
+    path = legacy_output_path(path)
+    if not isinstance(data, bytes) or audit_status not in ("PASS", "FAIL"):
+        raise ValueError("serialized legacy QA bytes and verdict required")
+    # Standalone callers need no installed package or PYTHONPATH. Loading local
+    # helpers must not consume disk with bytecode before write admission.
+    sys.dont_write_bytecode = True
+    root = Path(__file__).resolve().parents[1]
+    for directory in (root / "src", root / "scripts"):
+        if str(directory) not in sys.path:
+            sys.path.insert(0, str(directory))
+    from prism_paper.storage import PaperStorageAdmissionError, write_paper_json_bytes
+    from storage_policy import load_storage_policy
+    policy = load_storage_policy(explicit_config)
+    identity = {"schema": "prism.roundtable_qa_write/v1", "audit_status": audit_status,
+                "output_path": str(path), "payload_bytes": len(data),
+                "payload_sha256": hashlib.sha256(data).hexdigest(),
+                "config_path": policy["config_path"], "policy_source": policy["policy_source"]}
+    try:
+        decision = write_paper_json_bytes(path, data, reserve_bytes=policy["reserve_bytes"], replace=False)
+    except PaperStorageAdmissionError as error:
+        # The shared decision retains ENOSPC partials, including a target which
+        # was linked before a later failure. Do not relabel it as verified saved.
+        return {**identity, "status": "INCOMPLETE", "report_saved": False,
+                "dependent_work_started": False, "qa_deferred": [error.decision]}, 1 if audit_status == "PASS" else 2
+    if (not isinstance(decision, dict) or decision.get("json_saved") is not True or
+            decision.get("mutable_target_replace") is not False or path.read_bytes() != data):
+        raise ValueError("legacy QA output save was not verified")
+    return {**identity, "status": "SAVED", "report_saved": True,
+            "qa_storage_admission": decision}, 0 if audit_status == "PASS" else 2
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ("racecard", "roundtable", "characters"):
@@ -233,12 +280,13 @@ def main():
     parser.add_argument("--history")
     parser.add_argument("--race")
     parser.add_argument("--declarations", action="store_true")
+    parser.add_argument("--config", type=Path, help="shared storage configuration for legacy --out only")
     args = parser.parse_args()
     saved_mode = args.history is not None or args.race is not None or args.declarations
     if saved_mode:
-        if (not args.history or not args.race or args.out is not None or
+        if (not args.history or not args.race or args.out is not None or args.config is not None or
                 any(value is not None for value in (args.racecard, args.roundtable, args.characters))):
-            parser.error("saved mode requires --history and --race; legacy inputs and --out cannot be mixed")
+            parser.error("saved mode requires --history and --race; legacy inputs, --out and --config cannot be mixed")
         try:
             result = audit_saved(args.history, args.race, args.declarations)
         except ValueError as error:
@@ -248,10 +296,26 @@ def main():
         return 0
     if any(value is None for value in (args.racecard, args.roundtable, args.characters)):
         parser.error("legacy mode requires --racecard, --roundtable and --characters")
+    if args.config is not None and args.out is None:
+        parser.error("--config requires legacy --out")
+    output_path = None
+    if args.out is not None:
+        try:
+            output_path = legacy_output_path(args.out)
+        except (OSError, ValueError, TypeError) as error:
+            print(f"{type(error).__name__}: {error}", file=sys.stderr)
+            return 2
     result = audit(read(args.racecard), read(args.roundtable), read(args.characters))
     output = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
-    if args.out:
-        Path(args.out).write_text(output, encoding="utf-8")
+    if output_path is not None:
+        try:
+            receipt, code = save_legacy_report(output_path, output.encode("utf-8"), result["status"], args.config)
+        except (OSError, ValueError, TypeError) as error:
+            print(f"{type(error).__name__}: {error}", file=sys.stderr)
+            return 2
+        if receipt["status"] == "INCOMPLETE":
+            print(json.dumps(receipt, ensure_ascii=False, indent=2))
+            return code
     print(output, end="")
     return 0 if result["status"] == "PASS" else 2
 

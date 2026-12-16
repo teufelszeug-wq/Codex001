@@ -38,6 +38,7 @@ This does not recheck official card/raw sources, live Notion settings, video,
 semantic evidence, final comparisons, publication, training eligibility or
 model execution. It gives no new dialogue or training credit and does not wire
 the corpus measurement into DailyGate, a 100k gate or a sampler. The legacy
-release gate and its existing unguarded `--out` remain a separate interface.
+release gate remains separate; its `--out` now uses the
+[immutable report storage guard](LEGACY_QA_REPORT_STORAGE.md).
 Coordinate operational reads with
 the existing race-day lock; neither command creates a lock or source directory.

@@ -20,6 +20,7 @@ on:
       - 'prism/tests/operations/roundtable_article_handoff.test.mjs'
       - 'prism/tests/operations/roundtable_corpus.test.mjs'
       - 'prism/tests/operations/saved_roundtable_qa.test.mjs'
+      - 'prism/tests/test_roundtable_qa_storage.py'
       - '.github/workflows/prism-publication-regression.yml'
   workflow_dispatch:
 permissions:
@@ -50,3 +51,7 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: node --test prism/tests/operations/saved_roundtable_qa.test.mjs
+      - name: Run immutable legacy QA report storage regression
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m unittest discover -s prism/tests -p test_roundtable_qa_storage.py -v

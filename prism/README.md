@@ -1,6 +1,15 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December16 21:20 saved roundtable QA](docs/LOCAL_OPERATIONS_20261216_2120.md)
+Current handoff: [December17 daily continuation and legacy QA storage](docs/LOCAL_OPERATIONS_20261217_0310.md)
+and [measurements](reports/local-operations-20261217T0310.json).
+Legacy QA report output now uses common immutable byte admission, preserves
+verdict separately from write status and retains ENOSPC partials. New14Python
+focused tests and existing19Node compatibility pass; full local rerun0.
+Actual03:08 day17 forecast35ordinaryNAR targets remain capacity-deferred;
+new scoped35pre-day paper misses, no rawcard/model/paper/training output.
+Existing originals/DB, prior Critical scopes and other successes remain.
+
+Earlier handoff: [December16 21:20 saved roundtable QA](docs/LOCAL_OPERATIONS_20261216_2120.md)
 and [measurements](reports/local-operations-20261216T2120.json).
 Explicit operational QA reuses normal initial/meeting validators, returns metadata
 only and checks child receipts against actual source bytes/SHA. Existing4R/20topics/
