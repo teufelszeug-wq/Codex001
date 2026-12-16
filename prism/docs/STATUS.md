@@ -1,6 +1,15 @@
 # PRISM status — latest evidence 2026-12-16
 
-Current handoff: [December16 09:30 article verification](LOCAL_OPERATIONS_20261216_0930.md)
+Current handoff: [December16 15:30 corpus measurement](LOCAL_OPERATIONS_20261216_1530.md)
+and [measurements](../reports/local-operations-20261216T1530.json).
+New read-only exact-turn census validates explicit saved baseline/target pairs,
+source copies and recorded provenance before stdout metadata. Selected old2vs2
+sources partition8979codepoints into3033reference matches/137batchduplicates/
+5809exactunmatched; semantic novelty remainsUNVERIFIED; verifiedtraining is0.
+Old145direct/52editorialnull targetturns stay unchanged. Local1466Python/308Node
+pass, new29Node cases are subsets. No new dialogue/model/paper/DB credit.
+
+Earlier handoff: [December16 09:30 article verification](LOCAL_OPERATIONS_20261216_0930.md)
 and [measurements](../reports/local-operations-20261216T0930.json).
 Saved Markdown handoff now verifies both19-person ledgers, meeting/final chains,
 and exact saved final-comparison JSON semantics before output. New stdout mode
