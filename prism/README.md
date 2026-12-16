@@ -1,6 +1,15 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December16 15:30 corpus measurement](docs/LOCAL_OPERATIONS_20261216_1530.md)
+Current handoff: [December16 21:20 saved roundtable QA](docs/LOCAL_OPERATIONS_20261216_2120.md)
+and [measurements](reports/local-operations-20261216T2120.json).
+Explicit operational QA reuses normal initial/meeting validators, returns metadata
+only and checks child receipts against actual source bytes/SHA. Existing4R/20topics/
+370turns retain272directIDs/98editorialnulls and all8source hashes. Saved contract
+verification leaves release/live settings/cardraw/final/semantics/training UNVERIFIED.
+Local1466Python/327Node pass; new19Node cases are subsets. No new dialogue/model/
+paper/DB credit. Legacy QA behavior, capacity and production limits remain.
+
+Earlier handoff: [December16 15:30 corpus measurement](docs/LOCAL_OPERATIONS_20261216_1530.md)
 and [measurements](reports/local-operations-20261216T1530.json).
 New read-only exact-turn census validates explicit saved baseline/target pairs,
 source copies and recorded provenance before stdout metadata. Selected old2vs2

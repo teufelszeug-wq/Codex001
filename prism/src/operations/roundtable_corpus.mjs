@@ -157,6 +157,10 @@ async function loadPair(spec, baseDirectory, roster) {
   const identity = sha(JSON.stringify({ initial_content_sha256: initial.content_sha256,
     roundtable: canonical(meeting) }));
   return { identity, race_id: spec.race_id, declarations, turns,
+    qa: { forecaster_count: initial.records.length,
+      topics: meeting.topics.map(topic => ({ id: topic.id, turn_count: topic.turns.length })),
+      character_registry_participants: meeting.character_registry?.participants?.length ?? null,
+      character_source_access: meeting.character_registry?.source_access ?? null },
     descriptor: { source_identity_sha256: identity, race_id: spec.race_id, declarations,
       initial_content_sha256: initial.content_sha256,
       initial_saved_at: initial.saved_at, initial_off_at: initial.off_at,
@@ -172,6 +176,11 @@ async function loadPair(spec, baseDirectory, roster) {
       character_registry_schema: meeting.character_registry?.schema ?? null,
       character_settings_version: meeting.character_registry?.schema ? meeting.character_registry.settings_version : null } };
 }
+/** Normal saved-source validation shared by metadata-only QA and the census. */
+export async function loadSavedRoundtableSource(spec, { baseDirectory = process.cwd() } = {}) {
+  return loadPair(spec, baseDirectory, await loadForecastRoster());
+}
+
 function uniqueSources(sources) {
   const seen = new Set(), unique = [], requested = [];
   for (const source of sources) {
