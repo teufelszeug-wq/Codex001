@@ -5,8 +5,9 @@ and [measurements](../reports/local-operations-20261217T0330.json).
 Direct article output now admits exact UTF8 bytes through common immutable storage;
 stdout stays Python/config/probe independent. Four saved v2 article replays match
 69725bytes and prior hashes, with12originals unchanged; all physical writes deferred.
-New15Python/14Node are subsets of targeted68/70; no full local rerun or newpaper/
-view/signature/dialogue/training. Current35capacity-held races/Criticalscope remains.
+New15Python/14Node are subsets of targeted68/70; initial CI stub EACCES fixed
+in tests only, final local Node341pass, full Python repeat0. No newpaper/view/
+signature/dialogue/training. Current35capacity-held races/Criticalscope remains.
 
 Earlier handoff: [December17 daily continuation and legacy QA storage](LOCAL_OPERATIONS_20261217_0310.md)
 and [measurements](../reports/local-operations-20261217T0310.json).

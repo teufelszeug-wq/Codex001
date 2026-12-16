@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runForecastPanel } from '../../src/operations/forecast_panel.mjs';
@@ -55,8 +55,12 @@ async function snapshot(directory, prefix = '') {
   return rows.sort((a, b) => a[0].localeCompare(b[0]));
 }
 async function fakePython(saved, behavior) {
-  const path = join(saved.directory, 'SYNTHETIC-python');
-  await writeFile(path, `#!${process.execPath}
+  // CI containers can refuse direct execution from /dev/shm. Keep the stub
+  // as non-executable RAM data; the installed Node interpreter reads it only
+  // when invoked in place of the article bridge, not in the parent renderer.
+  const path = join(saved.directory, 'SYNTHETIC-python-preload.cjs');
+  await writeFile(path, `
+if (process.argv[1]?.endsWith('/write_roundtable_article.py')) {
 const fs=require('node:fs'), p=require('node:path'), crypto=require('node:crypto');
 const data=fs.readFileSync(0), args=process.argv.slice(2), out=args[args.indexOf('--out')+1];
 const decision={schema:'prism.paper_storage_admission/v1',stage:'roundtable_markdown_write',
@@ -69,8 +73,11 @@ const receipt={schema:'prism.roundtable_article_write/v1',race_id:'${race}',outp
  payload_sha256:crypto.createHash('sha256').update(data).digest('hex'),status:'SAVED',text_saved:true,
  paper_storage_admission:decision,budget_decimal_bytes:Object.fromEntries(${JSON.stringify(['payload_bytes', 'free_bytes', 'reserve_bytes', 'required_free_bytes', 'block_rounded_estimate_bytes', 'estimated_block_bytes', 'metadata_allowance_bytes'])}.map(key=>[key,String(decision[key])]))};
 ${behavior}
+process.exit(process.exitCode || 0);
+}
 `);
-  await chmod(path, 0o700); return path;
+  await chmod(path, 0o600);
+  return { PYTHON: process.execPath, NODE_OPTIONS: '--require ' + path };
 }
 
 for (const declarations of [false, true]) {
@@ -168,8 +175,10 @@ test('forged child identity, arithmetic, stage, metadata and unsupported flags f
   ];
   for (const behavior of behaviors) {
     const python = await fakePython(saved, behavior), before = await snapshot(saved.directory);
-    const result = run(saved, ['--out', saved.output], { PYTHON: python });
-    assert.equal(result.status, 1); assert.equal(result.stdout, ''); assert.ok(result.stderr.trim()); assert.deepEqual(await snapshot(saved.directory), before);
+    const result = run(saved, ['--out', saved.output], python);
+    assert.equal(result.status, 1); assert.equal(result.stdout, '');
+    assert.match(result.stderr, /roundtable article writer (?:receipt|storage decision|budget)/);
+    assert.deepEqual(await snapshot(saved.directory), before);
   }
 });
 
@@ -181,8 +190,11 @@ test('a success receipt cannot replace actual file readback', async t => {
     ['symlink', 'fs.symlinkSync("SYNTHETIC-missing",out); process.stdout.write(JSON.stringify(receipt));'],
   ]) {
     const output = join(saved.directory, name + '.md'), python = await fakePython(saved, behavior);
-    const result = run(saved, ['--out', output], { PYTHON: python }); assert.equal(result.status, 1); assert.equal(result.stdout, '');
+    const result = run(saved, ['--out', output], python); assert.equal(result.status, 1); assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /spawnSync/);
+    assert.match(result.stderr, name === 'missing' ? /ENOENT/ : /output bytes mismatch/);
     if (name === 'wrong') assert.equal(await readFile(output, 'utf8'), 'SYNTHETIC wrong retained bytes');
+    if (name === 'symlink') assert.equal((await lstat(output)).isSymbolicLink(), true);
   }
 });
 
@@ -199,7 +211,7 @@ Object.assign(decision,{storage_exhausted:true,errno:28,failure_basis:'ENOSPC_DU
  completed_new_files:${committed ? '[out]' : '[]'}});
 delete receipt.paper_storage_admission; Object.assign(receipt,{status:'INCOMPLETE',text_saved:false,dependent_work_started:false,paper_deferred:[decision]});
 process.stdout.write(JSON.stringify(receipt));process.exitCode=1;`);
-    const result = run(saved, ['--out', output], { PYTHON: python }); assert.equal(result.status, 1); assert.equal(result.stderr, '');
+    const result = run(saved, ['--out', output], python); assert.equal(result.status, 1); assert.equal(result.stderr, '');
     const receipt = JSON.parse(result.stdout), [decision] = receipt.paper_deferred;
     assert.equal(receipt.text_saved, false); assert.equal(decision.target_committed, committed);
     assert.equal((await readFile(decision.temporary_path)).length, 8);
@@ -213,7 +225,7 @@ delete decision.text_saved;decision.status='DEFERRED_INSUFFICIENT_STORAGE';decis
 decision.storage_exhausted=true;decision.errno=28;decision.failure_basis='ENOSPC_DURING_PAPER_WRITE';
 delete receipt.paper_storage_admission;Object.assign(receipt,{status:'INCOMPLETE',text_saved:false,dependent_work_started:false,paper_deferred:[decision]});
 process.stdout.write(JSON.stringify(receipt));process.exitCode=1;`);
-  const result = run(saved, ['--out', saved.output], { PYTHON: python });
+  const result = run(saved, ['--out', saved.output], python);
   assert.equal(result.status, 1); assert.equal(result.stdout, ''); assert.match(result.stderr, /invalid.*deferral/);
 });
 

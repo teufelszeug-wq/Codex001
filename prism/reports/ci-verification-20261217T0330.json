@@ -83,10 +83,25 @@
   "new_local_focused_python15_existing53": 68,
   "new_local_focused_node14_existing56": 70,
   "local_full_repeated": false,
-  "new_source_SHA": "a0367b88cf9bebb7551d0747e636a94bb2c655dd69e7a92741894385071ac2e2",
+  "new_source_SHA": "b7de13057bb4e38030f6192d6fd29d05a450ceee683ba6d5ecac5af702df078f",
   "new_head_final_CI": "PENDING_SEPARATE_READBACK",
   "historical_publication_failures_preserved": [
     49111742681,
     49111747627
-  ]
+  ],
+  "initial_new_head_failure": {
+    "initial_commit": "ae3ebd92eb4e9183a7d08554423c7ca84428a060",
+    "failed_run": 49876076661,
+    "failed_job": 153698923968,
+    "Python1495_passed": true,
+    "Node341_failed_cases": 3,
+    "failure_basis": "RAM executable test stub spawn EACCES; mountflags not captured",
+    "test_only_fix": "non-executable0600 RAM CJS preload interpreted by installedNode, scoped argv, stronger specificassertions",
+    "same14methods_not28": true,
+    "production_files_changed": false,
+    "initial_artifact_SHA256": "1ce91e5ee140adc674865ee3bcae3a324982c0a38517c82c0b61c0dca935477e",
+    "observed_at_UTC": "2026-12-16T18:55:16.912322+00:00"
+  },
+  "new_source_initial_SHA": "a0367b88cf9bebb7551d0747e636a94bb2c655dd69e7a92741894385071ac2e2",
+  "final_local_Node": 341
 }

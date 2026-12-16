@@ -5,7 +5,7 @@
   "created_at_JST": "2026-12-17T03:45:49.525986+09:00",
   "source_start_head": "e706934e5b314db57ab8b17ba584db718dd2a629",
   "source_frozen_count": 374,
-  "source_frozen_sha256": "a0367b88cf9bebb7551d0747e636a94bb2c655dd69e7a92741894385071ac2e2",
+  "source_frozen_sha256": "b7de13057bb4e38030f6192d6fd29d05a450ceee683ba6d5ecac5af702df078f",
   "startup": {
     "started_at_UTC": "2026-12-16T18:34:12.778039+00:00",
     "started_at_JST": "2026-12-17T03:34:12.778039+09:00",
@@ -57,8 +57,60 @@
         "bytes": 6100,
         "sha256": "8b61fbfb321127e05ae10d118b911d53d2256747153c3c257cedf6c43edc1b5a",
         "mtime_UTC": "2026-12-16T18:39:53.258343+00:00"
+      },
+      "full_node_final": {
+        "bytes": 78744,
+        "sha256": "e96f74072fc5f5cf0c5b3d39c3d001f0f5c91318f5714781a12c4ef6a707489e"
       }
-    }
+    },
+    "full_Node_after_fixture_fix": 341,
+    "full_Python_repeated": false,
+    "full_Node_command": {
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "prism/tests/foundation/pipeline.test.mjs",
+        "prism/tests/operations/api_optional_pipeline.test.mjs",
+        "prism/tests/operations/banei-model-gate.test.mjs",
+        "prism/tests/operations/feedback_context_storage.test.mjs",
+        "prism/tests/operations/forecast_history.test.mjs",
+        "prism/tests/operations/forecast_panel.test.mjs",
+        "prism/tests/operations/forecast_store.test.mjs",
+        "prism/tests/operations/forecaster_contracts.test.mjs",
+        "prism/tests/operations/library_asset_inventory_20261113.test.mjs",
+        "prism/tests/operations/library_asset_inventory_20261114.test.mjs",
+        "prism/tests/operations/library_retrospective_manifest.test.mjs",
+        "prism/tests/operations/local_calibrated_probabilities.test.mjs",
+        "prism/tests/operations/local_program_replay.test.mjs",
+        "prism/tests/operations/local_specialist_declarations.test.mjs",
+        "prism/tests/operations/local_specialist_programs.test.mjs",
+        "prism/tests/operations/local_win_probabilities.test.mjs",
+        "prism/tests/operations/newspaper_legacy_storage.test.mjs",
+        "prism/tests/operations/newspaper_stdout_export.test.mjs",
+        "prism/tests/operations/race_runner.test.mjs",
+        "prism/tests/operations/race_runner_timestamp_regex.test.mjs",
+        "prism/tests/operations/racecard-verification.test.mjs",
+        "prism/tests/operations/racecard_adapter.test.mjs",
+        "prism/tests/operations/recovery_manifest.test.mjs",
+        "prism/tests/operations/restored_source.test.mjs",
+        "prism/tests/operations/roundtable_article_handoff.test.mjs",
+        "prism/tests/operations/roundtable_article_storage.test.mjs",
+        "prism/tests/operations/roundtable_corpus.test.mjs",
+        "prism/tests/operations/roundtable_local_editing.test.mjs",
+        "prism/tests/operations/saved_roundtable_qa.test.mjs",
+        "prism/tests/operations/settlement.test.mjs",
+        "prism/tests/operations/shared_feedback_context_storage.test.mjs",
+        "prism/tests/operations/specialist_declaration_tickets.test.mjs",
+        "prism/tests/operations/video_observation_inputs.test.mjs",
+        "prism/tests/recovery-normalize.test.mjs"
+      ],
+      "started_at_UTC": "2026-12-16T18:54:23.266567+00:00",
+      "finished_at_UTC": "2026-12-16T18:55:03.713305+00:00",
+      "returncode": 0,
+      "scope": "after CI fixture EACCES; allNodecases, Pythonfullnotrepeated"
+    },
+    "scope_note": "targeted68Python/70Node plus final341Node are overlapping subsets; no newfullPython"
   },
   "real_probe": {
     "started_at_UTC": "2026-12-16T18:41:28.780174+00:00",
@@ -276,5 +328,20 @@
     "newspaper_generation": "NOT_EXECUTED_CAPACITY",
     "whole_M_LOCAL0_9_PhaseA_F_R1_8": "UNVERIFIED",
     "PRODUCTION": false
-  }
+  },
+  "source_initial_frozen_sha256": "a0367b88cf9bebb7551d0747e636a94bb2c655dd69e7a92741894385071ac2e2",
+  "fixture_correction": {
+    "initial_commit": "ae3ebd92eb4e9183a7d08554423c7ca84428a060",
+    "failed_run": 49876076661,
+    "failed_job": 153698923968,
+    "Python1495_passed": true,
+    "Node341_failed_cases": 3,
+    "failure_basis": "RAM executable test stub spawn EACCES; mountflags not captured",
+    "test_only_fix": "non-executable0600 RAM CJS preload interpreted by installedNode, scoped argv, stronger specificassertions",
+    "same14methods_not28": true,
+    "production_files_changed": false,
+    "initial_artifact_SHA256": "1ce91e5ee140adc674865ee3bcae3a324982c0a38517c82c0b61c0dca935477e",
+    "observed_at_UTC": "2026-12-16T18:55:16.912322+00:00"
+  },
+  "updated_after_initial_CI_at_UTC": "2026-12-16T18:56:52.152122+00:00"
 }
