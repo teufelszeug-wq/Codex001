@@ -5,7 +5,13 @@ on:
   pull_request:
     paths:
       - 'prism/scripts/publish_newspaper.py'
+      - 'prism/scripts/export_newspaper_inputs.mjs'
+      - 'prism/scripts/write_newspaper_input.py'
+      - 'prism/scripts/storage_policy.py'
+      - 'prism/src/prism_paper/storage.py'
       - 'prism/tests/test_publication_immutability_regression.py'
+      - 'prism/tests/paper/test_newspaper_input_bridge.py'
+      - 'prism/tests/operations/newspaper_legacy_storage.test.mjs'
       - '.github/workflows/prism-publication-regression.yml'
   workflow_dispatch:
 permissions:
@@ -19,5 +25,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Run offline publication regression
         run: python -m unittest discover -s prism/tests -p test_publication_immutability_regression.py -v
+      - name: Run legacy input storage protocol regression
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: node --test prism/tests/operations/newspaper_legacy_storage.test.mjs

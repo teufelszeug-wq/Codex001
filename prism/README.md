@@ -1,6 +1,16 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December13 21:30 newspaper work](docs/LOCAL_OPERATIONS_20261213_2130.md)
+Current handoff: [December16 09:10 continuation](docs/LOCAL_OPERATIONS_20261216_0910.md)
+and [measurements](reports/local-operations-20261216T0910.json).
+Direct Node legacy `--out` now uses the shared exact-byte immutable JSON guard;
+stdout remains Node-only, ordinary exit1 and success summary stay compatible.
+Frozen local1466Python/246Node pass; new18/23 are subsets. Actual saved803449B
+CLI output deferred before temp creation. Fresh47ordinaryNAR targets are40M
+capacity-deferred, with47scoped pre-day paper misses; JRA0links/error0 is not a
+meeting/card conclusion. Existing9250paths/bytes, DB/context78R1482 and5papers35
+pages remain; no new forecasts/papers/views/training. Notion/PRODUCTION stay open.
+
+Earlier handoff: [December13 21:30 newspaper work](docs/LOCAL_OPERATIONS_20261213_2130.md)
 and [measurements](reports/local-operations-20261213T2130.json).
 Actual UTF8 JSON admission now precedes temp writes; publisher input export uses
 RAM stdout and logs bytes/SHA only. Real saved803449B export was storage-deferred

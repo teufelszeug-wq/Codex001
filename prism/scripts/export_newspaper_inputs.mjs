@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { lstat, readFile, readdir, stat } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { verifyForecastRecord } from '../src/operations/forecast_history.mjs';
 import { verifyDeclarations, verifyRacecard } from '../src/operations/forecast_panel.mjs';
@@ -13,10 +15,104 @@ import { validateVideoObservationInputs } from '../src/operations/video_observat
 
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const read = path => readFile(path, 'utf8').then(JSON.parse);
+const writeSchema = 'prism.newspaper_input_write/v1';
+const bridge = fileURLToPath(new URL('./write_newspaper_input.py', import.meta.url));
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+async function writeInputs(output, data, raceId, config) {
+  const path = resolve(output);
+  // Preserve the legacy immutable-output error even when Python or config is
+  // unavailable. lstat also sees dangling symlinks; never create a parent.
+  try {
+    await lstat(path);
+    throw new Error('EEXIST: immutable JSON output already exists: ' + path);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (!(await stat(dirname(path))).isDirectory()) throw new Error('ENOTDIR: JSON output parent must be a directory');
+  const args = [bridge, '--out', path, '--race', raceId];
+  if (config !== undefined) args.push('--config', config);
+  const result = spawnSync(process.env.PYTHON || 'python3', args, {
+    input: data, encoding: 'utf8', maxBuffer: 262144, timeout: 30000,
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+  });
+  if (result.error) throw new Error('newspaper input writer failed: ' + result.error.message);
+  if (result.signal) throw new Error('newspaper input writer interrupted: ' + result.signal);
+  if (result.status !== 0 && result.status !== 1) {
+    throw new Error(result.stderr.trim() || 'newspaper input writer failed');
+  }
+  let receipt;
+  try { receipt = JSON.parse(result.stdout); }
+  catch { throw new Error('invalid newspaper input writer receipt'); }
+  const payloadSha = createHash('sha256').update(data).digest('hex');
+  if (result.stderr || !object(receipt) || receipt.schema !== writeSchema ||
+      receipt.race_id !== raceId || receipt.output_path !== path ||
+      receipt.payload_bytes !== data.length || receipt.payload_sha256 !== payloadSha) {
+    throw new Error('newspaper input writer receipt identity mismatch');
+  }
+  if (result.status === 1 && (!Array.isArray(receipt.paper_deferred) || receipt.paper_deferred.length !== 1)) {
+    throw new Error('invalid newspaper input writer deferral array');
+  }
+  const decision = result.status === 0 ? receipt.paper_storage_admission : receipt.paper_deferred[0];
+  // Python's common config accepts arbitrary nonnegative integers. Exact
+  // decimal mirrors let Node verify the receipt budget with BigInt without
+  // imposing a new safe-integer limit or rounding a large policy value.
+  const budget = receipt.budget_decimal_bytes, exact = {};
+  if (!object(budget)) throw new Error('invalid newspaper input writer budget');
+  for (const name of ['payload_bytes', 'free_bytes', 'reserve_bytes', 'required_free_bytes',
+    'block_rounded_estimate_bytes', 'estimated_block_bytes', 'metadata_allowance_bytes']) {
+    if (typeof budget[name] !== 'string' || !/^(0|[1-9]\d*)$/.test(budget[name]) ||
+        !object(decision) || decision[name] !== Number(budget[name])) {
+      throw new Error('invalid newspaper input writer storage decision');
+    }
+    exact[name] = BigInt(budget[name]);
+  }
+  if (!object(decision) || decision.schema !== 'prism.paper_storage_admission/v1' ||
+      decision.stage !== 'publication_json_write' || decision.payload_bytes !== data.length ||
+      decision.output_path !== path || decision.estimate_only !== true ||
+      decision.space_reserved !== false || decision.success_guaranteed !== false ||
+      exact.payload_bytes !== BigInt(data.length) || exact.estimated_block_bytes !== 4096n ||
+      exact.metadata_allowance_bytes !== 8192n ||
+      exact.block_rounded_estimate_bytes !== (BigInt(data.length) + 4095n) / 4096n * 4096n ||
+      exact.required_free_bytes !== exact.reserve_bytes + exact.block_rounded_estimate_bytes + 8192n) {
+    throw new Error('invalid newspaper input writer storage decision');
+  }
+  if (result.status === 1) {
+    if (receipt.status !== 'INCOMPLETE' || receipt.json_saved !== false ||
+        receipt.dependent_work_started !== false || receipt.paper_storage_admission !== undefined ||
+        decision.status !== 'DEFERRED_INSUFFICIENT_STORAGE' || decision.admitted !== false ||
+        (decision.storage_exhausted !== true && exact.free_bytes >= exact.required_free_bytes) ||
+        (decision.storage_exhausted === true && (decision.errno !== 28 ||
+          decision.failure_basis !== 'ENOSPC_DURING_PAPER_WRITE' || decision.partial_work_may_exist !== true ||
+          decision.partial_files_retained !== true || decision.dependent_work_allowed !== false ||
+          typeof decision.target_committed !== 'boolean' || decision.mutable_target_replace !== false ||
+          !Array.isArray(decision.completed_new_files) ||
+          !decision.completed_new_files.every(value => typeof value === 'string') ||
+          typeof decision.temporary_path !== 'string'))) {
+      throw new Error('invalid newspaper input writer deferral');
+    }
+    // Keep Python's exact integer JSON tokens, including values beyond 2**53.
+    process.stdout.write(result.stdout);
+    process.exitCode = 1;
+    return false;
+  }
+  if (receipt.status !== 'SAVED' || receipt.json_saved !== true || receipt.paper_deferred !== undefined ||
+      decision.status !== 'ADMITTED' || decision.admitted !== true || decision.json_saved !== true ||
+      decision.mutable_target_replace !== false || decision.storage_exhausted !== undefined ||
+      exact.free_bytes < exact.required_free_bytes) {
+    throw new Error('invalid newspaper input writer success');
+  }
+  // A protocol success alone is insufficient: bind the legacy summary to the
+  // actual immutable output. Failed verification preserves any output/partial.
+  if (!(await lstat(path)).isFile() || !(await readFile(path)).equals(data)) {
+    throw new Error('newspaper input writer output bytes mismatch');
+  }
+  return true;
+}
 
 async function main() {
   const { values: options } = parseArgs({ options: {
-    history: { type: 'string' }, race: { type: 'string' }, out: { type: 'string' },
+    history: { type: 'string' }, race: { type: 'string' }, out: { type: 'string' }, config: { type: 'string' },
     'stdout-payload': { type: 'boolean', default: false },
   } });
   const hasOutput = options.out !== undefined;
@@ -144,7 +240,7 @@ async function main() {
     process.stdout.write(encoded);
     return;
   }
-  await writeFile(options.out, encoded, { flag: 'wx' });
+  if (!await writeInputs(options.out, Buffer.from(encoded, 'utf8'), options.race, options.config)) return;
   console.log(JSON.stringify({ race_id: options.race, runners: runners.length, records: records.length,
     independent_api: executions.filter(row => row.independent_ai_verified).length,
     independent_local_programs: executions.filter(row => row.independent_local_program_verified).length, topics: roundtable.topics.length }));

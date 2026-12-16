@@ -38,9 +38,28 @@ The publisher requests `export_newspaper_inputs.mjs --stdout-payload`, validates
 the returned JSON identity, and admits the exact returned UTF-8 bytes before
 saving inputs. Command logs retain stdout byte count and SHA instead of another
 full payload. The new stdout mode creates no output file and is mutually
-exclusive with `--out`. Direct legacy `--out` remains compatible and does not
-acquire the publisher's Python storage guard. Collector/model/restore/fallback
-writes still have their own boundaries.
+exclusive with `--out`.
+
+Direct legacy `--out` now sends its once-serialized UTF-8 bytes to the stdlib
+`write_newspaper_input.py` bridge. It uses the same common policy and immutable
+JSON writer: full new temporary budget, no old-target credit, exclusive link,
+and retained ENOSPC partials. `--config` beats `PRISM_OPERATIONS_CONFIG`, then
+the standard config location; no new policy key is introduced. The bridge uses
+`PYTHON` or `python3` and disables bytecode writes. Standalone output therefore
+requires stdlib Python; stdout payload export remains Node-only, even when
+Python or a selected config is unavailable.
+
+Known existing targets (including dangling symlinks) and invalid parents are
+rejected before starting Python. Parents are never created. Successful legacy
+output keeps its existing summary after the receipt's identity, exact budget,
+bytes/SHA and actual saved bytes are checked. Decimal-string budget mirrors
+allow exact BigInt checks without restricting the Python policy's integer
+range. Capacity returns `prism.newspaper_input_write/v1`, INCOMPLETE,
+`paper_deferred` and exit1; ordinary Node failures retain stderr/exit1. The
+bridge's internal ordinary exit2 is not a legacy Node CLI exit-code change.
+Malformed child receipts and unsaved outputs cannot become success. The
+publication CI includes the exporter/bridge boundary and its Node regression.
+Collector/model/restore/fallback writes still have their own boundaries.
 
 Read-only QA remains available. Visual signoff validates existing artifacts
 first and uses the small actual JSON budget, without the 2M startup gate. A
