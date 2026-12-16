@@ -26,10 +26,10 @@ node prism/scripts/render_roundtable.mjs --history DIR --race RACE_ID --out ARTI
 
 `--stdout-article` returns the same UTF-8 Markdown without creating a file,
 probing disk space, or invoking Python/configuration. It supports read-only
-verification while publication admission is deferred. `--out` retains its
-exclusive `wx` write and silent success; its direct Markdown storage admission
-remains unfinished. The separate guarded newspaper-input JSON route does not
-make this Markdown, HTML or every upstream adapter guarded.
+verification while publication admission is deferred. `--out` retains silent
+success and now uses the [immutable Markdown storage guard](ROUNDTABLE_ARTICLE_STORAGE.md).
+The separate guarded newspaper-input JSON and Markdown routes do not certify
+HTML or every upstream adapter.
 
 Formatting or checking saved articles does not produce a new conversation,
 training sample, prediction ID, paper, image-view receipt or signature. A v2

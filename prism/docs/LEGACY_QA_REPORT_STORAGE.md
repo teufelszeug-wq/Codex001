@@ -32,5 +32,6 @@ temporary; the receipt retains those flags and does not claim successful save.
 Legacy stdout-only QA and current `--history/--race` QA do not load the storage
 policy or probe/write output. The current mode still rejects `--out` and returns
 only saved-contract metadata, with release/training claims unverified. This
-change does not guard direct Markdown, Node HTML, collectors, models, restore,
-fallback or every adapter, and it creates no prediction, dialogue or learning.
+change creates no prediction, dialogue or learning. Direct Markdown has its
+[separate guard](ROUNDTABLE_ARTICLE_STORAGE.md); Node HTML, collectors, models,
+restore, fallback and every remaining adapter are not certified by either route.

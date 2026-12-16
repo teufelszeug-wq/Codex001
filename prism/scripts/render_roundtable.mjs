@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { verifyForecastLedger, verifyForecastRecord } from '../src/operations/forecast_history.mjs';
 import { verifyDeclarations } from '../src/operations/forecast_panel.mjs';
 import { loadDeclarations, loadForecast, loadRoundtable } from '../src/operations/forecast_store.mjs';
 import { compareFinalForecasts, formatForecastChanges, formatRoundtable, validateRoundtable } from '../src/operations/roundtable.mjs';
 import { loadForecastRoster } from '../src/operations/specialist_forecasts.mjs';
+import { validateArticleOutput, writeRoundtableArticle } from '../src/operations/roundtable_article_storage.mjs';
 
 function verifyNumberedForecast(record, roster) {
   verifyForecastLedger(record);
@@ -23,7 +23,7 @@ function verifyNumberedForecast(record, roster) {
 
 async function main() {
   const { values } = parseArgs({ options: {
-    history: { type: 'string' }, race: { type: 'string' }, out: { type: 'string' },
+    history: { type: 'string' }, race: { type: 'string' }, out: { type: 'string' }, config: { type: 'string' },
     declarations: { type: 'boolean', default: false },
     'stdout-article': { type: 'boolean', default: false },
   } });
@@ -32,6 +32,7 @@ async function main() {
   if (!history || !race || hasOutput === values['stdout-article'] || (hasOutput && !out)) {
     throw new Error('usage: node prism/scripts/render_roundtable.mjs --history DIRECTORY --race RACE_ID (--out ARTICLE.md | --stdout-article) [--declarations]');
   }
+  if (hasOutput) await validateArticleOutput(out);
   const roster = await loadForecastRoster();
   const initial = declarations ? verifyDeclarations(await loadDeclarations(history, race), race)
     : verifyNumberedForecast(verifyForecastRecord(await loadForecast(history, race), race, 1), roster);
@@ -61,7 +62,11 @@ async function main() {
     process.stdout.write(article);
     return;
   }
-  await writeFile(out, article, { encoding: 'utf8', flag: 'wx' });
+  const deferred = await writeRoundtableArticle(out, Buffer.from(article, 'utf8'), race, values.config);
+  if (deferred !== null) {
+    process.stdout.write(deferred);
+    process.exitCode = 1;
+  }
 }
 main().catch(error => {
   console.error(error.message);

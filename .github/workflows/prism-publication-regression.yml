@@ -8,6 +8,8 @@ on:
       - 'prism/scripts/export_newspaper_inputs.mjs'
       - 'prism/scripts/write_newspaper_input.py'
       - 'prism/scripts/render_roundtable.mjs'
+      - 'prism/scripts/write_roundtable_article.py'
+      - 'prism/src/operations/roundtable_article_storage.mjs'
       - 'prism/scripts/measure_roundtable_corpus.mjs'
       - 'prism/scripts/qa_roundtable.py'
       - 'prism/scripts/qa_saved_roundtable.mjs'
@@ -18,6 +20,8 @@ on:
       - 'prism/tests/paper/test_newspaper_input_bridge.py'
       - 'prism/tests/operations/newspaper_legacy_storage.test.mjs'
       - 'prism/tests/operations/roundtable_article_handoff.test.mjs'
+      - 'prism/tests/operations/roundtable_article_storage.test.mjs'
+      - 'prism/tests/paper/test_roundtable_article_bridge.py'
       - 'prism/tests/operations/roundtable_corpus.test.mjs'
       - 'prism/tests/operations/saved_roundtable_qa.test.mjs'
       - 'prism/tests/test_roundtable_qa_storage.py'
@@ -45,6 +49,10 @@ jobs:
         run: node --test prism/tests/operations/newspaper_legacy_storage.test.mjs
       - name: Run saved roundtable article handoff regression
         run: node --test prism/tests/operations/roundtable_article_handoff.test.mjs
+      - name: Run direct Markdown storage regression
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: node --test prism/tests/operations/roundtable_article_storage.test.mjs
       - name: Run exact-turn roundtable corpus measurement regression
         run: node --test prism/tests/operations/roundtable_corpus.test.mjs
       - name: Run saved operational roundtable QA regression

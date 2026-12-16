@@ -1,6 +1,14 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December17 daily continuation and legacy QA storage](docs/LOCAL_OPERATIONS_20261217_0310.md)
+Current handoff: [December17 direct Markdown admission](docs/LOCAL_OPERATIONS_20261217_0330.md)
+and [measurements](reports/local-operations-20261217T0330.json).
+Direct article output now admits exact UTF8 bytes through common immutable storage;
+stdout stays Python/config/probe independent. Four saved v2 article replays match
+69725bytes and prior hashes, with12originals unchanged; all physical writes deferred.
+New15Python/14Node are subsets of targeted68/70; no full local rerun or newpaper/
+view/signature/dialogue/training. Current35capacity-held races/Criticalscope remains.
+
+Earlier handoff: [December17 daily continuation and legacy QA storage](docs/LOCAL_OPERATIONS_20261217_0310.md)
 and [measurements](reports/local-operations-20261217T0310.json).
 Legacy QA report output now uses common immutable byte admission, preserves
 verdict separately from write status and retains ENOSPC partials. New14Python
