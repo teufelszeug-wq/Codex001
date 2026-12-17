@@ -1,0 +1,258 @@
+{
+  "schema": "prism.local_operations/v1",
+  "window": "20261217T0310 primary + 20261216T2140 software continuation",
+  "created_at_UTC": "2026-12-16T18:12:07.138874+00:00",
+  "created_at_JST": "2026-12-17T03:12:07.138874+09:00",
+  "source_start_head": "cf5b8da116490e5adb0d042ad58a12f49abb5d6b",
+  "source_frozen_count": 370,
+  "source_frozen_sha256": "4ce582b9688ba0c9f717fde94a36024ec4ce9b87b35fca6d6ddad51b064de02c",
+  "software": {
+    "capability": "legacy QA --out common storage guard",
+    "new_python_tests": 14,
+    "existing_node_compatibility_tests": 19,
+    "local_full_regression_repeated": false,
+    "prior_local_full": "1466Python/327Node source369 SHA0349... cf5b scope retained",
+    "focused_logs": {
+      "new_python14": {
+        "bytes": 2451,
+        "sha256": "7d9d5bc528ae2e04942778da86c413b1de87637e03645ff6c979eaadf3f4ab67",
+        "file_mtime_UTC": "2026-12-16T12:50:19.775424+00:00"
+      },
+      "existing_node19": {
+        "bytes": 1855,
+        "sha256": "c8531ec8bb57c2ce09053dd49112b5503c38221a441b3a669d8119dd4a73bd01",
+        "file_mtime_UTC": "2026-12-16T18:09:13.466719+00:00"
+      }
+    },
+    "review": "independent firstpatch static PASS; final agents hit usage limit; root finalsource/tests review completed",
+    "physical_probe": {
+      "schema": "prism.synthetic_legacy_QA_io_probe/v1",
+      "actual_start_UTC": "2026-12-16T18:09:07.190365+00:00",
+      "actual_finish_UTC": "2026-12-16T18:09:07.410604+00:00",
+      "command": [
+        "/workspace/.venv-prism/bin/python",
+        "-S",
+        "prism/scripts/qa_roundtable.py",
+        "--racecard",
+        "/dev/shm/prism-20261216-2140/SYNTHETIC-card.json",
+        "--characters",
+        "/dev/shm/prism-20261216-2140/SYNTHETIC-characters.json",
+        "--roundtable",
+        "/dev/shm/prism-20261216-2140/SYNTHETIC-meeting.json",
+        "--out",
+        "/workspace/prism-artifacts/PRISM-20261216-2140-SYNTHETIC-QA-probe.json"
+      ],
+      "inputs": [
+        {
+          "path": "/dev/shm/prism-20261216-2140/SYNTHETIC-card.json",
+          "bytes": 124,
+          "sha256": "22c5bd8e88ed68b79e3def756473d87651ff9cd5414f36e8049384253bf908ac"
+        },
+        {
+          "path": "/dev/shm/prism-20261216-2140/SYNTHETIC-characters.json",
+          "bytes": 143,
+          "sha256": "9272604a794aac4fba47150a83eaf11892e433ea9ca516074ea3c66c8aed3205"
+        },
+        {
+          "path": "/dev/shm/prism-20261216-2140/SYNTHETIC-meeting.json",
+          "bytes": 2529,
+          "sha256": "76522eecc8b20c9517bcadd5d2288b44b36df58ccb8bdfc3be070fb360f9e2a1"
+        }
+      ],
+      "returncode": 1,
+      "stdout_receipt": {
+        "schema": "prism.roundtable_qa_write/v1",
+        "audit_status": "PASS",
+        "output_path": "/workspace/prism-artifacts/PRISM-20261216-2140-SYNTHETIC-QA-probe.json",
+        "payload_bytes": 311,
+        "payload_sha256": "e46a68bbe69ae978eb2ae739eb07391dd438e7b5819e68cb977f0a3eb073291b",
+        "config_path": "/workspace/prism-operations-20261205.json",
+        "policy_source": "operations_config",
+        "status": "INCOMPLETE",
+        "report_saved": false,
+        "dependent_work_started": false,
+        "qa_deferred": [
+          {
+            "schema": "prism.paper_storage_admission/v1",
+            "stage": "publication_json_write",
+            "status": "DEFERRED_INSUFFICIENT_STORAGE",
+            "admitted": false,
+            "observed_at": "2026-12-16T18:09:07.280200+00:00",
+            "probe_directory": "/workspace/prism-artifacts",
+            "free_bytes": 18014208,
+            "required_free_bytes": 20012288,
+            "reserve_bytes": 20000000,
+            "payload_bytes": 311,
+            "bytes_unit": "decimal_bytes",
+            "estimate_only": true,
+            "space_reserved": false,
+            "success_guaranteed": false,
+            "output_path": "/workspace/prism-artifacts/PRISM-20261216-2140-SYNTHETIC-QA-probe.json",
+            "block_rounded_estimate_bytes": 4096,
+            "estimated_block_bytes": 4096,
+            "metadata_allowance_bytes": 8192,
+            "payload_basis": "actual once-serialized UTF-8 JSON temporary bytes; no old-target space credit"
+          }
+        ]
+      },
+      "stdout_bytes": 1360,
+      "stdout_sha256": "f60ccd48ea272fba80b6b38ddfea29b6df11acb1dbf9215592d3b7611d086bbc",
+      "stderr": "",
+      "environment_bytecode_and_PYTHONPATH_removed": true,
+      "source_pyc_unchanged": true,
+      "target_and_temporary_created": 0,
+      "artifact_parent_names_unchanged": true,
+      "existing_output_check": {
+        "command": [
+          "/workspace/.venv-prism/bin/python",
+          "-S",
+          "prism/scripts/qa_roundtable.py",
+          "--racecard",
+          "/SYNTHETIC/missing-card",
+          "--characters",
+          "/SYNTHETIC/missing-people",
+          "--roundtable",
+          "/SYNTHETIC/missing-meeting",
+          "--out",
+          "/workspace/prism-artifacts/PRISM-20261216-2120-final-sync-receipt.json.gz",
+          "--config",
+          "/SYNTHETIC/missing-config"
+        ],
+        "returncode": 2,
+        "stderr": "FileExistsError: [Errno 17] immutable QA output already exists: '/workspace/prism-artifacts/PRISM-20261216-2120-final-sync-receipt.json.gz'\n",
+        "before_after_sha256": "355bb8354e0a72625865dc23fc44048b02df28b3f2197559f5dd573316c7bfc6",
+        "retained_bytes": 74602
+      },
+      "synthetic_only": true,
+      "real_forecasts_models_dialogue_training_papers": 0,
+      "official_full_card_confirmed_R": 0
+    }
+  },
+  "actual_primary": {
+    "wrapper_start_JST": "2026-12-17T03:08:47.268746+09:00",
+    "worker_started_at_UTC": "2026-12-16T18:08:47.491218+00:00",
+    "worker_finished_at_UTC": "2026-12-16T18:08:50.661957+00:00",
+    "runtime_status": "INCOMPLETE",
+    "returncode": 1,
+    "preflight": "READY",
+    "explicit_dates": [
+      "2026-12-17"
+    ],
+    "source_head": "cf5b8da116490e5adb0d042ad58a12f49abb5d6b",
+    "dirty_tree_preserved": [
+      " M .github/workflows/prism-publication-regression.yml",
+      " M prism/docs/SAVED_ROUNDTABLE_QA.md",
+      " M prism/scripts/qa_roundtable.py",
+      "?? prism/docs/LEGACY_QA_REPORT_STORAGE.md",
+      "?? prism/tests/test_roundtable_qa_storage.py"
+    ],
+    "worker_and_shared_policy_SHA_unchanged_from_HEAD": {
+      "prism/scripts/operations_runtime.py": "74718f9691fd46e6fef25abe37b61146bb43eed9c1ea6fdab2a7dcdb93e77850",
+      "prism/scripts/run_race_day.py": "0ff1ad5d0a70cc7dc07bc920cfa5578a01f943e3b1b6b625d6951c60a4c33035",
+      "prism/scripts/storage_policy.py": "bde35a52019f9aa0bd1da1bb4feb3fc3490ca75ce013061e1ab7fe3e2981c233",
+      "prism/src/prism_paper/storage.py": "6e1a95c6237eab260596cf64de356ccc4d980626bf87914912a853bbe25fca19"
+    },
+    "ordinary_NAR_links": 35,
+    "venues": {
+      "KAWASAKI": 12,
+      "KASAMATSU": 11,
+      "SONODA": 12
+    },
+    "separate_banei_links": 0,
+    "dedicated_banei_model_executions": 0,
+    "prepare_capacity_deferred": 35,
+    "free_bytes": 18014208,
+    "required_bytes": 40000000,
+    "errors": [],
+    "discovery_errors": [],
+    "model_errors": [],
+    "raw_cards_full_cards_models_new_racedirs": 0,
+    "official_full_cards_confirmed_R": 0,
+    "off_times": "UNVERIFIED",
+    "new_scoped_pre_day_paper_Critical": 35,
+    "prior_Critical_scopes_retained": true,
+    "configcritical0_does_not_resolve_prior_Critical": true,
+    "JRA17_18_navigation": {
+      "started_at_UTC": "2026-12-16T18:09:58.025270+00:00",
+      "finished_at_UTC": "2026-12-16T18:09:59.599495+00:00",
+      "days": [
+        "2026-12-17",
+        "2026-12-18"
+      ],
+      "urls": {},
+      "errors": [],
+      "parsed_cards": 0,
+      "navigation_raw_archived": false,
+      "empty_links_not_proof_no_meeting_or_fetch_failure": true
+    }
+  },
+  "preservation": {
+    "observed_at_UTC": "2026-12-16T18:10:23.981607+00:00",
+    "files": 9250,
+    "logical_bytes": 4875946587,
+    "path_bytes_equal": true,
+    "DB_bytes": 227852288,
+    "DB_SHA256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "DB_SHA_equal": true,
+    "lock_inode_retained": true,
+    "all9250_SHA_reverified": false,
+    "free_bytes": 18014208
+  },
+  "existing_state": {
+    "dec12_races": 4,
+    "versions": 9,
+    "execution_IDs": 171,
+    "published_papers": 5,
+    "published_pages": 35,
+    "stored_open_receipts": 35,
+    "excluded_pending_attempt": "KOCHI11attempt01 PENDING/pubnull",
+    "context_last_actual_readonly_JST": "2026-12-16T09:18:39+09:00",
+    "context_races": 78,
+    "reviews": 1482,
+    "each_agent": 78,
+    "adoption": 0,
+    "model_ingestion": 0,
+    "pending_version_reviews": 76,
+    "pending_latest_candidates": 57
+  },
+  "new_activity": {
+    "forecast": 0,
+    "execution_ID": 0,
+    "UPDATE": 0,
+    "DB_append": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "paper": 0,
+    "PNG_view": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "real_purchase": 0
+  },
+  "policy": {
+    "reserve": 20000000,
+    "model_required": 40000000,
+    "paper_startup": 22000000,
+    "protected_deletions": 0,
+    "maintenance_is_not_capacity_recovery": true
+  },
+  "notion": {
+    "connection": "UNAUTHORIZED",
+    "original_cache_timestamp": "2026-11-22T16:23:33.395Z",
+    "draft_sent": false
+  },
+  "scope_limits": [
+    "legacy guard does not validate new dialogue or official sources",
+    "directMarkdown/NodeHTML/collector/model/restore/fallback/all-adapter storage guards unfinished",
+    "full DB/catalog/forward recovery unfinished",
+    "old v4 five raw/JCv3 gates remain",
+    "performance and PRODUCTION/actual7day/30day unvalidated"
+  ],
+  "stages": {
+    "legacy_QA_output_guard": "IMPLEMENTED/EXECUTED_SYNTHETIC/VERIFIED_SOFTWARE_PENDING_FINAL_CI",
+    "new_day_forecast": "INCOMPLETE_CAPACITY",
+    "whole_M_LOCAL0_9_PhaseA_F_R1_8": "UNVERIFIED",
+    "PRODUCTION": false
+  }
+}

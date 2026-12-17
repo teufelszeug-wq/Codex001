@@ -1,5 +1,175 @@
 # PRISM Development Master Plan v3
 
+Current handoff: [December17 direct Markdown admission](docs/LOCAL_OPERATIONS_20261217_0330.md)
+and [measurements](reports/local-operations-20261217T0330.json).
+Direct article output now admits exact UTF8 bytes through common immutable storage;
+stdout stays Python/config/probe independent. Four saved v2 article replays match
+69725bytes and prior hashes, with12originals unchanged; all physical writes deferred.
+New15Python/14Node are subsets of targeted68/70; initial CI stub EACCES fixed
+in tests only, final local Node341pass, full Python repeat0. No newpaper/view/
+signature/dialogue/training. Current35capacity-held races/Criticalscope remains.
+
+Earlier handoff: [December17 daily continuation and legacy QA storage](docs/LOCAL_OPERATIONS_20261217_0310.md)
+and [measurements](reports/local-operations-20261217T0310.json).
+Legacy QA report output now uses common immutable byte admission, preserves
+verdict separately from write status and retains ENOSPC partials. New14Python
+focused tests and existing19Node compatibility pass; full local rerun0.
+Actual03:08 day17 forecast35ordinaryNAR targets remain capacity-deferred;
+new scoped35pre-day paper misses, no rawcard/model/paper/training output.
+Existing originals/DB, prior Critical scopes and other successes remain.
+
+Earlier handoff: [December16 21:20 saved roundtable QA](docs/LOCAL_OPERATIONS_20261216_2120.md)
+and [measurements](reports/local-operations-20261216T2120.json).
+Explicit operational QA reuses normal initial/meeting validators, returns metadata
+only and checks child receipts against actual source bytes/SHA. Existing4R/20topics/
+370turns retain272directIDs/98editorialnulls and all8source hashes. Saved contract
+verification leaves release/live settings/cardraw/final/semantics/training UNVERIFIED.
+Local1466Python/327Node pass; new19Node cases are subsets. No new dialogue/model/
+paper/DB credit. Legacy QA behavior, capacity and production limits remain.
+
+Earlier handoff: [December16 15:30 corpus measurement](docs/LOCAL_OPERATIONS_20261216_1530.md)
+and [measurements](reports/local-operations-20261216T1530.json).
+New read-only exact-turn census validates explicit saved baseline/target pairs,
+source copies and recorded provenance before stdout metadata. Selected old2vs2
+sources partition8979codepoints into3033reference matches/137batchduplicates/
+5809exactunmatched; semantic novelty remainsUNVERIFIED; verifiedtraining is0.
+Old145direct/52editorialnull targetturns stay unchanged. Local1466Python/308Node
+pass, new29Node cases are subsets. No new dialogue/model/paper/DB credit.
+
+Earlier handoff: [December16 09:30 article verification](docs/LOCAL_OPERATIONS_20261216_0930.md)
+and [measurements](reports/local-operations-20261216T0930.json).
+Saved Markdown handoff now verifies both19-person ledgers, meeting/final chains,
+and exact saved final-comparison JSON semantics before output. New stdout mode
+creates no file. Four retained v2 sources/76 comparison rows match69725UTF8bytes;
+no new dialogue/training/paper/view credit. Local1466Python/279Node pass, new33
+Node cases are subsets.143d JSON guard unchanged; directMarkdownwx admission,
+capacity, Notion, full recovery and formalPRODUCTION remain open.
+
+Earlier handoff: [December16 09:10 continuation](docs/LOCAL_OPERATIONS_20261216_0910.md)
+and [measurements](reports/local-operations-20261216T0910.json).
+Direct Node legacy `--out` now uses the shared exact-byte immutable JSON guard;
+stdout remains Node-only, ordinary exit1 and success summary stay compatible.
+Frozen local1466Python/246Node pass; new18/23 are subsets. Actual saved803449B
+CLI output deferred before temp creation. Fresh47ordinaryNAR targets are40M
+capacity-deferred, with47scoped pre-day paper misses; JRA0links/error0 is not a
+meeting/card conclusion. Existing9250paths/bytes, DB/context78R1482 and5papers35
+pages remain; no new forecasts/papers/views/training. Notion/PRODUCTION stay open.
+
+Earlier handoff: [December13 21:30 newspaper work](docs/LOCAL_OPERATIONS_20261213_2130.md)
+and [measurements](reports/local-operations-20261213T2130.json).
+Actual UTF8 JSON admission now precedes temp writes; publisher input export uses
+RAM stdout and logs bytes/SHA only. Real saved803449B export was storage-deferred
+before file open. Pending signoff remains unsigned if state save is denied.
+Local1448Python/223Node pass; existing5papers35pages/context78R1482 unchanged.
+Model40M/reserve20M and source/deadline/PRODUCTION gates remain.
+
+Earlier15:30 handoff: [December13 15:30 newspaper work](docs/LOCAL_OPERATIONS_20261213_1530.md)
+and [measurements](reports/local-operations-20261213T1530.json).
+[Paper admission](docs/PAPER_STORAGE_ADMISSION.md) now separates startup work
+from actual RAM artifact sizing, with exclusive writes/partial retention.
+Real2entry probes deferred beforedirs/render; stored5papers35pages/40artifacts
+remain verified, with no new view/sign/publication. Local1431Python216Node pass.
+Model40M/reserve20M, context78R1482 and prior deadline/source gates remain.
+
+Earlier09:10 handoff: [December13 continuation](docs/LOCAL_OPERATIONS_20261213_0910.md)
+and [measurements](reports/local-operations-20261213T0910.json).
+[Calibration/restore admission](docs/CALIBRATION_AND_RESTORE_STORAGE.md) now
+precedes writable setup. Real19candidate checks and a verified167payload
+forward-bundle size plan deferred; that format still lacks a full restore API.
+Context78R/1482 and five published papers35pages remain; no new model/DB/paper
+credit. Final local1409Python/216Node pass. Model40M/reserve20M unchanged.
+
+Earlier03:10 handoff: [December13 continuation](docs/LOCAL_OPERATIONS_20261213.md)
+and [measured state](reports/local-operations-20261213.json).
+Preserved-object Git compaction and regenerable font-cache recovery admitted
+Saga11v2 feedback:19reviews appended, prior DB rows preserved, context now78R/
+1482reviews each78. Four editions remain pending. Fresh targets are36JRA+
+32ordinaryNAR+12separateBANEI;68ordinary forecasts are storage-deferred and their
+pre-day paper misses are scoped. Python/Node ordinary BANEI generation is blocked.
+Final local regression1358Python/216Node passes; adoption0/performance unvalidated.
+
+Earlier21:40 handoff: [December12 DB resume guard](docs/LOCAL_OPERATIONS_20261212_2140.md)
+and [measured state](reports/local-operations-20261212T2140.json).
+New feedback admission precedes writable SQLite/schema work; exact existing
+feedback reuses read-only data. Typed capacity/FULL deferral preserves artifacts
+and runtime INCOMPLETE. Five actual saved inputs pass normal validation and
+defer with zero writer attempts. No new ingestion or next-input reviews;
+95 originals and77R/1463 input reviews remain. Python1341 /Node208 pass.
+
+Earlier21:10 handoff: [December12 post-off processing](docs/LOCAL_OPERATIONS_20261212_2110.md)
+and [measured state](reports/local-operations-20261212T2110.json).
+Four official results produced five saved FINAL/UPDATE settlements and95 review
+originals. Latest-per-race virtual3400→11450yen stays separate from all-five
+comparison4200→11670yen. DB ingestion is capacity-deferred;76 dedup candidates
+are pending, and actual next input stays77races/1463reviews. No new forecasts,
+papers, views or rule adoption. Existing171IDs and five papers35pages remain.
+
+Earlier15:40 handoff: [December12 audit and completion](docs/LOCAL_OPERATIONS_20261212_1540.md)
+and [measured state](reports/local-operations-20261212T1540.json).
+A stricter enforced result HTTP cap completes the three previously deferred
+result observations: three verified Pending at15:53 JST, with no settlement.
+The earlier14 observations retain their own time window. Reserve20M and model40M
+admission remain unchanged. Four races /171 IDs /five papers35 pages and the DB
+are unchanged. Python1298 /Node208 pass. Notion and full recovery remain open.
+
+Earlier15JST handoff: [December12 15:10 cycle](docs/LOCAL_OPERATIONS_20261212_1510.md)
+and [measured state](reports/local-operations-20261212T1510.json).
+The bounded public observer compares exact latest saved inputs, not the initial
+card or unexecuted stages. Four fresh material changes are retained but model
+admission remains deferred;14results were recheckedPending and3were not fetched
+for budget. Existing171IDs and5papers35pages stay unchanged. Explicit pinned
+Node raw/capture verification now guards optional panel calls before models or
+writes. Python1281 /Node208 pass. Automatic/fullDB recovery remains open.
+
+Earlier09JST handoff: [December12 09:10 cycle](docs/LOCAL_OPERATIONS_20261212_0910.md)
+and [measured state](reports/local-operations-20261212T0910.json).
+JRA access recovered to72official links; one18-horse card is parsed, no new JRA
+forecast. Kochi11 adds one same-day UPDATE /19IDs and a signed7-page supplement;
+four PRE_DAY papers stay unchanged. Kochi12 is capacity-deferred with fresh input
+retained. Python1266 /Node175 pass. Explicit pinned Python restored-source
+verification is implemented; automatic/fullDB restoration remains open.
+
+Earlier03JST handoff: [December12 early-morning audit](docs/LOCAL_OPERATIONS_20261212.md)
+and [measured state](reports/local-operations-20261212.json).
+Four retained PRE_DAY races /152 IDs /28 pages remain successful. Twenty other
+ordinary NAR races missed their pre-day deadline in this configured ledger;
+later work cannot relabel them PRE_DAY. New writes have configurable storage
+admission and structured deferral; existing reads and result observation remain
+available. Local regression passed1230 Python /175 Node, no failures/skips.
+Notion reauthentication, JRA403,17Pending results and PRODUCTION remain open.
+
+Retained operational evidence: [December11 evening handoff](docs/LOCAL_OPERATIONS_20261211_2110.md)
+and [measured results](reports/local-operations-20261211T2110.json).
+Kochi12/Saga12 add 76 new IDs and two PRE_DAY papers / 14 viewed pages.
+Together with the retained morning mains, December12 now has four races /
+152 IDs / 28 pages; 20 ordinary NAR races remain unexecuted here.
+Editorial source references now have a forward-only schema; 52 old connective
+turns retain their original nulls with separate post-final input-set annotations.
+Local regression passed 1211 Python / 175 Node cases, no failures or skips.
+December6 retains six settled races / seven editions / 133 reflections and
+17 Pending results. Performance is UNVALIDATED; PRODUCTION remains open.
+
+The retained December5–6 weekend snapshot follows.
+Nineteen distinct local specialist programs run without API keys. JRA December
+5–6 has 72 numbered initial/final forecasts and 72 issued newspapers / 501 pages;
+2 separate provisional papers add 15 pages. Every page has actual visual and text
+review evidence. Sunday pre-day publication is **35/36**: Nakayama12 was issued
+at 03:13 JST as RACE_DAY_PRE, with its missed deadline retained.
+
+December 2 NAR settlement covers 36 races / 60 editions / 1140 reflections.
+Saturday JRA covers 36 races / 81 editions / 1539 reflections. Per-race and
+all-edition virtual portfolios are separated; validated rule adoption is zero.
+New source-bound immutable inputs, exact archived models, lossless feedback
+storage and the [shared runtime entry](docs/OPERATIONS_RUNTIME.md) preserve originals.
+Retained December6 CI regression: **1136 Python / 160 Node**, no failures or skips.
+
+Five roles run at staggered 03/09/15/21 JST times. Fresh JRA day data currently
+returns HTTP403 via GET, form POST and normal Chromium navigation: day updates
+are zero, not successful unchanged forecasts. Notion requires reauthentication.
+Sunday official settlement, the missed pre-day paper, validated learning,
+historical coverage and actual 7/30-day operation remain open. No formal
+production acceptance is claimed. Dated sections below retain earlier evidence.
+
 2026-11-15 operational implementation: [runbook](docs/OPERATIONS_RUNBOOK.md).
 The preceding-day API workflow, immutable day revisions, official settlement and
 vertical PDF/PNG path have software/layout acceptance evidence. Real independent

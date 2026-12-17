@@ -8,12 +8,101 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
+import errno
 import json
+import os
 from pathlib import Path
 import re
 import struct
+import subprocess
+import sys
 
 from prism_engine.contracts import digest, timestamp
+from prism_paper.storage import PaperStorageAdmissionError, require_publication_storage
+
+
+_STORAGE_POLICY_HELPER = Path(__file__).resolve().parents[2] / 'scripts' / 'storage_policy.py'
+
+
+def _new_output_directory(out_dir):
+    """Reject retained outputs before resolving a dangling symlink or loading inputs."""
+    if isinstance(out_dir, str) and not out_dir:
+        raise ValueError('operational paper output must be nonempty')
+    raw = Path(out_dir).expanduser().absolute()
+    if os.path.lexists(raw):
+        raise FileExistsError(errno.EEXIST, 'immutable paper output already exists', str(raw))
+    for ancestor in raw.parents:
+        if os.path.lexists(ancestor) and not ancestor.is_dir():
+            raise ValueError('operational paper output ancestor is not a directory')
+    output = raw.resolve()
+    if os.path.lexists(output):
+        raise FileExistsError(errno.EEXIST, 'immutable paper output already exists', str(output))
+    return output
+
+
+def _load_operations_storage_policy(config=None):
+    """Call the checkout's shared loader without modifying parent import state.
+
+    This library is also importable when repository scripts are not installed.
+    That case must fail closed rather than ignore selected configuration.
+    """
+    helper = _STORAGE_POLICY_HELPER
+    if helper.is_symlink() or not helper.is_file():
+        raise ValueError('common storage policy helper is unavailable')
+    command = [sys.executable, '-B', '-S', str(helper), '--stdout-policy']
+    if config is not None:
+        configured = os.fspath(config)
+        if not isinstance(configured, str) or not configured:
+            raise ValueError('storage policy config path must be nonempty text')
+        command += ['--config', configured]
+    try:
+        child = subprocess.run(command, capture_output=True, text=True, check=False,
+                               timeout=30, env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'})
+    except (OSError, subprocess.SubprocessError, UnicodeError) as error:
+        raise ValueError('common storage policy helper could not run') from error
+    if child.returncode != 0 or child.stderr:
+        raise ValueError('common storage policy helper failed')
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError('duplicate storage policy response key')
+            result[key] = value
+        return result
+
+    try:
+        policy = json.loads(child.stdout, object_pairs_hook=unique_object)
+    except (ValueError, TypeError) as error:
+        raise ValueError('invalid common storage policy response JSON') from error
+    expected = {'schema', 'reserve_bytes', 'new_forecast_bytes', 'config_path', 'policy_source'}
+    if (not isinstance(policy, dict) or set(policy) != expected
+            or policy['schema'] != 'prism.storage_policy/v1'
+            or any(type(policy[key]) is not int or policy[key] < 0
+                   for key in ('reserve_bytes', 'new_forecast_bytes'))):
+        raise ValueError('invalid common storage policy response contract')
+    path, source = policy['config_path'], policy['policy_source']
+    if source == 'defaults':
+        if path is not None:
+            raise ValueError('default storage policy must not claim a config path')
+    elif source == 'operations_config':
+        if not isinstance(path, str) or not path or not Path(path).is_absolute():
+            raise ValueError('configured storage policy requires an absolute config path')
+    else:
+        raise ValueError('unknown common storage policy source')
+    # Bind the child to the selected path, including the optional standard
+    # symlink. Policy values are evaluated only by the shared helper above.
+    selected = config if config is not None else os.environ.get('PRISM_OPERATIONS_CONFIG')
+    explicit = bool(selected)
+    if not selected:
+        base = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+        selected = base / 'prism' / 'operations.json'
+    selected = Path(selected).expanduser().resolve()
+    expected_source = 'operations_config' if explicit or selected.exists() else 'defaults'
+    expected_path = str(selected) if expected_source == 'operations_config' else None
+    if source != expected_source or path != expected_path:
+        raise ValueError('common storage policy selected config mismatch')
+    return policy
 
 
 def _now():
@@ -187,16 +276,26 @@ def render_operational_html(bundle, *, version='pre-v1'):
     return '<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>M-PAPER ' + escape(title) + '</title><style>' + _STYLE + '</style></head><body data-version="' + escape(version, quote=True) + '"><script id="paper-data" type="application/json">' + payload + '</script><script>' + _PAGINATE + '</script></body></html>'
 
 
-def render_operational_paper(bundle, out_dir, version='pre-v1'):
+def render_operational_paper(bundle, out_dir, version='pre-v1', *, config=None):
     """Create HTML, PDF and every PDF page as PNG in a new immutable directory.
 
-    Requires Playwright, Chromium and PyMuPDF. No network is used.
+    Requires Playwright, Chromium and PyMuPDF. No network is used. The shared
+    reserve plus fixed2M startup estimate is checked before HTML, dependencies
+    or mkdir; it is not complete PDF/PNG budgeting or later ENOSPC handling.
     Returned QA stays EXECUTED until every PNG has been visually reviewed.
     """
+    output = _new_output_directory(out_dir)
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', version):
         raise ValueError('safe publication version required')
+    policy = _load_operations_storage_policy(config)
+    try:
+        require_publication_storage(output, reserve_bytes=policy['reserve_bytes'])
+    except PaperStorageAdmissionError as error:
+        error.decision.update(config_path=policy['config_path'], policy_source=policy['policy_source'],
+                              html_render_started=False, browser_started=False,
+                              artifact_writes_started=False)
+        raise
     html = render_operational_html(bundle, version=version)
-    output = Path(out_dir).resolve()
     output.mkdir(parents=True, exist_ok=False)
     html_path = output / 'newspaper.html'
     html_path.write_text(html, encoding='utf-8')

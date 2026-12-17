@@ -1,0 +1,407 @@
+{
+  "schema": "prism.actual_ci_verification/v10",
+  "observed_at_utc": "2026-12-12 12:28:37 UTC",
+  "operation_day_jst": "2026-12-12",
+  "verified_source_commit": "7eed8f413fafe75c4f30843818826c4109ba96ee",
+  "tree_sha": "814749767ff9700c3e2f7f8403a91240d33bbe61",
+  "python_regular": 1298,
+  "python_native_subtests_separately": 283,
+  "node_tests": 208,
+  "failures": 0,
+  "skips": 0,
+  "auxiliary_duplicate_checks_not_added": 20,
+  "integration_run": 48973977445,
+  "integration_job": 150631004849,
+  "runs": [
+    {
+      "id": 48973972698,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 52,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973972698/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973972698/logs",
+      "workflow_id": 435984111,
+      "event": "push",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48973972698"
+    },
+    {
+      "id": 48973972609,
+      "name": "PRISM prediction-to-preday regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 172,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973972609/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973972609/logs",
+      "workflow_id": 423820005,
+      "event": "push",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48973972609"
+    },
+    {
+      "id": 48973972608,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 239,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973972608/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973972608/logs",
+      "workflow_id": 411049488,
+      "event": "push",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48973972608"
+    },
+    {
+      "id": 48973977542,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 53,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973977542/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973977542/logs",
+      "workflow_id": 435984111,
+      "event": "pull_request",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48973977542"
+    },
+    {
+      "id": 48973977448,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 240,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973977448/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973977448/logs",
+      "workflow_id": 411049488,
+      "event": "pull_request",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48973977448"
+    },
+    {
+      "id": 48973977445,
+      "name": "PRISM operational integration",
+      "status": "completed",
+      "conclusion": "success",
+      "run_number": 36,
+      "jobs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973977445/jobs",
+      "logs_url": "https://api.github.com/repos/teufelszeug-wq/Codex001/actions/runs/48973977445/logs",
+      "workflow_id": 419094899,
+      "event": "pull_request",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48973977445"
+    }
+  ],
+  "groups": [
+    {
+      "group": ".",
+      "exit_code": 0,
+      "tests_run": 6,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "root.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "root.xml"
+    },
+    {
+      "group": "audit",
+      "exit_code": 0,
+      "tests_run": 33,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "audit.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "audit.xml"
+    },
+    {
+      "group": "scripts",
+      "exit_code": 0,
+      "tests_run": 10,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "scripts.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "scripts.xml"
+    },
+    {
+      "group": "tests",
+      "exit_code": 0,
+      "tests_run": 357,
+      "subtests_run": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests.xml"
+    },
+    {
+      "group": "tests/dialogue",
+      "exit_code": 0,
+      "tests_run": 30,
+      "subtests_run": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-dialogue.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-dialogue.xml"
+    },
+    {
+      "group": "tests/engine",
+      "exit_code": 0,
+      "tests_run": 112,
+      "subtests_run": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-engine.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-engine.xml"
+    },
+    {
+      "group": "tests/exchange",
+      "exit_code": 0,
+      "tests_run": 30,
+      "subtests_run": 44,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-exchange.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-exchange.xml"
+    },
+    {
+      "group": "tests/integration",
+      "exit_code": 0,
+      "tests_run": 13,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-integration.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-integration.xml"
+    },
+    {
+      "group": "tests/learning",
+      "exit_code": 0,
+      "tests_run": 14,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-learning.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-learning.xml"
+    },
+    {
+      "group": "tests/model_readiness",
+      "exit_code": 0,
+      "tests_run": 13,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-model_readiness.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-model_readiness.xml"
+    },
+    {
+      "group": "tests/operations",
+      "exit_code": 0,
+      "tests_run": 316,
+      "subtests_run": 55,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-operations.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-operations.xml"
+    },
+    {
+      "group": "tests/ops",
+      "exit_code": 0,
+      "tests_run": 120,
+      "subtests_run": 71,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-ops.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-ops.xml"
+    },
+    {
+      "group": "tests/paper",
+      "exit_code": 0,
+      "tests_run": 69,
+      "subtests_run": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-paper.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-paper.xml"
+    },
+    {
+      "group": "tests/records",
+      "exit_code": 0,
+      "tests_run": 115,
+      "subtests_run": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-records.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-records.xml"
+    },
+    {
+      "group": "tests/recovery",
+      "exit_code": 0,
+      "tests_run": 12,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-recovery.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-recovery.xml"
+    },
+    {
+      "group": "tests/research_models",
+      "exit_code": 0,
+      "tests_run": 13,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-research_models.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-research_models.xml"
+    },
+    {
+      "group": "tests/validation",
+      "exit_code": 0,
+      "tests_run": 23,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-validation.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-validation.xml"
+    },
+    {
+      "group": "tests/video",
+      "exit_code": 0,
+      "tests_run": 12,
+      "subtests_run": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "passed": true,
+      "log": "tests-video.log",
+      "skipped": [
+        0
+      ],
+      "evidence": "tests-video.xml"
+    },
+    {
+      "group": "legacy-audit",
+      "exit_code": 0,
+      "tests_run": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": null,
+      "status": "PASS",
+      "direct_tests": [
+        "test_100k_gate_fails_when_short",
+        "test_archive_hash",
+        "test_incomplete_snapshot_blocks_discussion",
+        "test_learning_requires_evidence",
+        "test_quality_chain"
+      ],
+      "passed": true,
+      "log": "legacy-audit.log",
+      "skipped": [],
+      "evidence": "legacy-audit.json"
+    },
+    {
+      "group": "node",
+      "exit_code": 0,
+      "tests_run": 208,
+      "tests_passed": 208,
+      "failures": 0,
+      "errors": 0,
+      "skipped_count": 0,
+      "cancelled": 0,
+      "todo": 0,
+      "passed": true,
+      "log": "node.log",
+      "skipped": [
+        0
+      ],
+      "evidence": null
+    }
+  ],
+  "local_tests_not_repeated_this_cycle": true,
+  "new_operational_execution_ids_from_software_tests": 0,
+  "production_certified": false,
+  "prior_failures_retained": true,
+  "new_local_counts_not_this_commit_CI": {
+    "Python_regular": 1341,
+    "Node": 208
+  },
+  "new_HEAD_CI": "Read actual post-publication final response/PR; these run IDs verify7eed8f4 only."
+}
