@@ -17,6 +17,7 @@ on:
       - 'prism/src/operations/roundtable_corpus.mjs'
       - 'prism/scripts/storage_policy.py'
       - 'prism/src/prism_paper/storage.py'
+      - 'prism/src/prism_ops/paper.py'
       - 'prism/tests/test_publication_immutability_regression.py'
       - 'prism/tests/paper/test_newspaper_input_bridge.py'
       - 'prism/tests/operations/newspaper_legacy_storage.test.mjs'
@@ -24,6 +25,7 @@ on:
       - 'prism/tests/operations/roundtable_article_storage.test.mjs'
       - 'prism/tests/paper/test_roundtable_article_bridge.py'
       - 'prism/tests/paper/test_research_storage.py'
+      - 'prism/tests/ops/test_operational_paper_storage.py'
       - 'prism/tests/operations/roundtable_corpus.test.mjs'
       - 'prism/tests/operations/saved_roundtable_qa.test.mjs'
       - 'prism/tests/test_roundtable_qa_storage.py'
@@ -69,3 +71,7 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python -m unittest discover -s prism/tests/paper -p test_research_storage.py -v
+      - name: Run legacy operational renderer startup admission regression
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m unittest discover -s prism/tests/ops -p test_operational_paper_storage.py -v

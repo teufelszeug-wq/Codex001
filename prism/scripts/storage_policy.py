@@ -6,6 +6,12 @@ cannot guarantee a later write; unexpected ENOSPC must still preserve partials.
 from datetime import datetime, timezone
 from pathlib import Path
 import shutil
+import sys
+
+if __name__ == '__main__':
+    # The read-only CLI must not create helper bytecode even when invoked
+    # without -B or a PYTHONDONTWRITEBYTECODE environment setting.
+    sys.dont_write_bytecode = True
 
 from operations_runtime import config_path, load_config
 
@@ -73,3 +79,24 @@ def require_forecast_storage(directory, *, stage, explicit_config=None, environ=
     if not decision['admitted']:
         raise StorageAdmissionError(decision)
     return decision
+
+
+def main(argv=None):
+    """Expose only the shared read-only policy, without probing or writing."""
+    import argparse
+    import json
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--stdout-policy', action='store_true', required=True)
+    parser.add_argument('--config', type=Path)
+    args = parser.parse_args(argv)
+    try:
+        policy = load_storage_policy(args.config)
+    except (OSError, ValueError, TypeError) as error:
+        print(f'{type(error).__name__}: {error}', file=sys.stderr)
+        return 2
+    print(json.dumps({'schema': 'prism.storage_policy/v1', **policy}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
