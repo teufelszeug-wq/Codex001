@@ -92,6 +92,42 @@ def require_render_storage(path, file_sizes, *, reserve_bytes=DEFAULT_RESERVE_BY
     return decision
 
 
+def require_research_storage(path, file_sizes, *, reserve_bytes=DEFAULT_RESERVE_BYTES):
+    """Budget the complete new research JSON/HTML pair before its directory.
+
+    This is an estimate, not reserved space. Each full temporary is rounded
+    separately; metadata includes each artifact and every missing directory.
+    """
+    sizes = [_integer(value, 'research artifact size') for value in file_sizes]
+    if len(sizes) != 2:
+        raise ValueError('research paper requires exactly two artifacts')
+    rounded = sum(((value + ESTIMATED_BLOCK_BYTES - 1) // ESTIMATED_BLOCK_BYTES)
+                  * ESTIMATED_BLOCK_BYTES for value in sizes)
+    metadata = JSON_METADATA_ALLOWANCE_BYTES * len(sizes)
+    ancestor = Path(path).expanduser().absolute()
+    missing_directories = 0
+    while not ancestor.is_dir():
+        if ancestor.exists() or ancestor.is_symlink():
+            raise ValueError('research output or ancestor is not a directory')
+        missing_directories += 1
+        if ancestor.parent == ancestor:
+            raise ValueError('no existing directory for research storage probe')
+        ancestor = ancestor.parent
+    directory_allowance = JSON_METADATA_ALLOWANCE_BYTES * missing_directories
+    decision = _decision(path, stage='research_paper_artifact_write', reserve_bytes=reserve_bytes,
+                         payload_bytes=sum(sizes),
+                         additional_bytes=rounded + metadata + directory_allowance,
+                         artifact_files=len(sizes), block_rounded_estimate_bytes=rounded,
+                         estimated_block_bytes=ESTIMATED_BLOCK_BYTES,
+                         metadata_allowance_bytes=metadata,
+                         directory_allowance_bytes=directory_allowance,
+                         missing_directory_count=missing_directories,
+                         payload_basis='actual once-serialized UTF-8 research JSON/HTML temporary bytes; no old-target space credit')
+    if not decision['admitted']:
+        raise PaperStorageAdmissionError(decision)
+    return decision
+
+
 def _require_serialized_storage(path, payload_bytes, *, reserve_bytes, stage, label, basis):
     payload_bytes = _integer(payload_bytes, label + ' payload bytes')
     rounded = ((payload_bytes + ESTIMATED_BLOCK_BYTES - 1) // ESTIMATED_BLOCK_BYTES) * ESTIMATED_BLOCK_BYTES

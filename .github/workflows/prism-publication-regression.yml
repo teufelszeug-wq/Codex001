@@ -8,6 +8,7 @@ on:
       - 'prism/scripts/export_newspaper_inputs.mjs'
       - 'prism/scripts/write_newspaper_input.py'
       - 'prism/scripts/render_roundtable.mjs'
+      - 'prism/scripts/render_research_paper.py'
       - 'prism/scripts/write_roundtable_article.py'
       - 'prism/src/operations/roundtable_article_storage.mjs'
       - 'prism/scripts/measure_roundtable_corpus.mjs'
@@ -22,6 +23,7 @@ on:
       - 'prism/tests/operations/roundtable_article_handoff.test.mjs'
       - 'prism/tests/operations/roundtable_article_storage.test.mjs'
       - 'prism/tests/paper/test_roundtable_article_bridge.py'
+      - 'prism/tests/paper/test_research_storage.py'
       - 'prism/tests/operations/roundtable_corpus.test.mjs'
       - 'prism/tests/operations/saved_roundtable_qa.test.mjs'
       - 'prism/tests/test_roundtable_qa_storage.py'
@@ -63,3 +65,7 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python -m unittest discover -s prism/tests -p test_roundtable_qa_storage.py -v
+      - name: Run immutable research HTML pair storage regression
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m unittest discover -s prism/tests/paper -p test_research_storage.py -v
