@@ -1,4 +1,4 @@
-"""Launch the private local PRISM beta without writing bytecode."""
+"""Launch the private local beta without shadowing the prism_beta package."""
 import sys
 from pathlib import Path
 sys.dont_write_bytecode = True

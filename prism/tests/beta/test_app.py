@@ -3,6 +3,9 @@ from datetime import datetime
 from http.client import HTTPConnection
 from pathlib import Path
 import json
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 import threading
 import unittest
@@ -13,6 +16,20 @@ from prism_beta.app import BetaApp, make_server, today
 
 
 class Actions(unittest.TestCase):
+    def test_checkout_launcher_and_package_import_with_scripts_first(self):
+        root = Path(__file__).resolve().parents[2]
+        env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1',
+               'PYTHONPATH': os.pathsep.join(str(root / part) for part in ['scripts', 'src', '.'])}
+        for args in [
+            ['-c', 'from prism_beta.app import VERSION; print(VERSION)'],
+            [str(root / 'scripts' / 'run_prism_beta.py'), '--version'],
+        ]:
+            with self.subTest(args=args):
+                result = subprocess.run([sys.executable, '-B', *args], env=env,
+                                        cwd=root.parent, text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('0.1.0b1', result.stdout)
+
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
         app.allow_run = allow; app.jobs = {}; app.last_job = None

@@ -7,14 +7,14 @@
 既存の正本を指定した共通operations設定を使用する。標準設定がある環境では、checkoutから次の一行で起動する。
 
 ```sh
-python3 -B prism/scripts/prism_beta.py
+python3 -B prism/scripts/run_prism_beta.py
 ```
 
 ブラウザで `http://127.0.0.1:8787/` を開く。設定の指定と起動確認は次のとおり。
 
 ```sh
-python3 -B prism/scripts/prism_beta.py --config /private/operations.json --check
-python3 -B prism/scripts/prism_beta.py --config /private/operations.json --allow-run
+python3 -B prism/scripts/run_prism_beta.py --config /private/operations.json --check
+python3 -B prism/scripts/run_prism_beta.py --config /private/operations.json --allow-run
 ```
 
 設定選択は `--config > PRISM_OPERATIONS_CONFIG > XDG/home標準設定`。symlink解決後の設定ファイル所在を相対パスの基準にし、既存共通runtimeの原本/Python/gitroot検証を通す。空DBや空historyを自動作成しない。Python 3.10以上と既存checkout、共通設定に指定したPythonが必要。Nodeは保存済みv2 FINAL契約の検証・予想処理で使用する。新たな生成AI契約やAPIキーは要求しない。checkout scriptsを含まないwheelだけの配布は対象外。

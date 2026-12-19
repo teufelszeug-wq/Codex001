@@ -1,13 +1,13 @@
 {
   "schema": "prism.local-beta-release.v1",
   "beta_version": "0.1.0b1",
-  "recorded_at_UTC": "2026-12-19T20:17:30.060370+00:00",
-  "recorded_at_JST": "2026-12-20T05:17:30.060370+09:00",
+  "recorded_at_UTC": "2026-12-19T20:22:15.574121+00:00",
+  "recorded_at_JST": "2026-12-20T05:22:15.574121+09:00",
   "status": "LOCAL_BETA_READY",
   "base_commit": "8e842ce9dfcae1df034288568db6ac2fb1f03331",
   "base_tree": "f3a34672b7e617c268fdb4977255bdd3c8af378d",
   "scope": "checkout launcher, private loopback UI and existing common-runtime entry",
-  "entry": "python3 -B prism/scripts/prism_beta.py",
+  "entry": "python3 -B prism/scripts/run_prism_beta.py",
   "docs": "prism/docs/BETA.md",
   "features": [
     "saved-race search and pagination",
@@ -19,27 +19,26 @@
     "optional explicit dated common-runtime actions and capacity deferral"
   ],
   "source": {
-    "frozen_at_UTC": "2026-12-19T20:12:03.853324+00:00",
+    "frozen_at_UTC": "2026-12-19T20:22:15.574121+00:00",
     "count": 388,
-    "sha256": "088e811402c02e97f2979f355cee8cd4c080c085f4cf5a06d387c8bb8643b599"
+    "sha256": "856da015e33c3f977c88a581b16b06b9edc5f5ed21acfdc2f15d4ef9b0812eca"
   },
   "source_fingerprint_scope": "previous 380 Python/MJS files plus 8 beta Python files; same historical exclusions; file map retained privately",
   "focused_tests": {
     "command": [
-      "python",
+      "/workspace/.venv-prism/bin/python",
+      "-B",
       "-m",
-      "unittest",
-      "discover",
-      "-s",
-      "prism/tests/beta",
-      "-v"
+      "pytest",
+      "-q",
+      "prism/tests/beta"
     ],
-    "started_at_UTC": "2026-12-19T20:11:59.885901+00:00",
-    "finished_at_UTC": "2026-12-19T20:12:03.787229+00:00",
-    "passed": 36,
+    "started_at_UTC": "2026-12-19T20:21:35.701004+00:00",
+    "finished_at_UTC": "2026-12-19T20:21:40.663314+00:00",
+    "passed": 37,
     "failed": 0,
-    "scope": "synthetic RAM fixtures and localHTTP boundary, no liveforecast/model/paper/training",
-    "log_sha256": "f8e1344cb391912ebb1e20c0703e962902a2450da2901b03a97c919132368e17"
+    "scope": "37 synthetic beta cases, scripts-first child import/launcher regression; no actual forecast/model/paper",
+    "log_sha256": "d8ab322fcd2dbd3e443c85f6651321c471985a4dd8183224045d40c0cce40719"
   },
   "browser_acceptance": {
     "started_at_UTC": "2026-12-19T20:13:34.778810+00:00",
@@ -118,9 +117,20 @@
   "continuous_7_or_30_days_certified": false,
   "performance_validated": false,
   "ci": {
-    "new_head_final_status": "PENDING_PUBLICATION",
+    "new_head_final_status": "PENDING_CORRECTION_PUBLICATION",
     "prior_head": "8e842ce9dfcae1df034288568db6ac2fb1f03331",
     "prior_6_checks": "success at 2026-12-17T21:35:31+09:00, historical evidence only",
-    "reassigned_prior_tests": false
+    "reassigned_prior_tests": false,
+    "first_beta_head": "71ff510a76de1f0887b2fa6d99f1929e363680af",
+    "first_beta_history_collection_failure": {
+      "runs": [
+        50534907796,
+        50534911952
+      ],
+      "error": "prism/scripts/prism_beta.py shadows prism_beta package when scripts precedes src on import path",
+      "correction": "rename launcher to run_prism_beta.py; add scripts-first child import and launcher test",
+      "same_HEAD_rerun": false
+    },
+    "local_fixture_diagnostic": "new test initially selected repository instead of prism root; corrected before next publication; initial 1 failed/36 passed and corrected37 pass retained privately"
   }
 }
