@@ -1,6 +1,17 @@
 # PRISM Development Master Plan v3
 
-Current handoff: [December17 direct Markdown admission](docs/LOCAL_OPERATIONS_20261217_0330.md)
+## ローカルベータを使う
+
+保存済みレースの検索、19担当の予想・全頭診断、座談会全文、既刊PDF/PNG、版別仮想精算を一つの画面にまとめたベータです。
+
+```sh
+python3 -B prism/scripts/prism_beta.py
+```
+
+標準の共通設定を使い、`http://127.0.0.1:8787/`で閲覧できます。明示した処理実行を有効にする場合は`--allow-run`を付けます。[起動・使い方と確認範囲](docs/BETA.md)。既存原本を保持し、容量不足は保留として表示します。正式運用・性能改善の認定とは別です。
+
+
+Earlier handoff: [December17 direct Markdown admission](docs/LOCAL_OPERATIONS_20261217_0330.md)
 and [measurements](reports/local-operations-20261217T0330.json).
 Direct article output now admits exact UTF8 bytes through common immutable storage;
 stdout stays Python/config/probe independent. Four saved v2 article replays match

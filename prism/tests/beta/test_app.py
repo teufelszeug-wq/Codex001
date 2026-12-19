@@ -1,0 +1,124 @@
+"""Synthetic beta routing/action checks, never live forecasts or purchases."""
+from datetime import datetime
+from http.client import HTTPConnection
+from pathlib import Path
+import json
+from types import SimpleNamespace
+import threading
+import unittest
+from unittest.mock import Mock, patch
+from urllib.parse import urlencode
+
+from prism_beta.app import BetaApp, make_server, today
+
+
+class Actions(unittest.TestCase):
+    def app(self, free=15_000_000, allow=True):
+        app = BetaApp.__new__(BetaApp)
+        app.allow_run = allow; app.jobs = {}; app.last_job = None
+        app.lock = threading.RLock(); app.refresh = Mock()
+        app.paths = {'history': Path('/SYNTHETIC/history')}
+        app.policy = {'reserve_bytes': 20_000_000, 'new_forecast_bytes': 20_000_000}
+        app.csrf = 'synthetic-token'
+        return app
+
+    def test_capacity_refuses_before_thread_or_official_fetch(self):
+        app = self.app()
+        with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)), patch('prism_beta.app.threading.Thread') as thread:
+            result = app.submit('2030-11-15', 'forecast')
+        self.assertEqual(result['status'], 'DEFERRED_INSUFFICIENT_STORAGE')
+        self.assertFalse(result['summary']['official_fetch_started'])
+        self.assertEqual(result['summary']['required_free_bytes'], 40_000_000)
+        thread.assert_not_called()
+
+    def test_settlement_is_not_globally_blocked_by_forecast_capacity(self):
+        app = self.app()
+        with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)), patch('prism_beta.app.threading.Thread') as thread:
+            self.assertEqual(app.submit('2030-11-15', 'settle')['status'], 'RUNNING')
+        thread.return_value.start.assert_called_once()
+
+    def test_explicit_readonly_cannot_invoke_runtime(self):
+        app = self.app(allow=False)
+        with self.assertRaises(PermissionError): app.submit('2030-11-15', 'forecast')
+        app.refresh.assert_not_called()
+
+    def test_invalid_mode_or_date_cannot_invoke_runtime(self):
+        for day, mode in [('2030-02-30', 'forecast'), ('2030-1-1', 'forecast'), ('2030-11-15', 'shell')]:
+            app = self.app()
+            with self.assertRaises(ValueError): app.submit(day, mode)
+            self.assertFalse(app.jobs)
+
+    def test_competing_beta_job_stays_busy(self):
+        app = self.app(); app.jobs['existing'] = {'status': 'RUNNING'}
+        with self.assertRaises(BlockingIOError): app.submit('2030-11-15', 'forecast')
+        app.refresh.assert_not_called()
+
+    def test_public_job_never_exposes_worker_private_report(self):
+        app = self.app(); app.jobs['x'] = {'id': 'x', 'status': 'FAILED', '_private_report': {'stdout': 'PRIVATE'}}
+        self.assertEqual(app.public_job('x'), {'id': 'x', 'status': 'FAILED'})
+        app.last_job = app.jobs['x']
+        with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)):
+            self.assertNotIn('PRIVATE', json.dumps(app.status()))
+
+    def test_worker_uses_common_preflight_explicit_date_and_mode(self):
+        app = self.app(); app.config = {'schema': 'SYNTHETIC'}; app.config_path = Path('/SYNTHETIC/config')
+        report = {'preflight': {'readiness': 'READY'}, 'forecast_execution': {'status': 'INCOMPLETE', 'returncode': 1, 'storage_deferred_count': 2}}
+        app.runtime = SimpleNamespace(preflight=Mock(return_value=report), execute_report=Mock())
+        job = {'date': '2030-11-15', 'mode': 'forecast'}; app._execute(job)
+        self.assertEqual(job['status'], 'INCOMPLETE'); self.assertEqual(job['summary']['storage_deferred_count'], 2)
+        app.runtime.preflight.assert_called_once_with(app.config, app.config_path, execute=True, dates=['2030-11-15'], mode='forecast')
+        app.runtime.execute_report.assert_called_once_with(report)
+        datetime.fromisoformat(job['finished_at'])
+
+
+class Routes(unittest.TestCase):
+    def setUp(self):
+        self.app = SimpleNamespace(paths={'history': Path('/SYNTHETIC/history'), 'papers': Path('/SYNTHETIC/papers')}, csrf='synthetic-token',
+            status=lambda: {'date': today(), 'beta_version': '0.1.0b1', 'preflight': 'READY', 'free_bytes': 15_000_000,
+                            'required_free_bytes': 40_000_000, 'storage_admitted': False, 'allow_run': True,
+                            'csrf': 'synthetic-token', 'job': None, 'production_certified': False},
+            submit=Mock(return_value={'id': 'synthetic-job'}))
+        self.server = make_server(self.app, port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True); self.thread.start()
+        self.addCleanup(self.server.server_close); self.addCleanup(self.server.shutdown)
+
+    def request(self, method, path, data=None, **headers):
+        conn = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
+        conn.request(method, path, data, headers); r=conn.getresponse(); body=r.read(); result=(r.status, dict(r.getheaders()), body); conn.close(); return result
+
+    def test_health_has_no_private_paths_or_action_token(self):
+        status, headers, body = self.request('GET', '/health')
+        self.assertEqual(status, 200); value=json.loads(body)
+        self.assertFalse(value['storage_admitted']); self.assertNotIn(b'SYNTHETIC', body)
+        self.assertNotIn(b'csrf', body); self.assertEqual(headers['Cache-Control'], 'no-store')
+
+    def test_host_header_refuses_remote_rebinding(self):
+        self.assertEqual(self.request('GET', '/health', Host='attacker.invalid')[0], 403)
+
+    def test_unknown_route_does_not_expose_raw_files(self):
+        self.assertEqual(self.request('GET', '/artifact?path=learning.sqlite')[0], 404)
+
+    def test_valid_local_post_redirects_to_job(self):
+        data=urlencode({'csrf':'synthetic-token','date':'2030-11-15','mode':'forecast'})
+        status, headers, _=self.request('POST','/run',data, **{'Content-Type':'application/x-www-form-urlencoded'})
+        self.assertEqual(status,303); self.assertEqual(headers['Location'],'/job?id=synthetic-job')
+        self.app.submit.assert_called_once_with('2030-11-15','forecast')
+
+    def test_bad_token_and_cross_origin_do_not_start_action(self):
+        for token, origin in [('bad',None),('synthetic-token','http://attacker.invalid')]:
+            data=urlencode({'csrf':token,'date':'2030-11-15','mode':'forecast'})
+            headers={'Content-Type':'application/x-www-form-urlencoded'}
+            if origin: headers['Origin']=origin
+            self.assertEqual(self.request('POST','/run',data,**headers)[0],403)
+        self.app.submit.assert_not_called()
+
+    def test_duplicate_or_oversized_form_is_rejected(self):
+        for body in ['csrf=synthetic-token&csrf=x&date=2030-11-15&mode=forecast','x='+'a'*2100]:
+            self.assertEqual(self.request('POST','/run',body,**{'Content-Type':'application/x-www-form-urlencoded'})[0],400)
+        self.app.submit.assert_not_called()
+
+    def test_no_public_bind(self):
+        with self.assertRaises(ValueError): make_server(self.app,host='0.0.0.0',port=0)
+
+
+if __name__ == '__main__': unittest.main()

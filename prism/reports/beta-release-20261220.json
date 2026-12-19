@@ -1,0 +1,126 @@
+{
+  "schema": "prism.local-beta-release.v1",
+  "beta_version": "0.1.0b1",
+  "recorded_at_UTC": "2026-12-19T20:17:30.060370+00:00",
+  "recorded_at_JST": "2026-12-20T05:17:30.060370+09:00",
+  "status": "LOCAL_BETA_READY",
+  "base_commit": "8e842ce9dfcae1df034288568db6ac2fb1f03331",
+  "base_tree": "f3a34672b7e617c268fdb4977255bdd3c8af378d",
+  "scope": "checkout launcher, private loopback UI and existing common-runtime entry",
+  "entry": "python3 -B prism/scripts/prism_beta.py",
+  "docs": "prism/docs/BETA.md",
+  "features": [
+    "saved-race search and pagination",
+    "explicit forecast-version selection",
+    "19 saved forecasts, all diagnoses and 100-yen-unit virtual tickets",
+    "full saved roundtable topics",
+    "signed edition PDF/PNG links with actual artifact integrity checks",
+    "separate version-level virtual settlements and reviews",
+    "optional explicit dated common-runtime actions and capacity deferral"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-19T20:12:03.853324+00:00",
+    "count": 388,
+    "sha256": "088e811402c02e97f2979f355cee8cd4c080c085f4cf5a06d387c8bb8643b599"
+  },
+  "source_fingerprint_scope": "previous 380 Python/MJS files plus 8 beta Python files; same historical exclusions; file map retained privately",
+  "focused_tests": {
+    "command": [
+      "python",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "prism/tests/beta",
+      "-v"
+    ],
+    "started_at_UTC": "2026-12-19T20:11:59.885901+00:00",
+    "finished_at_UTC": "2026-12-19T20:12:03.787229+00:00",
+    "passed": 36,
+    "failed": 0,
+    "scope": "synthetic RAM fixtures and localHTTP boundary, no liveforecast/model/paper/training",
+    "log_sha256": "f8e1344cb391912ebb1e20c0703e962902a2450da2901b03a97c919132368e17"
+  },
+  "browser_acceptance": {
+    "started_at_UTC": "2026-12-19T20:13:34.778810+00:00",
+    "scope": "private beta UI acceptance; no raceforecast/newpaper/training",
+    "earlier_probe": "harness date locator ambiguous because search and action each have date; corrected to actionform only, no earlier POST or worker",
+    "saved_race_links": 99,
+    "filtered_SAGA_links": 2,
+    "forecasters": 19,
+    "topics": 5,
+    "paper_assets": 16,
+    "desktop_overflow": false,
+    "saved_asset_download": {
+      "status": 200,
+      "bytes": 511594,
+      "sha256": "5ca45c107a7ac101fd780b81fb39645fd7ba4abceee790341881278f00f1b357",
+      "type": "application/pdf",
+      "new_visual_review_receipt": false
+    },
+    "mobile_overflow": false,
+    "actual_forecast_button": {
+      "date": "2026-12-20",
+      "status": "DEFERRED_INSUFFICIENT_STORAGE",
+      "worker_started": false,
+      "official_fetch_started": false,
+      "raw_model_ID_paper_DB_writes": 0
+    },
+    "finished_at_UTC": "2026-12-19T20:13:44.461501+00:00"
+  },
+  "canonical_preservation": {
+    "at_UTC": "2026-12-19T20:14:01.624399+00:00",
+    "bytes": 4875946587,
+    "path_sizes_equal_before": true,
+    "DB_bytes": 227852288,
+    "free_bytes": 14090240,
+    "all9250SHA_rechecked": false,
+    "new_SQL_query": false
+  },
+  "canonical_preservation_file_count": 9250,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "execution_ID": 0,
+    "DB_write": 0,
+    "settlement": 0,
+    "review": 0,
+    "newspaper": 0,
+    "newspaper_visual_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "fresh_fullcards_checked_R": 0,
+  "policy": {
+    "model_min_free_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "verification_limits": [
+    "36 tests use synthetic fixtures; browser read-only checks use saved canonical records",
+    "actual forecast POST for 2026-12-20 deferred before worker or official fetch",
+    "no new full-card, model, live-paper, training or performance certification",
+    "saved PDF download is product HTTP QA, not a new newspaper visual-review receipt",
+    "path/bytes comparison and DB SHA retained; no all-original SHA pass or new SQL query",
+    "latest UPDATE/raw/live persona/video and candidate adoption remain outside v2 FINAL contract certification",
+    "checkout only; wheel-only distribution and public hosting are outside this beta"
+  ],
+  "notion": {
+    "observed_at_UTC": "2026-12-19T20:17:30.060370+00:00",
+    "status": "UNAUTHORIZED",
+    "draft_sent": false,
+    "cached_origin_time": "2026-11-22T16:23:33.395Z"
+  },
+  "production_certified": false,
+  "continuous_7_or_30_days_certified": false,
+  "performance_validated": false,
+  "ci": {
+    "new_head_final_status": "PENDING_PUBLICATION",
+    "prior_head": "8e842ce9dfcae1df034288568db6ac2fb1f03331",
+    "prior_6_checks": "success at 2026-12-17T21:35:31+09:00, historical evidence only",
+    "reassigned_prior_tests": false
+  }
+}
