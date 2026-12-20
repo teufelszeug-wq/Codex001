@@ -14,9 +14,9 @@ import threading
 from urllib.parse import parse_qs, urlsplit
 
 from .archive import list_races, race_detail, resolve_asset
-from .ui import render_index, render_race
+from .ui import render_error, render_index, render_race
 
-VERSION = '0.1.0b7'
+VERSION = '0.1.0b8'
 JST = timezone(timedelta(hours=9))
 
 
@@ -209,9 +209,9 @@ def make_server(app, *, host='127.0.0.1', port=8787):
                         'beta_version', 'preflight', 'free_bytes', 'required_free_bytes', 'storage_admitted',
                         'production_certified')}).encode(), 'application/json')
                 else:
-                    self.send_body('ページがありません。', status=404)
+                    self.send_body(render_error('ページがありません。', 404), status=404)
             except (OSError, ValueError, TypeError, KeyError):
-                self.send_body('保存記録を確認できません。レースと版を選び直してください。', status=404)
+                self.send_body(render_error('保存記録を確認できません。レースと版を選び直してください。', 404), status=404)
 
         def do_POST(self):
             if not self.valid_host() or urlsplit(self.path).path != '/run':

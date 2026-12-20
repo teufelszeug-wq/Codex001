@@ -61,7 +61,7 @@ class TurnSources(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b7', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b8', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -257,7 +257,11 @@ class BetaUITest(unittest.TestCase):
         self.assertNotIn('100円</', page)
 
     def test_error_and_session_job_display_are_safe(self):
-        self.assertIn('&lt;script&gt;', render_error('<script>'))
+        error_page = render_error('<script>', 404)
+        self.assertIn('&lt;script&gt;', error_page)
+        self.assertNotIn('<script>', error_page)
+        self.assertIn('/', [attrs.get('href') for tag, attrs in Tags(error_page).items if tag == 'a'])
+        self.assertIn('レース一覧へ戻る', error_page)
         state = self.status()
         state['job'] = {'id': 'session-job', 'status': 'DEFERRED_INSUFFICIENT_STORAGE', 'date': '2026-12-17',
                         'mode': 'forecast', 'summary': {'forecast_execution': 'NOT_STARTED'}, 'error': None}

@@ -28,7 +28,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b7', result.stdout)
+                self.assertIn('0.1.0b8', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
@@ -205,7 +205,7 @@ class Actions(unittest.TestCase):
 class Routes(unittest.TestCase):
     def setUp(self):
         self.app = SimpleNamespace(paths={'history': Path('/SYNTHETIC/history'), 'papers': Path('/SYNTHETIC/papers')}, csrf='synthetic-token',
-            status=lambda: {'date': today(), 'beta_version': '0.1.0b7', 'preflight': 'READY', 'free_bytes': 15_000_000,
+            status=lambda: {'date': today(), 'beta_version': '0.1.0b8', 'preflight': 'READY', 'free_bytes': 15_000_000,
                             'required_free_bytes': 40_000_000, 'storage_admitted': False, 'allow_run': True,
                             'csrf': 'synthetic-token', 'job': None, 'production_certified': False},
             submit=Mock(return_value={'id': 'synthetic-job'}))
@@ -216,6 +216,16 @@ class Routes(unittest.TestCase):
     def request(self, method, path, data=None, **headers):
         conn = HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)
         conn.request(method, path, data, headers); r=conn.getresponse(); body=r.read(); result=(r.status, dict(r.getheaders()), body); conn.close(); return result
+
+    def assert_home_recovery_404(self, response):
+        status, headers, body = response
+        self.assertEqual(status, 404)
+        self.assertEqual(headers['Content-Type'], 'text/html; charset=utf-8')
+        page = body.decode('utf-8')
+        self.assertIn('ページを表示できません', page)
+        self.assertRegex(page, r'<a\b[^>]*\bhref="/"[^>]*>\s*レース一覧へ戻る\s*</a>')
+        self.assertIn('レース一覧へ戻る', page)
+        return page
 
     def test_health_has_no_private_paths_or_action_token(self):
         status, headers, body = self.request('GET', '/health')
@@ -228,7 +238,31 @@ class Routes(unittest.TestCase):
         self.assertEqual(self.request('GET', '/health', Host='attacker.invalid')[0], 403)
 
     def test_unknown_route_does_not_expose_raw_files(self):
-        self.assertEqual(self.request('GET', '/artifact?path=learning.sqlite')[0], 404)
+        page = self.assert_home_recovery_404(self.request('GET', '/artifact?path=learning.sqlite'))
+        self.assertNotIn('learning.sqlite', page)
+        self.app.submit.assert_not_called()
+
+    def test_unavailable_saved_version_has_safe_home_recovery(self):
+        race = '20301115-NAR-TEST-01'
+        private_path = '/PRIVATE/canonical-history/' + race + '/v99.json'
+        self.app.detail = Mock(side_effect=ValueError(private_path))
+        page = self.assert_home_recovery_404(self.request('GET', '/race?' + urlencode({'id': race, 'version': 99})))
+        self.assertIn('レースと版を選び直してください', page)
+        self.assertNotIn(private_path, page)
+        self.assertNotIn('ValueError', page)
+        self.app.detail.assert_called_once_with(race, version=99)
+        self.app.submit.assert_not_called()
+
+    def test_rejected_paper_asset_has_safe_home_recovery_without_download(self):
+        private_path = '/PRIVATE/papers/private-evidence.pdf'
+        with patch('prism_beta.app.resolve_asset', side_effect=ValueError(private_path)) as resolve:
+            page = self.assert_home_recovery_404(self.request('GET', '/asset?' + urlencode({
+                'token': 'rejected-token', 'path': 'learning.sqlite'})))
+        resolve.assert_called_once_with(self.app.paths['papers'], 'rejected-token')
+        self.assertNotIn(private_path, page)
+        self.assertNotIn('learning.sqlite', page)
+        self.assertNotIn('%PDF', page)
+        self.app.submit.assert_not_called()
 
     def test_valid_local_post_redirects_to_job(self):
         data=urlencode({'csrf':'synthetic-token','date':'2030-11-15','mode':'forecast'})
