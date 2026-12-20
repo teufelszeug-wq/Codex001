@@ -17,7 +17,7 @@ class Tags(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b2', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b3', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -57,6 +57,8 @@ class BetaUITest(unittest.TestCase):
         self.assertIn('15.00 MB', page)
         self.assertIn('40 MB', page)
         self.assertIn('既存の予想・座談会・新聞は引き続き閲覧できます', page)
+        self.assertIn('予想が容量不足で保留でも結果反映へ進みます', page)
+        self.assertIn('結果反映にも保存容量が必要', page)
 
     def test_all_19_forecasters_all_diagnoses_and_full_turns_are_retained(self):
         page = render_race(self.detail())

@@ -162,6 +162,7 @@ def render_index(status, races, query='', date=''):
     body += '<label>対象日<input type="date" required name="date" value="' + _e(status.get('date', date)) + '"></label>'
     body += '<label>処理<select name="mode"><option value="forecast">予想を作成・更新</option><option value="all">予想更新と結果反映</option><option value="settle">結果・振り返りを反映</option></select></label>'
     body += '<button type="submit"' + ('' if status.get('allow_run') is True else ' disabled') + '>実行する</button></form>'
+    body += '<p class="meta">「予想更新と結果反映」は、予想が容量不足で保留でも結果反映へ進みます。結果反映にも保存容量が必要なため、処理ごとに保留になる場合があります。</p>'
     if status.get('allow_run') is not True:
         body += '<p class="meta">この画面は閲覧モードで起動しています。処理の実行には、サーバーを実行操作を許可した設定で起動する必要があります。</p>'
     body += '</section>'

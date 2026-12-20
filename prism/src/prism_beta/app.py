@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from .archive import list_races, race_detail, resolve_asset
 from .ui import render_index, render_race
 
-VERSION = '0.1.0b2'
+VERSION = '0.1.0b3'
 JST = timezone(timedelta(hours=9))
 
 
@@ -98,7 +98,7 @@ class BetaApp:
                    'summary': {}, 'error': None}
             self.jobs[job['id']] = job
             self.last_job = job
-            if mode in {'forecast', 'all'} and not status['storage_admitted']:
+            if mode == 'forecast' and not status['storage_admitted']:
                 job.update(status='DEFERRED_INSUFFICIENT_STORAGE', summary={
                     'free_bytes': status['free_bytes'], 'required_free_bytes': status['required_free_bytes'],
                     'forecast_execution': 'NOT_STARTED', 'official_fetch_started': False})

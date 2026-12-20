@@ -28,7 +28,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b2', result.stdout)
+                self.assertIn('0.1.0b3', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
@@ -53,6 +53,37 @@ class Actions(unittest.TestCase):
         with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)), patch('prism_beta.app.threading.Thread') as thread:
             self.assertEqual(app.submit('2030-11-15', 'settle')['status'], 'RUNNING')
         thread.return_value.start.assert_called_once()
+
+    def test_low_capacity_combined_work_delegates_all_and_preserves_incomplete(self):
+        app = self.app()
+        app.config = {'schema': 'SYNTHETIC'}
+        app.config_path = Path('/SYNTHETIC/config')
+        report = {'preflight': {'readiness': 'READY'}, 'forecast_execution': {'status': 'NOT_REQUESTED'}}
+
+        def controlled_common_work(value):
+            value['forecast_execution'].update(status='INCOMPLETE', returncode=1, storage_deferred_count=2)
+
+        def controlled_thread(*, target, args, daemon):
+            self.assertTrue(daemon)
+            return SimpleNamespace(start=lambda: target(*args))
+
+        app.runtime = SimpleNamespace(preflight=Mock(return_value=report),
+                                      execute_report=Mock(side_effect=controlled_common_work))
+        with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)), \
+                patch('prism_beta.app.threading.Thread', side_effect=controlled_thread) as thread:
+            result = app.submit('2030-11-15', 'all')
+
+        thread.assert_called_once()
+        app.runtime.preflight.assert_called_once_with(app.config, app.config_path, execute=True,
+                                                      dates=['2030-11-15'], mode='all')
+        app.runtime.execute_report.assert_called_once_with(report)
+        self.assertEqual(result['status'], 'INCOMPLETE')
+        self.assertEqual(result['summary']['forecast_execution'], 'INCOMPLETE')
+        self.assertEqual(result['summary']['returncode'], 1)
+        self.assertEqual(result['summary']['storage_deferred_count'], 2)
+        self.assertFalse(result['summary']['production_certified'])
+        self.assertNotIn('settlement_success', result['summary'])
+        self.assertEqual(app.public_job(result['id'])['status'], 'INCOMPLETE')
 
     def test_explicit_readonly_cannot_invoke_runtime(self):
         app = self.app(allow=False)
@@ -91,7 +122,7 @@ class Actions(unittest.TestCase):
 class Routes(unittest.TestCase):
     def setUp(self):
         self.app = SimpleNamespace(paths={'history': Path('/SYNTHETIC/history'), 'papers': Path('/SYNTHETIC/papers')}, csrf='synthetic-token',
-            status=lambda: {'date': today(), 'beta_version': '0.1.0b2', 'preflight': 'READY', 'free_bytes': 15_000_000,
+            status=lambda: {'date': today(), 'beta_version': '0.1.0b3', 'preflight': 'READY', 'free_bytes': 15_000_000,
                             'required_free_bytes': 40_000_000, 'storage_admitted': False, 'allow_run': True,
                             'csrf': 'synthetic-token', 'job': None, 'production_certified': False},
             submit=Mock(return_value={'id': 'synthetic-job'}))
