@@ -61,7 +61,7 @@ class TurnSources(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b6', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b7', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -92,6 +92,8 @@ class BetaUITest(unittest.TestCase):
         page = render_index(self.status(), {'races': [{'race_id': 'RID', 'race_name': '保存レース', 'versions': [{'version': 2}],
                           'forecaster_count': 19}], 'total': 1}, query='名"<検索>', date='2026-12-06')
         parsed = Tags(page)
+        self.assertIn({'name': 'referrer', 'content': 'same-origin'},
+                      [attrs for tag, attrs in parsed.items if tag == 'meta'])
         inputs = [attrs for tag, attrs in parsed.items if tag == 'input']
         self.assertIn({'type': 'search', 'name': 'q', 'placeholder': 'チャンピオンズカップ、CHUKYO…', 'value': '名"<検索>'}, inputs)
         self.assertTrue(any(row.get('name') == 'csrf' and row.get('value') == 'session-secret' for row in inputs))

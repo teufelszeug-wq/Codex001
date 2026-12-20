@@ -28,7 +28,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b6', result.stdout)
+                self.assertIn('0.1.0b7', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
@@ -205,7 +205,7 @@ class Actions(unittest.TestCase):
 class Routes(unittest.TestCase):
     def setUp(self):
         self.app = SimpleNamespace(paths={'history': Path('/SYNTHETIC/history'), 'papers': Path('/SYNTHETIC/papers')}, csrf='synthetic-token',
-            status=lambda: {'date': today(), 'beta_version': '0.1.0b5', 'preflight': 'READY', 'free_bytes': 15_000_000,
+            status=lambda: {'date': today(), 'beta_version': '0.1.0b7', 'preflight': 'READY', 'free_bytes': 15_000_000,
                             'required_free_bytes': 40_000_000, 'storage_admitted': False, 'allow_run': True,
                             'csrf': 'synthetic-token', 'job': None, 'production_certified': False},
             submit=Mock(return_value={'id': 'synthetic-job'}))
@@ -222,6 +222,7 @@ class Routes(unittest.TestCase):
         self.assertEqual(status, 200); value=json.loads(body)
         self.assertFalse(value['storage_admitted']); self.assertNotIn(b'SYNTHETIC', body)
         self.assertNotIn(b'csrf', body); self.assertEqual(headers['Cache-Control'], 'no-store')
+        self.assertEqual(headers['Referrer-Policy'], 'same-origin')
 
     def test_host_header_refuses_remote_rebinding(self):
         self.assertEqual(self.request('GET', '/health', Host='attacker.invalid')[0], 403)
@@ -234,6 +235,21 @@ class Routes(unittest.TestCase):
         status, headers, _=self.request('POST','/run',data, **{'Content-Type':'application/x-www-form-urlencoded'})
         self.assertEqual(status,303); self.assertEqual(headers['Location'],'/job?id=synthetic-job')
         self.app.submit.assert_called_once_with('2030-11-15','forecast')
+
+    def test_explicit_self_origin_and_valid_token_start_local_action(self):
+        data=urlencode({'csrf':'synthetic-token','date':'2030-11-15','mode':'forecast'})
+        status, headers, _=self.request('POST','/run',data, **{
+            'Content-Type':'application/x-www-form-urlencoded',
+            'Origin':f'http://127.0.0.1:{self.server.server_port}'})
+        self.assertEqual(status,303); self.assertEqual(headers['Location'],'/job?id=synthetic-job')
+        self.app.submit.assert_called_once_with('2030-11-15','forecast')
+
+    def test_null_origin_with_valid_token_does_not_start_action(self):
+        data=urlencode({'csrf':'synthetic-token','date':'2030-11-15','mode':'forecast'})
+        status, _, body=self.request('POST','/run',data, **{
+            'Content-Type':'application/x-www-form-urlencoded','Origin':'null'})
+        self.assertEqual(status,403); self.assertEqual(body,b'Origin refused')
+        self.app.submit.assert_not_called()
 
     def test_bad_token_and_cross_origin_do_not_start_action(self):
         for token, origin in [('bad',None),('synthetic-token','http://attacker.invalid')]:

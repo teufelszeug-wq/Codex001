@@ -1,0 +1,138 @@
+{
+  "schema": "prism.beta-form-origin-snapshot.v1",
+  "beta_version": "0.1.0b7",
+  "recorded_at_UTC": "2026-12-20T18:24:23.866196+00:00",
+  "recorded_at_JST": "2026-12-21T03:24:23.866196+09:00",
+  "window_label": "20261221-0315 only; actualtimesretained",
+  "base_commit": "83482ac87c879560e501aadd9421ce3593790d33",
+  "base_tree": "7acfad22b660f8f01f35c6f65faff404c8deaf95",
+  "problem": "Actual browser localformPOST had Origin:null because HTMLno-referrer policy; strictorigincheck refused403beforeapp.submit",
+  "before_actual_browser": {
+    "started_at_UTC": "2026-12-20T18:20:56.659619+00:00",
+    "finished_at_UTC": "2026-12-20T18:21:01.648609+00:00",
+    "policy": "no-referrer",
+    "POST_origin": "null",
+    "HTTP_status": 403,
+    "app_submit_calls": 0,
+    "beta_jobs": 0,
+    "new_worker": 0
+  },
+  "change": [
+    "HTMLmeta andHTTPresponse Referrer-Policy:same-origin agree",
+    "same-origin realbrowser form sends exactselfOrigin; cross-originreferrers omitted bypolicy",
+    "Host/exactOrigin/CSRF/contenttype/body/CSP/loopback/privatefield guards unchanged; nullOrigin remainsrejected"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-20T18:24:23.864163+00:00",
+    "count": 388,
+    "SHA256": "9a31e76b19e5c3b87d0c6d4a67a2cc59314a82460588159f32de00f4c773f308",
+    "changed": [
+      "src/prism_beta/app.py",
+      "src/prism_beta/ui.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_ui.py"
+    ]
+  },
+  "focused_tests": {
+    "passed": 50,
+    "new_cases_subset": 2,
+    "UI_subset": 16,
+    "started_at_UTC": "2026-12-20T18:23:05.555027+00:00",
+    "finished_at_UTC": "2026-12-20T18:23:11.973764+00:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-forecast-20261221T0315/pytest-cache"
+    ],
+    "log_SHA256": "4a6638454705f56679714e42cd76dfe92c9e1f7d9a11f173959b1515e21245d0",
+    "regressions": "explicitselfOrigin+validCSRF303 and literalnullOrigin+validCSRF403/noaction; existingmissingOrigincompat/foreignOrigin/badtoken/Host checks retained"
+  },
+  "actual_browser_after": {
+    "started_at_UTC": "2026-12-20T18:23:05.831871+00:00",
+    "finished_at_UTC": "2026-12-20T18:23:29.674065+00:00",
+    "target_JST_date": "2026-12-21",
+    "manual_Origin_injection": false,
+    "HTTP_POST": 303,
+    "browser_Origin": "exact local origin",
+    "saved_listing99": "old saved records redisplayed, not newforecastIDs",
+    "selected_versions": [
+      1,
+      2,
+      3
+    ],
+    "per_version_saved_forecasters": 19,
+    "same_saved_topics": 5,
+    "selection_scope": "saved displays, not new v1/v2/v3 executions nor selectedUPDATE validation",
+    "PC_width": 1440,
+    "mobile_width": 390,
+    "horizontal_overflow": false,
+    "external_requests": 0,
+    "capacity_status": "DEFERRED_INSUFFICIENT_STORAGE",
+    "forecast_execution": "NOT_STARTED",
+    "worker_method_calls": 0,
+    "execute_report_calls": 0,
+    "preflight_execute_true_calls": 0,
+    "same_RAM_job_after_refresh": true,
+    "ephemeral_browser_job_count": 1,
+    "new_forecast_execution_ID_count": 0,
+    "observation": "realmethodwrappers observedcalls; behavior not stubbed andguardsnotbypassed"
+  },
+  "selected_saved_originals": {
+    "files": 4,
+    "bytes_SHA_before_after_equal": true,
+    "all9250_SHA_checked": false
+  },
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_DB_SHA": false,
+    "SQL_queries": 0,
+    "all9250_SHA": false
+  },
+  "capacity": {
+    "free_bytes_at_actual_forecast_UI_gate": 10608640,
+    "required_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "actual_common_daily_runtime": 0,
+  "fresh_fullcards_checked_R": 0,
+  "new_operational_outputs": {
+    "daily_worker": 0,
+    "official_fetch": 0,
+    "fresh_fullcards_R": 0,
+    "model": 0,
+    "forecast_ID": 0,
+    "UPDATE": 0,
+    "DB_updates": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "paper": 0,
+    "original_open_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "current_Dec21_official_targets_and_ledger": "UNVERIFIED_NOT_OBSERVED; no inferencefromsavedsearchorDec20observations",
+  "latest_actual_primary_daily": "Dec20 15:09b3 ordinary70capacityheld/separatebanei12/pre-daymiss70 remain historical; no readd/resolution",
+  "production_certified": false,
+  "performance_validated": false,
+  "continuous7_30_days_certified": false,
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_b6_all6_success_at_JST": "2026-12-20T21:35:50+09:00",
+    "prior_b6_regular_Python": 1611,
+    "prior_b6_native_separate": 337,
+    "prior_b6_Node": 363,
+    "legacy20_separate": true,
+    "legacy_skipped_count": null
+  }
+}

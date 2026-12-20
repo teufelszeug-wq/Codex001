@@ -77,7 +77,7 @@ _CSS = '''
 def _page(title, body):
     return ('<!doctype html><html lang="ja"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<meta name="referrer" content="no-referrer"><title>' + _e(title) + ' · PRISM Beta</title>'
+            '<meta name="referrer" content="same-origin"><title>' + _e(title) + ' · PRISM Beta</title>'
             '<style>' + _CSS + '</style></head><body><header><div class="top">'
             '<a class="brand" href="/">PRISM<small>RACING INTELLIGENCE JOURNAL</small></a>'
             '<div class="top-note"><span class="beta">LOCAL BETA</span>保存済みデータの閲覧<br>正式運用・実購入の認定はありません</div>'

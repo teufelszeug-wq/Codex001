@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from .archive import list_races, race_detail, resolve_asset
 from .ui import render_index, render_race
 
-VERSION = '0.1.0b6'
+VERSION = '0.1.0b7'
 JST = timezone(timedelta(hours=9))
 
 
@@ -175,6 +175,7 @@ def make_server(app, *, host='127.0.0.1', port=8787):
             self.send_header('Content-Type', kind)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
+            self.send_header('Referrer-Policy', 'same-origin')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.end_headers()
