@@ -61,7 +61,7 @@ class TurnSources(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b4', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b5', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 

@@ -28,7 +28,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b4', result.stdout)
+                self.assertIn('0.1.0b5', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
@@ -108,6 +108,89 @@ class Actions(unittest.TestCase):
         with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)):
             self.assertNotIn('PRIVATE', json.dumps(app.status()))
 
+    def test_status_snapshot_serializes_with_job_writer_and_filters_private_fields(self):
+        app = self.app()
+        reader_paused = threading.Event()
+        resume_reader = threading.Event()
+        writer_attempted = threading.Event()
+        writer_mutated = threading.Event()
+        observed, errors = {}, {}
+
+        class PausedJob(dict):
+            def items(self):
+                iterator = iter(super().items())
+                first = next(iterator)
+                if not reader_paused.is_set():
+                    reader_paused.set()
+                    if not resume_reader.wait(5):
+                        raise AssertionError('status reader was not released')
+                yield first
+                yield from iterator
+
+        class ObservedRLock:
+            def __init__(self):
+                self.lock = threading.RLock()
+
+            def __enter__(self):
+                if threading.current_thread() is writer:
+                    acquired = self.lock.acquire(blocking=False)
+                    observed['writer_waited_for_reader'] = not acquired
+                    writer_attempted.set()
+                    if not acquired:
+                        self.lock.acquire()
+                else:
+                    self.lock.acquire()
+                return self
+
+            def __exit__(self, *_):
+                self.lock.release()
+
+        app.lock = ObservedRLock()
+        app.last_job = PausedJob(id='SYNTHETIC-job', status='RUNNING', summary={})
+
+        def read_status():
+            try:
+                observed['initial'] = app.status()
+            except Exception as error:
+                errors['reader'] = type(error).__name__
+
+        def write_job():
+            try:
+                with app.lock:
+                    app.last_job.update(status='INCOMPLETE', summary={'forecast_execution': 'INCOMPLETE'})
+                    app.last_job['_private_report'] = {'stdout': 'SYNTHETIC_PRIVATE_REPORT'}
+                    writer_mutated.set()
+            except Exception as error:
+                errors['writer'] = type(error).__name__
+
+        reader = threading.Thread(target=read_status)
+        writer = threading.Thread(target=write_job)
+        with patch('prism_beta.app.shutil.disk_usage', return_value=SimpleNamespace(free=15_000_000)):
+            reader.start()
+            try:
+                self.assertTrue(reader_paused.wait(5), 'status did not reach the controlled iterator')
+                writer.start()
+                self.assertTrue(writer_attempted.wait(5), 'writer did not attempt the shared lock')
+                self.assertTrue(observed.get('writer_waited_for_reader'))
+                self.assertFalse(writer_mutated.is_set())
+            finally:
+                resume_reader.set()
+                reader.join(5)
+                if writer.ident is not None:
+                    writer.join(5)
+            self.assertFalse(reader.is_alive())
+            self.assertFalse(writer.is_alive())
+            self.assertFalse(errors)
+            self.assertTrue(writer_mutated.is_set())
+            self.assertEqual(observed['initial']['job']['status'], 'RUNNING')
+            self.assertEqual(observed['initial']['job']['summary'], {})
+            final = app.status()
+        self.assertEqual(final['job']['status'], 'INCOMPLETE')
+        self.assertEqual(final['job']['summary'], {'forecast_execution': 'INCOMPLETE'})
+        self.assertNotIn('_private_report', final['job'])
+        self.assertNotIn('SYNTHETIC_PRIVATE_REPORT', json.dumps(observed['initial']))
+        self.assertNotIn('SYNTHETIC_PRIVATE_REPORT', json.dumps(final))
+
     def test_worker_uses_common_preflight_explicit_date_and_mode(self):
         app = self.app(); app.config = {'schema': 'SYNTHETIC'}; app.config_path = Path('/SYNTHETIC/config')
         report = {'preflight': {'readiness': 'READY'}, 'forecast_execution': {'status': 'INCOMPLETE', 'returncode': 1, 'storage_deferred_count': 2}}
@@ -122,7 +205,7 @@ class Actions(unittest.TestCase):
 class Routes(unittest.TestCase):
     def setUp(self):
         self.app = SimpleNamespace(paths={'history': Path('/SYNTHETIC/history'), 'papers': Path('/SYNTHETIC/papers')}, csrf='synthetic-token',
-            status=lambda: {'date': today(), 'beta_version': '0.1.0b4', 'preflight': 'READY', 'free_bytes': 15_000_000,
+            status=lambda: {'date': today(), 'beta_version': '0.1.0b5', 'preflight': 'READY', 'free_bytes': 15_000_000,
                             'required_free_bytes': 40_000_000, 'storage_admitted': False, 'allow_run': True,
                             'csrf': 'synthetic-token', 'job': None, 'production_certified': False},
             submit=Mock(return_value={'id': 'synthetic-job'}))

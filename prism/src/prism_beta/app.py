@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from .archive import list_races, race_detail, resolve_asset
 from .ui import render_index, render_race
 
-VERSION = '0.1.0b4'
+VERSION = '0.1.0b5'
 JST = timezone(timedelta(hours=9))
 
 
@@ -71,11 +71,13 @@ class BetaApp:
     def status(self):
         free = shutil.disk_usage(self.paths['history']).free
         required = self.policy['reserve_bytes'] + self.policy['new_forecast_bytes']
+        with self.lock:
+            job = ({key: value for key, value in self.last_job.items()
+                    if not key.startswith('_')} if self.last_job else None)
         return {'date': today(), 'beta_version': VERSION, 'preflight': 'READY',
                 'free_bytes': free, 'required_free_bytes': required,
                 'storage_admitted': free >= required, 'allow_run': self.allow_run,
-                'csrf': self.csrf, 'job': ({key: value for key, value in self.last_job.items()
-                    if not key.startswith('_')} if self.last_job else None),
+                'csrf': self.csrf, 'job': job,
                 'production_certified': False}
 
     def submit(self, day, mode):
@@ -127,7 +129,8 @@ class BetaApp:
             with self.lock:
                 job.update(status='FAILED', error=type(error).__name__)
         finally:
-            job['finished_at'] = datetime.now(timezone.utc).isoformat()
+            with self.lock:
+                job['finished_at'] = datetime.now(timezone.utc).isoformat()
 
     def detail(self, race_id, version=None):
         detail = race_detail(self.paths['history'], self.paths['papers'], race_id, version=version)
