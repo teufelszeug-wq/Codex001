@@ -28,7 +28,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b3', result.stdout)
+                self.assertIn('0.1.0b4', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
@@ -122,7 +122,7 @@ class Actions(unittest.TestCase):
 class Routes(unittest.TestCase):
     def setUp(self):
         self.app = SimpleNamespace(paths={'history': Path('/SYNTHETIC/history'), 'papers': Path('/SYNTHETIC/papers')}, csrf='synthetic-token',
-            status=lambda: {'date': today(), 'beta_version': '0.1.0b3', 'preflight': 'READY', 'free_bytes': 15_000_000,
+            status=lambda: {'date': today(), 'beta_version': '0.1.0b4', 'preflight': 'READY', 'free_bytes': 15_000_000,
                             'required_free_bytes': 40_000_000, 'storage_admitted': False, 'allow_run': True,
                             'csrf': 'synthetic-token', 'job': None, 'production_certified': False},
             submit=Mock(return_value={'id': 'synthetic-job'}))

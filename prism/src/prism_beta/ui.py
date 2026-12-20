@@ -69,6 +69,8 @@ _CSS = '''
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.7 system-ui,-apple-system,"Noto Sans JP",sans-serif}a{color:#195853;text-underline-offset:3px}a:hover{color:#97652b}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #c6a36c;outline-offset:3px}header{background:var(--green);color:white;border-bottom:4px solid var(--accent)}.top{max-width:1220px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 28px}.brand{font-family:Georgia,serif;letter-spacing:.18em;font-size:30px;color:white;text-decoration:none}.brand small{font:11px system-ui;letter-spacing:.12em;color:#d8e4d9;display:block}.top-note{font-size:12px;color:#d8e4d9;text-align:right}.beta{border:1px solid #9db9aa;border-radius:30px;padding:3px 10px;margin-right:8px;white-space:nowrap}main{max-width:1220px;margin:auto;padding:32px 28px 60px}h1,h2,h3,p{margin-top:0}h1{font-size:30px;line-height:1.4;letter-spacing:.02em;margin-bottom:9px}h2{font-size:22px;line-height:1.5;margin-bottom:15px}h3{font-size:17px}p{margin-bottom:12px}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.15em;color:#64807b;margin-bottom:8px}.lede{color:var(--muted);max-width:800px}.hero{display:flex;align-items:start;justify-content:space-between;gap:24px;margin-bottom:25px}.hero-side{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap}.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:24px;margin-bottom:22px;box-shadow:0 3px 12px #183c3010}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:15px}.panel-heading h2{margin:0}.count{font-family:Georgia,serif;font-size:32px;color:var(--green);line-height:1.2}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}.metric{padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:10px}.metric span{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.metric strong{font-size:22px}.notice{border-left:4px solid var(--accent);background:#f8f1df;padding:16px 19px;border-radius:0 8px 8px 0;margin:20px 0}.notice p:last-child{margin:0}.notice.warning{border-color:#b86743;background:#fff0e5}.notice.good{border-color:#3c7967;background:#e9f3eb}.muted,.meta{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:3px 9px;border:1px solid var(--line);border-radius:5px;background:#f0f4ef;color:#3b5e54;font-size:11px;line-height:1.5;overflow-wrap:anywhere}.badge.warn{background:#fbebd8;border-color:#ead0ad;color:#87521b}.badge.dark{background:var(--green);color:white;border-color:var(--green)}.badge.neutral{background:#edf0f2;color:#56686e}.filters,.run-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.filters label,.run-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:650}.grow{flex:1;min-width:200px}input,select,button{font:inherit;min-height:43px;border:1px solid #bdcdca;border-radius:6px;padding:9px 12px;background:white;color:var(--ink)}input[type=search]{width:100%}button,.button{display:inline-block;border:1px solid var(--green);border-radius:6px;background:var(--green);color:white;cursor:pointer;padding:10px 17px;text-decoration:none;font-size:13px;font-weight:650;min-height:43px}.button.secondary{background:white;color:var(--green)}button:disabled{background:#d8dfda;border-color:#d8dfda;color:#75837b;cursor:not-allowed}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th{color:#6b7d78;font-size:11px;letter-spacing:.04em;font-weight:650;background:#f6f7f2}th,td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}.table-wrap{overflow:auto}td a.race-name{font-size:15px;font-weight:650;text-decoration:none}td small{display:block;color:var(--muted);font-size:11px}.nowrap{white-space:nowrap}.toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:20px}.tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #cbd8d2;margin:25px 0}.tabs a{padding:12px 16px;color:#49665e;text-decoration:none;font-size:13px;font-weight:650;border-bottom:3px solid transparent}.tabs a:hover{border-color:var(--accent);background:#fffefa}section[id]{scroll-margin-top:20px}.forecast{margin-bottom:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden}.forecast>summary{padding:17px 18px;background:#f8f9f4;cursor:pointer;font-weight:650}.forecast>summary .meta{font-weight:400;margin-left:12px}.forecast-body{padding:20px}.picks{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}.pick{border:1px solid var(--line);padding:7px 10px;border-radius:5px;background:#f5f6f0}.pick b{color:#926b2a;margin-right:7px}.tickets{padding:14px 16px;background:#f1f5ed;border-radius:7px}.tickets ul{margin:7px 0;padding-left:22px}.diagnoses td:first-child{font-weight:650;min-width:155px}.diagnoses td:last-child{min-width:250px}.topic{border-top:1px solid var(--line);padding:18px 0}.topic>summary{cursor:pointer;font-size:17px;font-weight:650}.turn{display:grid;grid-template-columns:140px 1fr;gap:16px;padding:15px 0;border-bottom:1px solid #edf0ea}.turn:last-child{border-bottom:0}.speaker{font-size:13px;font-weight:650;color:#365f54}.turn p{white-space:pre-wrap;margin:0;overflow-wrap:anywhere}.papers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.paper{border:1px solid var(--line);border-radius:8px;padding:20px}.paper h3{margin-bottom:9px}.asset-links{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}.asset-links a{border:1px solid var(--line);border-radius:5px;padding:6px 10px;font-size:12px;text-decoration:none}.asset-links a.pdf{background:var(--green);color:white;border-color:var(--green)}.empty{color:#75847d;padding:22px;background:#f6f7f2;border-radius:7px;border:1px dashed #d5ddd6}.text-block{white-space:pre-wrap;overflow-wrap:anywhere}.scope{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}.good-text{color:#27755d}.bad-text{color:var(--red)}.footer{color:#72867c;font-size:12px;margin-top:35px;padding-top:20px;border-top:1px solid #d7e0d8}.back{text-decoration:none;font-size:13px}.version-form{display:flex;align-items:center;gap:8px}.version-form label{font-size:12px;color:var(--muted)}details.provenance{margin-top:18px;font-size:12px;color:var(--muted)}details.provenance summary{cursor:pointer}.job{border-left:4px solid var(--green);padding-left:16px}.result-scope{margin:12px 0 5px;font-size:12px;color:#6b7468}.overflow{overflow-wrap:anywhere}footer a{color:inherit}
 @media(max-width:760px){.top{padding:18px 18px}.brand{font-size:25px}.top-note{font-size:10px;max-width:170px}main{padding:24px 16px 40px}h1{font-size:25px}.hero{display:block}.hero-side{text-align:left;margin-top:12px;white-space:normal}.metrics{gap:7px}.metric{padding:13px 10px}.metric strong{font-size:17px}.metric span{font-size:10px}.panel{padding:18px 15px}.toolbar{align-items:start;flex-direction:column}.papers{grid-template-columns:1fr}.turn{grid-template-columns:1fr;gap:4px}.tabs a{padding:10px 9px;font-size:12px}.forecast-body{padding:15px 12px}.forecast>summary .meta{display:block;margin:4px 0 0}th,td{padding:11px 8px}.run-form label{width:100%}.run-form button{width:100%}.version-form{flex-wrap:wrap}.panel-heading{align-items:start}.count{font-size:25px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.turn-content{min-width:0}.turn-provenance{margin-top:10px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.turn-provenance>summary{cursor:pointer;text-underline-offset:3px}.turn-provenance[open]{background:#f5f7f1;border:1px solid var(--line);border-radius:6px;padding:12px}.turn-provenance h4{font-size:12px;color:#47675b;margin:14px 0 7px}.turn-provenance p{white-space:normal;margin:8px 0}.turn-provenance dl{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:7px 14px;margin:8px 0}.turn-provenance dt,.turn-provenance dd{min-width:0;margin:0;overflow-wrap:anywhere}.turn-provenance dd{white-space:pre-wrap;color:#425a50}.turn-provenance ul{margin:0;padding-left:18px}.turn-provenance .provenance-note{font-size:11px}
+@media(max-width:760px){.turn-provenance dl{grid-template-columns:minmax(0,1fr);gap:3px}.turn-provenance dd{margin-bottom:8px}.turn-provenance[open]{padding:10px}}
 '''
 
 
@@ -228,6 +230,95 @@ def _forecasts(forecast):
     return ''.join(out)
 
 
+_MISSING_PROVENANCE = object()
+_NULL_PROVENANCE_PARENT = object()
+_INVALID_PROVENANCE_PARENT = object()
+
+
+def _saved_provenance_value(value, *, types=(str,)):
+    """Render only the expected saved scalar; never stringify containers."""
+    if value is _MISSING_PROVENANCE:
+        return '未記録（項目なし）'
+    if value is _NULL_PROVENANCE_PARENT:
+        return '未記録（親項目がnull）'
+    if value is _INVALID_PROVENANCE_PARENT:
+        return '型が不正（親項目がobjectではありません）'
+    if value is None:
+        return '未記録（null）'
+    if type(value) not in types:
+        return '型が不正（保存値は表示しません）'
+    if value == '':
+        return '空文字（保存値）'
+    return _e(value)
+
+
+def _saved_provenance_field(turn, *path):
+    value = turn
+    for name in path:
+        if value is _MISSING_PROVENANCE:
+            return value
+        if value is None:
+            return _NULL_PROVENANCE_PARENT
+        if not isinstance(value, dict):
+            return _INVALID_PROVENANCE_PARENT
+        value = value.get(name, _MISSING_PROVENANCE)
+    return value
+
+
+def _saved_id_set(value):
+    if value is None or value is _MISSING_PROVENANCE or value is _NULL_PROVENANCE_PARENT or value is _INVALID_PROVENANCE_PARENT:
+        return _saved_provenance_value(value)
+    if not isinstance(value, list):
+        return '型が不正（一覧ではありません）'
+    if not value:
+        return '空の一覧（保存値）'
+    return '<ul>' + ''.join('<li>' + _saved_provenance_value(item) + '</li>' for item in value) + '</ul>'
+
+
+def _turn_provenance(turn):
+    """Disclose this turn's saved fields without registry lookups or inference."""
+    out = ['<details class="turn-provenance"><summary>発言の保存出典</summary>'
+           '<p class="provenance-note">当時の保存値です。現在のNotion設定、新しい取得・検証、学習や採用を示しません。'
+           '欠落したID・時刻・出典は補完していません。URLも保存文字列として表示します。</p><dl>']
+
+    def row(label, *path, types=(str,)):
+        out.append('<dt>' + _e(label) + '</dt><dd>'
+                   + _saved_provenance_value(_saved_provenance_field(turn, *path), types=types) + '</dd>')
+
+    row('発言ID', 'turn_id', types=(str, int))
+    row('発言者ID', 'speaker_id')
+    row('人物ID', 'character_id')
+    row('発言の生成方式', 'generation_mode')
+    row('発言に保存された実行ID', 'execution_id')
+    out.append('</dl><h4>人物設定の保存出典</h4><dl>')
+    row('登録ページURL（保存文字列）', 'character_provenance', 'canonical_page_url')
+    row('設定版', 'character_provenance', 'settings_version', types=(str, int))
+    row('プロフィール状態', 'character_provenance', 'profile_status')
+    row('口調設定の確認状態（保存値）', 'character_provenance', 'voice_status')
+    row('プロフィール出典確認時刻', 'character_provenance', 'profile_snapshot', 'source_checked_at')
+    row('役割情報の取得時刻', 'character_provenance', 'role_snapshot', 'captured_at')
+    row('運用契約版', 'character_provenance', 'operational_contract', 'version', types=(str, int))
+    row('出典へのアクセス方式', 'character_provenance', 'source_access', 'mode')
+    row('ライブ取得状態（保存値）', 'character_provenance', 'source_access', 'live_status')
+    row('アクセス状態の観測時刻', 'character_provenance', 'source_access', 'observed_at')
+    out.append('</dl><h4>一次予想との保存関係</h4><dl>')
+    row('根拠の種別', 'evidence_basis', 'kind')
+    row('一次予想SHA256', 'evidence_basis', 'initial_sha256')
+    row('一次予想の保存時刻', 'evidence_basis', 'initial_saved_at')
+    row('直接参照の一次予想実行ID', 'evidence_basis', 'initial_execution_id')
+    row('出典範囲（保存値）', 'evidence_basis', 'source_scope')
+    out.append('<dt>記録された一次予想ID集合（保存値）</dt><dd>'
+               + _saved_id_set(_saved_provenance_field(turn, 'evidence_basis', 'source_initial_execution_ids'))
+               + '</dd></dl>')
+    source_scope = _saved_provenance_field(turn, 'evidence_basis', 'source_scope')
+    if isinstance(source_scope, str) and source_scope == 'INITIAL_PANEL_CONTEXT':
+        out.append('<p class="provenance-note">INITIAL_PANEL_CONTEXTのID集合は文脈の入力集合です。'
+                   'この発言の直接参照IDや予想の採用を示しません。</p>')
+    out.append('<p class="provenance-note">ID集合と直接参照IDは別の保存項目です。'
+               '直接参照IDがnull・欠落の場合に、一覧からIDを割り当てません。</p></details>')
+    return ''.join(out)
+
+
 def _discussion(roundtable):
     roundtable = _dict(roundtable)
     topics = _list(roundtable.get('topics'))
@@ -245,7 +336,8 @@ def _discussion(roundtable):
         for turn in turns:
             turn = _dict(turn)
             out.append('<div class="turn"><div class="speaker">' + _e(turn.get('name') or turn.get('speaker_id'))
-                       + '</div><p>' + _e(turn.get('text')) + '</p></div>')
+                       + '</div><div class="turn-content"><p class="speech">' + _e(turn.get('text')) + '</p>'
+                       + _turn_provenance(turn) + '</div></div>')
         out.append('</details>')
     if mode:
         out.append('<details class="provenance"><summary>生成方式の保存記録</summary><p>' + _e(mode) + '</p></details>')

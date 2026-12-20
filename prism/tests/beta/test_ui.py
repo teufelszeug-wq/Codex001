@@ -15,9 +15,53 @@ class Tags(HTMLParser):
         self.items.append((tag, dict(attrs)))
 
 
+class TurnSources(HTMLParser):
+    """Read the visible saved-field rows independently of their HTML layout."""
+    def __init__(self, text):
+        super().__init__()
+        self.disclosures = []
+        self.speeches = []
+        self.current = None
+        self.collect = None
+        self.buffer = []
+        self.key = None
+        self.speech = None
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'details' and attrs.get('class') == 'turn-provenance':
+            self.current = {'rows': {}, 'open': 'open' in attrs}
+        elif self.current is not None and tag in {'dt', 'dd'}:
+            self.collect, self.buffer = tag, []
+        if tag == 'p' and attrs.get('class') == 'speech':
+            self.speech = []
+
+    def handle_data(self, text):
+        if self.collect:
+            self.buffer.append(text)
+        if self.speech is not None:
+            self.speech.append(text)
+
+    def handle_endtag(self, tag):
+        if tag == self.collect:
+            value = ''.join(self.buffer)
+            if tag == 'dt':
+                self.key = value
+            else:
+                self.current['rows'][self.key] = value
+            self.collect = None
+        if tag == 'details' and self.current is not None:
+            self.disclosures.append(self.current)
+            self.current = None
+        if tag == 'p' and self.speech is not None:
+            self.speeches.append(''.join(self.speech))
+            self.speech = None
+
+
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b3', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b4', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -193,6 +237,118 @@ class BetaUITest(unittest.TestCase):
         self.assertIn('保存済み一次・座談会・FINALの整合確認', page)
         self.assertIn('更新版の確認済みを意味しません', page)
         self.assertIn('公式原文の再取得・再検証は行いません', page)
+
+    def source_detail(self, turn):
+        detail = self.detail()
+        detail['roundtable'] = {'mode': 'PROGRAM_ASSEMBLED', 'topics': [{'title': '保存議題', 'turns': [turn]}]}
+        return detail
+
+    def test_legacy_turn_keeps_direct_ids_cache_times_and_original_speech_separate(self):
+        text = ' 保存原文の先頭\n二行目  末尾 '
+        turn = {'turn_id': 7, 'name': '保存発言者', 'speaker_id': 'SPEAKER-OLD',
+                'character_id': 'CHARACTER-OLD', 'generation_mode': 'PROGRAM_ASSEMBLED',
+                'execution_id': 'legacy-turn-execution', 'text': text,
+                'character_provenance': {'canonical_page_url': 'https://www.notion.so/saved-page',
+                    'settings_version': 'settings-old', 'profile_status': 'SAVED_PROFILE', 'voice_status': 'UNVERIFIED',
+                    'profile_snapshot': {'source_checked_at': '2026-11-22T16:23:33.395Z'},
+                    'role_snapshot': {'captured_at': '2026-11-22T16:24:00+00:00'},
+                    'operational_contract': {'version': 'contract-old'},
+                    'source_access': {'mode': 'CACHE', 'live_status': 'UNAUTHORIZED', 'observed_at': None}},
+                'evidence_basis': {'kind': 'INITIAL_FORECAST', 'initial_sha256': 'a' * 64,
+                    'initial_saved_at': '2026-12-11T03:00:00+09:00', 'initial_execution_id': 'legacy-initial-direct'}}
+        page = render_race(self.source_detail(turn))
+        parsed = TurnSources(page)
+        self.assertEqual(parsed.speeches, [text])
+        self.assertEqual(len(parsed.disclosures), 1)
+        self.assertFalse(parsed.disclosures[0]['open'])
+        rows = parsed.disclosures[0]['rows']
+        self.assertEqual(rows['発言に保存された実行ID'], 'legacy-turn-execution')
+        self.assertEqual(rows['直接参照の一次予想実行ID'], 'legacy-initial-direct')
+        self.assertEqual(rows['プロフィール出典確認時刻'], '2026-11-22T16:23:33.395Z')
+        self.assertEqual(rows['役割情報の取得時刻'], '2026-11-22T16:24:00+00:00')
+        self.assertEqual(rows['アクセス状態の観測時刻'], '未記録（null）')
+        self.assertEqual(rows['登録ページURL（保存文字列）'], 'https://www.notion.so/saved-page')
+        self.assertEqual(rows['発言の生成方式'], 'PROGRAM_ASSEMBLED')
+        self.assertIn('プログラムが構成した座談会', page)
+        self.assertIn('現在のNotion設定、新しい取得・検証、学習や採用を示しません', page)
+        self.assertFalse(any(attrs.get('href', '').startswith('https:') for tag, attrs in Tags(page).items))
+
+    def test_legacy_null_direct_id_and_absent_context_are_not_backfilled(self):
+        turn = {'turn_id': 8, 'name': '編集発言', 'text': '編集原文を維持。',
+                'generation_mode': 'PROGRAM_ASSEMBLED',
+                'character_provenance': {'source_access': {'mode': 'CACHE', 'live_status': 'UNAUTHORIZED', 'observed_at': None}},
+                'evidence_basis': {'kind': 'EDITORIAL', 'initial_execution_id': None}}
+        page = render_race(self.source_detail(turn))
+        parsed = TurnSources(page)
+        rows = parsed.disclosures[0]['rows']
+        self.assertEqual(parsed.speeches, ['編集原文を維持。'])
+        self.assertEqual(rows['発言に保存された実行ID'], '未記録（項目なし）')
+        self.assertEqual(rows['直接参照の一次予想実行ID'], '未記録（null）')
+        self.assertEqual(rows['出典範囲（保存値）'], '未記録（項目なし）')
+        self.assertEqual(rows['記録された一次予想ID集合（保存値）'], '未記録（項目なし）')
+        self.assertEqual(rows['プロフィール出典確認時刻'], '未記録（項目なし）')
+        self.assertEqual(rows['アクセス状態の観測時刻'], '未記録（null）')
+        self.assertNotIn('INITIAL_PANEL_CONTEXT', page)
+        self.assertNotIn('legacy-turn-execution', page)
+
+    def test_modern_panel_context_does_not_become_a_direct_id_or_adoption(self):
+        turn = {'turn_id': 'turn-modern', 'name': '文脈参照の発言者', 'text': '保存された文脈発言。',
+                'generation_mode': 'INDEPENDENT_LLM', 'execution_id': 'modern-turn-execution',
+                'evidence_basis': {'kind': 'INITIAL_PANEL', 'initial_execution_id': None,
+                    'source_scope': 'INITIAL_PANEL_CONTEXT',
+                    'source_initial_execution_ids': ['context-initial-A', 'context-initial-B']}}
+        page = render_race(self.source_detail(turn))
+        parsed = TurnSources(page)
+        rows = parsed.disclosures[0]['rows']
+        self.assertEqual(parsed.speeches, ['保存された文脈発言。'])
+        self.assertEqual(rows['発言の生成方式'], 'INDEPENDENT_LLM')
+        self.assertEqual(rows['発言に保存された実行ID'], 'modern-turn-execution')
+        self.assertEqual(rows['直接参照の一次予想実行ID'], '未記録（null）')
+        self.assertEqual(rows['出典範囲（保存値）'], 'INITIAL_PANEL_CONTEXT')
+        self.assertIn('context-initial-A', rows['記録された一次予想ID集合（保存値）'])
+        self.assertIn('context-initial-B', rows['記録された一次予想ID集合（保存値）'])
+        self.assertIn('この発言の直接参照IDや予想の採用を示しません', page)
+        self.assertIn('一覧からIDを割り当てません', page)
+        turn['evidence_basis'].update(source_scope='SPEAKER_FORECAST', initial_execution_id='saved-direct-A',
+                                     source_initial_execution_ids=['saved-direct-A'])
+        direct_page = render_race(self.source_detail(turn))
+        direct_rows = TurnSources(direct_page).disclosures[0]['rows']
+        self.assertEqual(direct_rows['直接参照の一次予想実行ID'], 'saved-direct-A')
+        self.assertEqual(direct_rows['出典範囲（保存値）'], 'SPEAKER_FORECAST')
+        self.assertEqual(direct_rows['記録された一次予想ID集合（保存値）'], 'saved-direct-A')
+        self.assertNotIn('文脈の入力集合です', direct_page)
+
+    def test_turn_provenance_rejects_malformed_containers_and_escapes_scalar_urls(self):
+        attack = '<script src="https://bad.example/x"></script><img src=x onerror=alert(1)>'
+        turn = {'name': '保存名', 'text': '本文は変更しません。', 'turn_id': {'hidden': 'DO_NOT_SHOW_TURN_OBJECT'},
+                'speaker_id': ['DO_NOT_SHOW_SPEAKER_LIST'], 'character_id': attack,
+                'generation_mode': True, 'execution_id': ['DO_NOT_SHOW_TURN_ID'],
+                'character_provenance': {'canonical_page_url': 'https://bad.example/' + attack,
+                    'settings_version': {'private': 'DO_NOT_SHOW_VERSION'}, 'profile_status': attack,
+                    'voice_status': False, 'profile_snapshot': ['DO_NOT_SHOW_PROFILE'], 'role_snapshot': None,
+                    'operational_contract': False, 'unknown_field': 'DO_NOT_SHOW_UNKNOWN',
+                    'source_access': {'mode': attack, 'live_status': ['DO_NOT_SHOW_LIVE'], 'observed_at': attack}},
+                'evidence_basis': {'kind': ['DO_NOT_SHOW_KIND'], 'initial_sha256': {'x': 'DO_NOT_SHOW_SHA'},
+                    'initial_saved_at': attack, 'initial_execution_id': {'x': 'DO_NOT_SHOW_DIRECT'},
+                    'source_scope': 'INITIAL_PANEL_CONTEXT',
+                    'source_initial_execution_ids': [attack, {'x': 'DO_NOT_SHOW_CONTEXT'}, None, True]}}
+        page = render_race(self.source_detail(turn))
+        rows = TurnSources(page).disclosures[0]['rows']
+        self.assertEqual(rows['発言ID'], '型が不正（保存値は表示しません）')
+        self.assertEqual(rows['発言の生成方式'], '型が不正（保存値は表示しません）')
+        self.assertEqual(rows['プロフィール出典確認時刻'], '型が不正（親項目がobjectではありません）')
+        self.assertEqual(rows['役割情報の取得時刻'], '未記録（親項目がnull）')
+        self.assertEqual(rows['直接参照の一次予想実行ID'], '型が不正（保存値は表示しません）')
+        self.assertEqual(rows['登録ページURL（保存文字列）'], 'https://bad.example/' + attack)
+        self.assertIn('未記録（null）', rows['記録された一次予想ID集合（保存値）'])
+        self.assertNotIn('DO_NOT_SHOW_', page)
+        self.assertIn('&lt;script', page)
+        for tag, attrs in Tags(page).items:
+            self.assertNotIn(tag, {'script', 'img', 'iframe'})
+            self.assertFalse(any(key.startswith('on') for key in attrs))
+            for key in ('href', 'src', 'action'):
+                if key in attrs:
+                    self.assertTrue(attrs[key].startswith(('/', '#')), (tag, attrs))
 
 
 if __name__ == '__main__':
