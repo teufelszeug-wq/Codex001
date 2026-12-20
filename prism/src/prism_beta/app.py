@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 from .archive import list_races, race_detail, resolve_asset
 from .ui import render_index, render_race
 
-VERSION = '0.1.0b5'
+VERSION = '0.1.0b6'
 JST = timezone(timedelta(hours=9))
 
 

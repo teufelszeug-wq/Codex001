@@ -1,0 +1,124 @@
+{
+  "schema": "prism.beta-paper-stage-snapshot.v1",
+  "beta_version": "0.1.0b6",
+  "recorded_at_UTC": "2026-12-20T12:31:46.531688+00:00",
+  "recorded_at_JST": "2026-12-20T21:31:46.531688+09:00",
+  "base_commit": "350e873f4f8e0efdeb58304046bd3df742b10dc5",
+  "base_tree": "9340b9a8df8cf35ea3b6662edd7c0176791d9a3b",
+  "problem": "Saved declaration-preview paper has forecast_version null and DECLARATIONS_PREVIEW stage; UI omitted stage and rendered blank version",
+  "before_reproduction": {
+    "real_saved_preview": true,
+    "blank_version_confirmed": true,
+    "missing_stage_confirmed": true,
+    "UI_source_SHA256": "bc74d2f08c5bc963b7d11fb35c853ce61faa2b2788616547faf601880089ef57",
+    "scope": "saved preview metadata only, not new publication or dialogue"
+  },
+  "change": [
+    "show saved printed forecast stage separately from numberedversion",
+    "declaration preview explicitly has no numbered forecast version",
+    "missing/null/malformed/unrecognized stage remains UNVERIFIED without inference from selected FINAL or publication status",
+    "keep existing asset routes/bytes/signoff/publication ledger untouched"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-20T12:31:08.506379+00:00",
+    "count": 388,
+    "sha256": "d57888920c356f7b8375e1ccda09f854f761482a9db80c1ed8629ed3c62abded",
+    "changed": [
+      "src/prism_beta/app.py",
+      "src/prism_beta/ui.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_ui.py"
+    ],
+    "base_HEAD": "350e873f4f8e0efdeb58304046bd3df742b10dc5"
+  },
+  "focused_tests": {
+    "passed": 48,
+    "new_cases_subset": 2,
+    "UI_cases_subset": 16,
+    "started_at_UTC": "2026-12-20T12:30:50.984607+00:00",
+    "finished_at_UTC": "2026-12-20T12:30:55.718245+00:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-paper-20261220T2126/pytest-cache"
+    ],
+    "log_SHA256": "ae54929487812d9a297ff8c2c8082a376e72e9c16b7bdd8d50bb8239ca159d0e"
+  },
+  "actual_browser": {
+    "started_at_UTC": "2026-12-20T12:30:52.368691+00:00",
+    "finished_at_UTC": "2026-12-20T12:31:00.949462+00:00",
+    "preview_selected_version": 2,
+    "preview_paper_version": null,
+    "preview_paper_stage": "DECLARATIONS_PREVIEW",
+    "desktop_width": 1440,
+    "mobile_width": 390,
+    "horizontal_overflow": false,
+    "numbered_paper_v2_FINAL": true,
+    "PNG_pages_rendered": 7,
+    "external_requests": 0,
+    "scope": "existing saved paper display in beta; not publication signoff or new open receipt"
+  },
+  "HTTP_existing_assets": {
+    "PDF": 1,
+    "PNG": 7,
+    "bytes_SHA_equal": true,
+    "start": "2026-12-20T12:28:16.858269+00:00",
+    "finish": "2026-12-20T12:28:19.039931+00:00"
+  },
+  "selected_preview_originals_before_after": {
+    "files": 10,
+    "bytes_SHA_equal": true,
+    "whole9250_SHA_checked": false
+  },
+  "actual_daily_runtime": 0,
+  "fresh_fullcards_checked_R": 0,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "model": 0,
+    "ID": 0,
+    "DBwrite": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "article": 0,
+    "paper": 0,
+    "original_open_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_DB_SHA": false,
+    "SQL_queries": 0,
+    "all9250_SHA": false
+  },
+  "capacity": {
+    "observed_at_JST": "2026-12-20T21:27:17.699617+09:00",
+    "free_bytes": 11108352,
+    "forecast_required_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "latest_primary_daily_scope": "Dec20 15:09b3 ordinary70 capacityheld/separatebanei12/currentday70pre-day misses remain historical; new additiveCritical delta UNVERIFIED; no repeat writer or recount",
+  "production_certified": false,
+  "performance_validated": false,
+  "continuous7_30_days_certified": false,
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_b5_all6_success_observed_JST": "2026-12-20T15:50:30+09:00",
+    "prior_regular_Python": 1609,
+    "prior_native_subtests_separate": 337,
+    "prior_Node": 363,
+    "legacy20_separate": true,
+    "legacy_skipped_count": null
+  }
+}

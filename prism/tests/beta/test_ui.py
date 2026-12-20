@@ -61,7 +61,7 @@ class TurnSources(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b5', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b6', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -170,6 +170,57 @@ class BetaUITest(unittest.TestCase):
         self.assertIn('予想SHA256：未記録', page)
         self.assertNotIn('<strong>予想時の見送り理由</strong>', page)
         self.assertNotIn('採用済み', page)
+
+    def test_declaration_preview_paper_explains_unnumbered_saved_stage(self):
+        detail = self.detail()
+        detail['papers'][0].update(status='PROVISIONAL_PUBLISHED', forecast_version=None,
+                                   forecast_phase='DECLARATIONS_PREVIEW')
+        page = render_race(detail)
+        paper = page.split('<section id="papers"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('保存予想版：番号付き予想版なし（出走登録段階）', paper)
+        self.assertIn('予想段階：出走登録段階のプレビュー', paper)
+        self.assertIn('暫定版を発行済み', paper)
+        self.assertNotIn('保存予想版：v2', paper)
+        self.assertNotIn('最終予想', paper)
+        self.assertEqual([attrs['href'] for tag, attrs in Tags(paper).items if tag == 'a'],
+                         ['/asset?token=safe-token', '/asset?token=page-token'])
+        self.assertIsNone(detail['papers'][0]['forecast_version'])
+
+    def test_paper_unknown_fields_stay_explicit_and_numbered_stages_use_saved_values(self):
+        detail = self.detail()
+        base = dict(detail['papers'][0])
+        base.pop('forecast_version')
+        unknown = ({}, {'forecast_version': None, 'forecast_phase': None},
+                   {'forecast_version': [2], 'forecast_phase': {'phase': 'FINAL'}},
+                   {'forecast_version': True, 'forecast_phase': 'FUTURE_FINAL'},
+                   {'forecast_version': 0, 'forecast_phase': []})
+        for fields in unknown:
+            detail['papers'] = [dict(base, **fields)]
+            paper = render_race(detail).split('<section id="papers"', 1)[1].split('</section>', 1)[0]
+            self.assertIn('保存予想版：未確認', paper)
+            self.assertIn('予想段階：未確認', paper)
+            self.assertNotIn('番号付き予想版なし', paper)
+            self.assertNotIn('最終予想', paper)
+        for version, phase, label in ((1, 'INITIAL', '一次予想'), (2, 'FINAL', '最終予想'),
+                                      (3, 'UPDATE', '更新予想')):
+            detail['papers'] = [dict(base, forecast_version=version, forecast_phase=phase)]
+            paper = render_race(detail).split('<section id="papers"', 1)[1].split('</section>', 1)[0]
+            self.assertIn('保存予想版：v' + str(version), paper)
+            self.assertIn('予想段階：' + label, paper)
+        detail['papers'] = [dict(base, forecast_version=2, forecast_phase=None)]
+        paper = render_race(detail).split('<section id="papers"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('保存予想版：v2', paper)
+        self.assertIn('予想段階：未確認', paper)
+        self.assertNotIn('最終予想', paper)
+        detail['papers'] = [dict(base, version=4, forecast_phase='UPDATE')]
+        paper = render_race(detail).split('<section id="papers"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('保存予想版：v4', paper)
+        self.assertIn('予想段階：更新予想', paper)
+        detail['papers'] = [dict(base, version=4, forecast_version=None, forecast_phase='<img src=x>')]
+        paper = render_race(detail).split('<section id="papers"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('保存予想版：未確認', paper)
+        self.assertIn('予想段階：未確認', paper)
+        self.assertNotIn('<img', paper)
 
     def test_untrusted_text_and_tokens_cannot_create_markup_or_external_urls(self):
         detail = self.detail()

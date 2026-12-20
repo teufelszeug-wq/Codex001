@@ -348,13 +348,24 @@ def _papers(papers):
     papers = _list(papers)
     if not papers:
         return _empty('保存済み新聞はありません。未発行を発行済みとして扱いません。')
+    phase_labels = {'INITIAL': '一次予想', 'PRELIMINARY': '一次予想', 'FINAL': '最終予想',
+                    'UPDATE': '更新予想', 'DECLARATIONS_PREVIEW': '出走登録段階のプレビュー'}
     out = ['<p class="muted">発行状態・版・刊行時刻をそれぞれ確認してください。PDF / PNG は保存済み原本を開きます。</p><div class="papers">']
     for index, paper in enumerate(papers):
         paper = _dict(paper)
+        phase = paper.get('forecast_phase')
+        phase_text = phase_labels.get(phase, '未確認') if isinstance(phase, str) else '未確認'
+        version = paper.get('forecast_version', paper.get('version'))
+        if type(version) is int and version > 0:
+            version_text = 'v' + str(version)
+        elif version is None and phase == 'DECLARATIONS_PREVIEW':
+            version_text = '番号付き予想版なし（出走登録段階）'
+        else:
+            version_text = '未確認'
         out.append('<article class="paper"><h3>新聞 ' + str(index + 1) + ' <span class="meta">'
                    + _e(paper.get('pages', '—')) + ' 面</span></h3>' + _badge(paper.get('status', '状態未記録')))
         out.append('<p class="meta">刊行版：' + _e(paper.get('edition') or '未記録')
-                   + '<br>保存予想版：' + _e(paper.get('forecast_version', paper.get('version', '未記録')))
+                   + '<br>保存予想版：' + _e(version_text) + '<br>予想段階：' + _e(phase_text)
                    + '<br>刊行：' + _time(paper.get('published_at') or '未刊行') + '<br>予想保存：' + _time(paper.get('forecast_saved_at'))
                    + '<br>刊行区分：' + _e(_label(paper.get('newspaper_window') or '未記録')) + '</p><div class="asset-links">')
         for artifact in _list(paper.get('artifacts')):
