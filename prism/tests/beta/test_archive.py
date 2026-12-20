@@ -95,6 +95,40 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             race_detail(self.history, self.papers, self.race, version=4)
 
+    def test_reviews_preserve_each_saved_version_provenance_without_adoption_or_backfill(self):
+        expected = {}
+        for version, source, normalization in ((2, "c" * 64, 1), (3, "d" * 64, 2)):
+            review = {"schema": "prism.post_race_review/v1", "race_id": self.race,
+                      "forecast_version": version, "forecast_sha256": str(version) * 64,
+                      "result_source_sha256": source, "result_normalization_version": normalization,
+                      "forecasters": [{"forecaster_id": f"specialist-{i}", "name": f"担当{i}",
+                          "execution_id": f"SYNTHETIC-v{version}-{i}",
+                          "top_pick_result": None if i % 2 else {"horse_no": 1, "horse_name": "合成馬", "finish": version},
+                          "winners": [{"horse_no": 2, "horse_name": "合成勝馬", "mark": "△", "score": 70 + version}],
+                          "skip_reason": f"v{version}予想時の見送り理由" if i % 2 else None,
+                          "stake_yen": 0 if i % 2 else 100, "payout_yen": 0, "profit_yen": 0 if i % 2 else -100}
+                         for i in range(19)]}
+            if version == 2:
+                review["reviewed_at"] = "2030-11-15T16:00:00+09:00"
+            expected[version] = review
+            self.write(self.folder / f"post-race-review-v{version}-test.json", review)
+        self.write(self.folder / "learning-feedback-v3-test.json", {"adopted": True, "candidate": "NOT_A_SAVED_REVIEW"})
+        before = self.snapshot()
+        detail = race_detail(self.history, self.papers, self.race, version=2)
+        self.assertEqual(detail["selected_version"], 2)
+        reviews = {review["forecast_version"]: review for review in detail["reviews"]}
+        self.assertEqual(set(reviews), {2, 3})
+        for version, saved in expected.items():
+            displayed = reviews[version]
+            for field in ("forecast_sha256", "result_source_sha256", "result_normalization_version", "forecasters"):
+                self.assertEqual(displayed[field], saved[field])
+            self.assertEqual(displayed["verification"], "SAVED_CLAIM_ONLY")
+            self.assertNotIn("adopted", displayed)
+            self.assertNotIn("candidate", displayed)
+        self.assertNotIn("reviewed_at", reviews[3])
+        self.assertIsNone(reviews[2]["forecasters"][1]["top_pick_result"])
+        self.assertEqual(self.snapshot(), before)
+
     def test_saved_claims_are_not_promoted_to_verified_contract_or_source(self):
         detail = race_detail(self.history, self.papers, self.race)
         self.assertEqual(detail["verification"]["saved_contract"], "NOT_CHECKED")

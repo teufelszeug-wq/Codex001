@@ -309,6 +309,63 @@ def _settlements(settlements, names=None):
     return ''.join(out)
 
 
+def _reviews(reviews, names=None):
+    reviews = _list(reviews)
+    names = names or {}
+    if not reviews:
+        return _empty('このレースの振り返りは保存されていません。結果や学習内容を補完しません。')
+    out = ['<p class="muted">予想版ごとの保存済み振り返りです。本命の結果と勝ち馬への予想時評価を確認できます。'
+           'この画面で新しく精算・学習・規則の採用を行っていません。公式結果の再取得・再検証も行いません。</p>']
+    for review in reviews:
+        review = _dict(review)
+        out.append('<article class="scope"><h3>予想版 ' + _e(review.get('forecast_version') or '未記録')
+                   + ' の振り返り</h3><p class="meta">保存日時：' + _time(review.get('reviewed_at')) + '</p>')
+        people = _list(review.get('forecasters'))
+        if not people:
+            out.append(_empty('担当別の振り返りは記録されていません。'))
+        for person in people:
+            person = _dict(person)
+            identifier = person.get('forecaster_id')
+            saved_name = names.get(identifier) if isinstance(identifier, str) else None
+            name = person.get('name') or saved_name or identifier or '担当名未記録'
+            out.append('<details class="forecast review"><summary>' + _e(name)
+                       + '<span class="meta">仮想収支 ' + _money(person.get('profit_yen'))
+                       + '</span></summary><div class="forecast-body">')
+            out.append('<p>仮想投資 ' + _money(person.get('stake_yen')) + ' ／ 払戻 '
+                       + _money(person.get('payout_yen')) + ' ／ 収支 ' + _money(person.get('profit_yen')) + '</p>')
+            top = _dict(person.get('top_pick_result'))
+            if top:
+                out.append('<p><strong>本命の結果（保存値）</strong><br>' + _e(top.get('horse_no')) + ' '
+                           + _e(top.get('horse_name')) + ' ／ 着順：' + _e(top.get('finish') or '未記録')
+                           + ' ／ 状態：' + _e(top.get('status') or '未記録') + '</p>')
+            else:
+                out.append(_empty('本命の結果は記録されていません。見送りや着順を推定しません。'))
+            winners = _list(person.get('winners'))
+            if winners:
+                out.append('<p><strong>勝ち馬への予想時評価（保存値）</strong></p><ul>')
+                for winner in winners:
+                    winner = _dict(winner)
+                    score = winner.get('score')
+                    out.append('<li>' + _e(winner.get('horse_no')) + ' ' + _e(winner.get('horse_name'))
+                               + ' ／ 印：' + _e(winner.get('mark') or '印の記録なし') + ' ／ 評価：'
+                               + _e(score if score is not None else '未記録') + '</li>')
+                out.append('</ul>')
+            else:
+                out.append(_empty('勝ち馬への予想時評価は記録されていません。'))
+            if person.get('skip_reason'):
+                out.append('<p><strong>予想時の見送り理由</strong></p><p class="text-block">'
+                           + _e(person['skip_reason']) + '</p>')
+            out.append('<details class="provenance"><summary>根拠予想の保存記録</summary><p class="overflow">担当ID：'
+                       + _e(identifier or '未記録') + '<br>実行ID：' + _e(person.get('execution_id') or '未記録')
+                       + '</p></details></div></details>')
+        out.append('<details class="provenance"><summary>この振り返りの保存出典</summary>')
+        for key, label in [('forecast_sha256', '予想SHA256'), ('result_source_sha256', '結果原文SHA256'),
+                           ('result_normalization_version', '結果正規化版')]:
+            out.append('<p class="overflow">' + label + '：' + _e(review.get(key) or '未記録') + '</p>')
+        out.append('<p>保存された出典の記載です。この閲覧で出典の再照合や候補の採用は行いません。</p></details></article>')
+    return ''.join(out)
+
+
 def render_race(detail):
     """Render only archive-provided content; preserve explicit selected versions."""
     detail = _dict(detail)
@@ -333,13 +390,14 @@ def render_race(detail):
     body += '<details class="provenance"><summary>保存記録の確認範囲</summary><p>一次・座談会・最終予想：' + _e(_label(contract)) + '</p>'
     body += '<p>整合確認の対象は保存済みの一次予想・座談会・v2 FINALです。現在選択中の版が更新予想でも、更新版の確認済みを意味しません。</p>'
     body += '<p>公式原文の最新性：保存記録の記載のみ。この閲覧で公式原文の再取得・再検証は行いません。</p></details>'
-    body += '<nav class="tabs" aria-label="レース詳細"><a href="#forecasts">予想・全頭診断</a><a href="#roundtable">座談会全文</a><a href="#papers">新聞</a><a href="#settlements">仮想精算</a></nav>'
+    body += '<nav class="tabs" aria-label="レース詳細"><a href="#forecasts">予想・全頭診断</a><a href="#roundtable">座談会全文</a><a href="#papers">新聞</a><a href="#settlements">仮想精算</a><a href="#reviews">振り返り</a></nav>'
     body += '<section id="forecasts" class="panel"><h2>担当別予想と全頭診断</h2>' + _forecasts(forecast) + '</section>'
     body += '<section id="roundtable" class="panel"><h2>編集座談会</h2>' + _discussion(detail.get('roundtable')) + '</section>'
     body += '<section id="papers" class="panel"><h2>保存済み新聞</h2>' + _papers(detail.get('papers')) + '</section>'
     names = {row.get('forecaster_id'): row.get('display_name') for row in _list(forecast.get('records'))
              if isinstance(row, dict) and row.get('display_name')}
     body += '<section id="settlements" class="panel"><h2>仮想精算</h2>' + _settlements(detail.get('settlements'), names) + '</section>'
+    body += '<section id="reviews" class="panel"><h2>保存済み振り返り</h2>' + _reviews(detail.get('reviews'), names) + '</section>'
     if detail.get('errors'):
         body += '<div class="notice warning"><strong>一部の保存記録を確認できませんでした</strong><p>表示できない記録は補完せず、未確認のまま保持しています。</p></div>'
     return _page(detail.get('race_name') or race_id or 'レース詳細', body)

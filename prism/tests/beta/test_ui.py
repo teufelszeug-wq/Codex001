@@ -17,7 +17,7 @@ class Tags(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b1', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b2', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -81,12 +81,61 @@ class BetaUITest(unittest.TestCase):
         self.assertIn('300円', page)
         self.assertNotIn('合計利益', page)
 
+    def test_saved_reviews_keep_all_people_versions_and_original_attribution(self):
+        detail = self.detail()
+        detail['reviews'] = [
+            {'forecast_version': version, 'reviewed_at': '2026-12-06T06:00:00+00:00',
+             'forecast_sha256': str(version) * 64, 'result_source_sha256': 'a' * 64,
+             'result_normalization_version': 'synthetic-v1',
+             'forecasters': [{'forecaster_id': f'AGENT-{number}', 'name': f'保存担当{number}',
+                 'execution_id': f'SYNTHETIC-v{version}-{number}', 'stake_yen': 100,
+                 'payout_yen': 0, 'profit_yen': -100,
+                 'top_pick_result': {'horse_no': 1, 'horse_name': '本命馬', 'finish': 3, 'status': 'FINISHED'},
+                 'winners': [{'horse_no': 2, 'horse_name': '勝ち馬', 'mark': '△', 'score': 0}],
+                 'skip_reason': '予想保存時の原文'} for number in range(1, 20)]}
+            for version in (2, 3)]
+        page = render_race(detail)
+        self.assertIn('href="#reviews"', page)
+        self.assertIn('id="reviews"', page)
+        self.assertIn('予想版 2 の振り返り', page)
+        self.assertIn('予想版 3 の振り返り', page)
+        self.assertEqual(page.count('class="forecast review"'), 38)
+        for version in (2, 3):
+            for number in range(1, 20):
+                self.assertIn(f'SYNTHETIC-v{version}-{number}', page)
+        self.assertIn('着順：3', page)
+        self.assertIn('印：△ ／ 評価：0', page)
+        self.assertIn('予想時の見送り理由', page)
+        self.assertIn('予想保存時の原文', page)
+        self.assertIn('a' * 64, page)
+        self.assertIn('synthetic-v1', page)
+        self.assertIn('この画面で新しく精算・学習・規則の採用を行っていません', page)
+        self.assertNotIn('採用済み', page)
+        self.assertNotIn('学習済み', page)
+
+    def test_missing_review_results_do_not_infer_skip_winner_or_learning(self):
+        detail = self.detail()
+        detail['reviews'] = [{'forecast_version': 2, 'forecasters': [
+            {'forecaster_id': 'AGENT-1', 'top_pick_result': None, 'winners': None,
+             'skip_reason': None, 'stake_yen': 0, 'payout_yen': 0, 'profit_yen': 0}]}]
+        page = render_race(detail)
+        self.assertIn('本命の結果は記録されていません', page)
+        self.assertIn('勝ち馬への予想時評価は記録されていません', page)
+        self.assertIn('予想SHA256：未記録', page)
+        self.assertNotIn('<strong>予想時の見送り理由</strong>', page)
+        self.assertNotIn('採用済み', page)
+
     def test_untrusted_text_and_tokens_cannot_create_markup_or_external_urls(self):
         detail = self.detail()
         attack = '<script src="https://bad.example/x"></script><img src=x onerror=alert(1)>'
         detail['race_name'] = attack
         detail['forecast']['records'][0]['diagnoses'][0]['reason'] = attack
         detail['roundtable']['topics'][0]['turns'][0]['text'] = attack
+        detail['reviews'] = [{'forecast_version': attack, 'forecast_sha256': attack,
+            'result_source_sha256': attack, 'forecasters': [{'name': attack,
+            'forecaster_id': attack, 'execution_id': attack, 'skip_reason': attack,
+            'top_pick_result': {'horse_name': attack, 'finish': attack, 'status': attack},
+            'winners': [{'horse_name': attack, 'mark': attack, 'score': attack}]}]}]
         detail['papers'][0]['artifacts'][0]['token'] = '" onmouseover="alert(1)&x=1'
         page = render_race(detail)
         parsed = Tags(page)
@@ -105,6 +154,7 @@ class BetaUITest(unittest.TestCase):
         self.assertIn('座談会は保存されていません', page)
         self.assertIn('保存済み新聞はありません', page)
         self.assertIn('精算は保存されていません', page)
+        self.assertIn('振り返りは保存されていません', page)
         self.assertNotIn('100円</', page)
 
     def test_error_and_session_job_display_are_safe(self):

@@ -1,0 +1,133 @@
+{
+  "schema": "prism.beta-saved-review-display.v1",
+  "beta_version": "0.1.0b2",
+  "recorded_at_UTC": "2026-12-20T00:29:17.910223+00:00",
+  "recorded_at_JST": "2026-12-20T09:29:17.910223+09:00",
+  "window_name": "20261220T0930; actual times preserved",
+  "base_commit": "8156118cf4ae86986fb6c28a60e9796e6f362f0c",
+  "base_tree": "a319d8aa8aca788f6e276e7296a770f659f07708",
+  "problem": "saved reviews were returned by archive reader but render_race stopped after settlements, despite documented reflection feature",
+  "change": [
+    "add review navigation and per-saved-version/per-person results",
+    "show forecast-time winner marks/scores and original skip reason with saved execution provenance",
+    "retain result source SHA and normalization version for collapsed provenance",
+    "missing results remain missing; no combined performance, learning or adoption claim"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-20T00:28:56.466057+00:00",
+    "count": 388,
+    "sha256": "1f3009b6ee27b9384a03d28f484b89dbbba43a0e9375845a10e69e451c20e820",
+    "changed": [
+      "src/prism_beta/archive.py",
+      "src/prism_beta/app.py",
+      "src/prism_beta/ui.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_archive.py",
+      "tests/beta/test_ui.py"
+    ]
+  },
+  "focused_tests": {
+    "passed": 40,
+    "new_cases": 3,
+    "new_cases_are_subset": true,
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-review-20261220/pytest-cache"
+    ],
+    "started_at_UTC": "2026-12-20T00:26:28.127670+00:00",
+    "finished_at_UTC": "2026-12-20T00:26:33.297188+00:00",
+    "log_SHA256": "b175cb1951bfff2364083c27fab29a1735fb9904206c55091b1843c8d9aa5eac",
+    "scope": "40 synthetic beta cases including3new review cases; no actual forecast/model/review/training"
+  },
+  "browser": {
+    "started_at_UTC": "2026-12-20T00:28:37.648552+00:00",
+    "scope": "beta saved-review display only; no new review/learning/newspaper view receipt",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "/dev/shm/prism-beta-review-20261220/browser-check.py"
+    ],
+    "URL": "http://127.0.0.1:8787/race?id=20261212-NAR-KOCHI-11&version=2#reviews",
+    "browser_executable": "/usr/bin/chromium",
+    "headings": [
+      "予想版 2 の振り返り",
+      "予想版 3 の振り返り"
+    ],
+    "visible_saved_review_people": 38,
+    "desktop_overflow": false,
+    "mobile_overflow": false,
+    "health": {
+      "beta_version": "0.1.0b2",
+      "preflight": "READY",
+      "free_bytes": 12791808,
+      "required_free_bytes": 40000000,
+      "storage_admitted": false,
+      "production_certified": false
+    },
+    "finished_at_UTC": "2026-12-20T00:28:41.951141+00:00",
+    "new_operational_outputs": 0,
+    "harness_diagnostic": "initial mobile screenshot was mid smooth-scroll after viewport resize; final uses reduced motion, instant scroll and heading viewport assertion; no product source changed"
+  },
+  "original_saved_review_source_files": 2,
+  "old_review_versions": [
+    2,
+    3
+  ],
+  "old_review_people_displayed": 38,
+  "source_review_bytes_SHA_unchanged": true,
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_SQL_queries": 0,
+    "new_DB_SHA": false,
+    "all9250_SHA_pass": false
+  },
+  "policy": {
+    "model_min_free_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "daily_runtime_executed": false,
+  "fresh_fullcards_checked_R": 0,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "model": 0,
+    "ID": 0,
+    "DBwrite": 0,
+    "settlement": 0,
+    "review": 0,
+    "paper": 0,
+    "paper_visual_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "production_certified": false,
+  "continuous_7_30_days_certified": false,
+  "performance_validated": false,
+  "verification_limits": [
+    "source fields displayed are saved claims, not current official-result revalidation",
+    "skip_reason is original forecast-time text, not retrospective learning rationale",
+    "browser QA is product review, not a newspaper opening/signature or new review/training event",
+    "new beta CI pending; b1 all6 success is historical and not reused"
+  ],
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_HEAD": "8156118cf4ae86986fb6c28a60e9796e6f362f0c",
+    "prior_all6_success_at_JST": "2026-12-20T05:26:20+09:00",
+    "prior_regular_Python": 1600,
+    "prior_native_subtests": 337,
+    "prior_Node": 363,
+    "legacy_audit20_separate": true,
+    "legacy_skipped_count": null
+  }
+}

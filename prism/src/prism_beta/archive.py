@@ -421,7 +421,7 @@ def race_detail(history, papers, race_id, version=None):
     settlements = _saved_records(root, race, "settlement*.json", ("schema", "race_id", "forecast_version", "forecast_sha256",
          "forecast_saved_at", "settled_at", "summary", "result_published_at", "raw_source_verified", "result_time_basis"), errors)
     reviews = _saved_records(root, race, "post-race-review*.json", ("schema", "race_id", "forecast_version", "forecast_sha256",
-         "reviewed_at", "forecasters"), errors)
+         "result_source_sha256", "result_normalization_version", "reviewed_at", "forecasters"), errors)
     publications = _papers(paper_root, race, errors)
     basis = forecast or card or {}
     return {"race_id": race, "race_name": basis.get("race_name", race), "date": _date(race), "off_at": basis.get("off_at"),
