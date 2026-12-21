@@ -28,7 +28,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b9', result.stdout)
+                self.assertIn('0.1.0b10', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)

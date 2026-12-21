@@ -22,14 +22,15 @@ from prism_records.checkpoint import (DEFAULT_RESTORE_RESERVE_BYTES,
     RestoreStorageAdmissionError, require_restore_storage, restore_enospc)
 
 from discover_official_races import discover_jra, discover_nar, nar_result_url
-from fetch_official_result import OfficialResultPending, fetch as fetch_result, verify_pending_source, verify_saved_source
+from fetch_official_result import (MAX_SOURCE_BYTES as MAX_RESULT_SOURCE_BYTES,
+    OfficialResultPending, fetch as fetch_result, verify_pending_source, verify_saved_source)
 from jra_forecast_card import JST
 from run_forecast_batch import (read_json, run as forecast_batch, run_panel, save_bytes_once,
     save_input, target, validate_panel_output, is_banei_race_id, banei_dispatch_record)
 from resolve_official_horse_names import carry_forward_names, resolve_result_names
 from fetch_jra_track_observations import fetch_observations as fetch_track_observations
 from fetch_jra_racecard import verify_racecard_source
-from storage_policy import StorageAdmissionError, load_storage_policy
+from storage_policy import StorageAdmissionError, assess_settlement_storage, load_storage_policy
 from operations_runtime import config_path as operations_config_path
 
 OPERATIONS = Path(__file__).parent
@@ -651,6 +652,20 @@ def require_settlement_checkpoint(directory, forecast):
 
 def settle_one(directory, previous, result_url, *, refresh_result=False):
     require_settlement_checkpoint(directory, previous)
+    policy = load_storage_policy()
+    admission = assess_settlement_storage(directory, reserve_bytes=policy['reserve_bytes'],
+                                          max_source_bytes=MAX_RESULT_SOURCE_BYTES)
+    admission.update(config_path=policy.get('config_path'),
+                     policy_source=policy.get('policy_source', 'UNVERIFIED'))
+    if not admission['admitted']:
+        # Result capture, portable copies, normalization and pending records can
+        # all write before DB ingestion. Keep those stages behind their own
+        # estimate, without applying the forecast40M gate to all/settle.
+        return {**admission, 'race_id': directory.name, 'version': previous['version'],
+                'pipeline_status': 'SETTLEMENT_NOT_STARTED_DEFERRED_STORAGE',
+                'official_fetch_started': False, 'result_processing_started': False,
+                'settlement_created': False, 'review_created': False,
+                'feedback_created': False, 'learning_available': False}
     try:
         loaded = _load_result(directory, previous, result_url, refresh_result=refresh_result)
     except OfficialResultPending as pending:
@@ -745,7 +760,7 @@ def settle_one(directory, previous, result_url, *, refresh_result=False):
         feedback = ingest_feedback(history_db := directory.parent / 'learning.sqlite', previous, official, settlement,
                                    recorded_at=receipt['recorded_at'] if receipt else datetime.now(JST).isoformat(),
                                    card=read_json(card_path) if card_path.is_file() else None,
-                                   reserve_bytes=load_storage_policy()['reserve_bytes'])
+                                   reserve_bytes=policy['reserve_bytes'])
     except FeedbackStorageAdmissionError as error:
         return {**error.decision, 'race_id': directory.name, 'version': previous['version'],
                 'stage': 'feedback_DB_ingestion',
@@ -772,8 +787,14 @@ def settle_saved_versions(directory, forecasts, result_url, *, refresh_result=Fa
     rows, errors = [], []
     for index, forecast in enumerate(forecasts):
         try:
-            rows.append(settle_one(directory, forecast, result_url,
-                                   refresh_result=refresh_result and index == 0))
+            row = settle_one(directory, forecast, result_url,
+                             refresh_result=refresh_result and index == 0)
+            rows.append(row)
+            if refresh_result and index == 0 and row.get('status') == 'DEFERRED_INSUFFICIENT_STORAGE':
+                # A deferred first refresh cannot authorize later editions to
+                # reuse an older official result if capacity changes mid-batch.
+                row['dependent_versions_not_started'] = [value['version'] for value in forecasts[1:]]
+                break
         except RECOVERABLE as error:
             errors.append({'race_id': directory.name, 'version': forecast['version'],
                            'error': getattr(error, 'stderr', '') or str(error)})

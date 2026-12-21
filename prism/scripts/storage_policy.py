@@ -65,6 +65,37 @@ def assess_forecast_storage(directory, *, stage, explicit_config=None, environ=N
             'config_path': policy['config_path'], 'policy_source': policy['policy_source']}
 
 
+def assess_settlement_storage(directory, *, reserve_bytes, max_source_bytes):
+    """Estimate result-source writes before a settlement fetch, without writing.
+
+    The caller supplies the shared reserve selected for this operation. Allow
+    one bounded raw response and its portable copy, plus1M for JSON/temporaries;
+    feedback database insertion retains its separate payload-aware admission.
+    """
+    if type(reserve_bytes) is not int or reserve_bytes < 0:
+        raise ValueError('settlement reserve must be a nonnegative integer decimal byte count')
+    if type(max_source_bytes) is not int or max_source_bytes <= 0:
+        raise ValueError('settlement source limit must be a positive integer decimal byte count')
+    probe = Path(directory).expanduser().absolute()
+    while not probe.is_dir():
+        if probe.parent == probe:
+            raise ValueError('no existing directory for settlement storage probe')
+        probe = probe.parent
+    free = shutil.disk_usage(probe).free
+    raw_copy_allowance = 2 * max_source_bytes
+    overhead_allowance = 1_000_000
+    estimated_write = raw_copy_allowance + overhead_allowance
+    required = reserve_bytes + estimated_write
+    return {'schema': 'prism.settlement_storage_admission/v1', 'stage': 'settlement_prepare',
+            'status': 'ADMITTED' if free >= required else 'DEFERRED_INSUFFICIENT_STORAGE',
+            'admitted': free >= required, 'observed_at': datetime.now(timezone.utc).isoformat(),
+            'probe_directory': str(probe), 'free_bytes': free, 'required_free_bytes': required,
+            'reserve_bytes': reserve_bytes, 'max_source_bytes': max_source_bytes,
+            'raw_copy_allowance_bytes': raw_copy_allowance, 'overhead_allowance_bytes': overhead_allowance,
+            'estimated_write_bytes': estimated_write, 'bytes_unit': 'decimal_bytes',
+            'estimate_only': True, 'space_reserved': False, 'success_guaranteed': False}
+
+
 class StorageAdmissionError(ValueError):
     def __init__(self, decision):
         self.decision = decision
