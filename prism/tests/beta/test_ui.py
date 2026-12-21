@@ -190,6 +190,105 @@ class BetaUITest(unittest.TestCase):
         self.assertIn('300円', page)
         self.assertNotIn('合計利益', page)
 
+    def test_postrace_names_stay_bound_to_their_own_saved_forecast_version(self):
+        detail = self.detail()
+        detail['versions'].append({'version': 3, 'phase': 'UPDATE'})
+        detail['settlements'] = [
+            {'forecast_version': version, 'forecast_name_binding': 'MATCHED_SAVED_FORECAST_METADATA',
+             'forecast_display_names': {'AGENT-1': f'同版担当v{version}'},
+             'summary': [{'forecaster_id': 'AGENT-1', 'display_name': None, 'stake_yen': 100,
+                          'payout_yen': 0, 'profit_yen': -100}]}
+            for version in (2, 3)]
+        detail['reviews'] = [
+            {'forecast_version': version, 'forecast_name_binding': 'MATCHED_SAVED_FORECAST_METADATA',
+             'forecast_display_names': {'AGENT-1': f'同版担当v{version}'},
+             'forecasters': [{'forecaster_id': 'AGENT-1', 'name': None, 'stake_yen': 100,
+                              'payout_yen': 0, 'profit_yen': -100}]}
+            for version in (2, 3)]
+        before = None
+        for selected in (2, 3):
+            detail['selected_version'] = selected
+            detail['forecast'] = {'version': selected, 'records': [
+                {'forecaster_id': 'AGENT-1', 'display_name': f'選択版担当v{selected}'}]}
+            page = render_race(detail)
+            sections = []
+            for key in ('settlements', 'reviews'):
+                section = page.split(f'<section id="{key}"', 1)[1].split('</section>', 1)[0]
+                self.assertIn('同版担当v2', section)
+                self.assertIn('同版担当v3', section)
+                self.assertNotIn('選択版担当', section)
+                sections.append(section)
+            if before is not None:
+                self.assertEqual(sections, before)
+            before = sections
+
+    def test_unbound_or_malformed_postrace_names_keep_the_saved_id(self):
+        detail = self.detail()
+        cases = [({}, {'AGENT-1': '未結合名'}),
+                 ({'forecast_name_binding': None}, {'AGENT-1': '未結合名'}),
+                 ({'forecast_name_binding': 'UNVERIFIED'}, {'AGENT-1': '未結合名'}),
+                 ({'forecast_name_binding': []}, {'AGENT-1': '未結合名'}),
+                 ({'forecast_name_binding': 'MATCHED_SAVED_FORECAST_METADATA'}, None),
+                 ({'forecast_name_binding': 'MATCHED_SAVED_FORECAST_METADATA'}, ['未結合名']),
+                 ({'forecast_name_binding': 'MATCHED_SAVED_FORECAST_METADATA'}, {'AGENT-1': {'name': '未結合名'}})]
+        for binding, names in cases:
+            with self.subTest(binding=binding, names=names):
+                common = {'forecast_version': 2, 'forecast_display_names': names, **binding}
+                detail['settlements'] = [{**common, 'summary': [
+                    {'forecaster_id': 'AGENT-1', 'display_name': None, 'name': []}]}]
+                detail['reviews'] = [{**common, 'forecasters': [
+                    {'forecaster_id': 'AGENT-1', 'name': None, 'display_name': {}}]}]
+                page = render_race(detail)
+                for key in ('settlements', 'reviews'):
+                    section = page.split(f'<section id="{key}"', 1)[1].split('</section>', 1)[0]
+                    self.assertIn('AGENT-1', section)
+                    self.assertNotIn('未結合名', section)
+                    self.assertNotIn('担当1', section)
+
+    def test_postrace_record_names_take_priority_over_bound_forecast_names(self):
+        detail = self.detail()
+        common = {'forecast_version': 2, 'forecast_name_binding': 'MATCHED_SAVED_FORECAST_METADATA',
+                  'forecast_display_names': {'AGENT-1': '補完候補名'}}
+        for name_key in ('name', 'display_name'):
+            detail['settlements'] = [{**common, 'summary': [
+                {'forecaster_id': 'AGENT-1', name_key: '精算自身の保存名'}]}]
+            detail['reviews'] = [{**common, 'forecasters': [
+                {'forecaster_id': 'AGENT-1', name_key: '反省自身の保存名'}]}]
+            page = render_race(detail)
+            settlement = page.split('<section id="settlements"', 1)[1].split('</section>', 1)[0]
+            review = page.split('<section id="reviews"', 1)[1].split('</section>', 1)[0]
+            self.assertIn('精算自身の保存名', settlement)
+            self.assertIn('反省自身の保存名', review)
+            self.assertNotIn('補完候補名', settlement + review)
+            self.assertNotIn('担当1', settlement + review)
+
+    def test_frame_tickets_show_saved_frame_numbers_without_changing_horse_tickets(self):
+        detail = self.detail()
+        detail['forecast']['records'] = [{'forecaster_id': 'AGENT-1', 'tickets': [
+            {'type': 'FRAME', 'frame_nos': [1, 2], 'stake_yen': 100},
+            {'type': 'FRAME_QUINELLA', 'frame_nos': [3, 3], 'stake_yen': 200},
+            {'type': 'WIN', 'horse_nos': [9], 'stake_yen': 100},
+            {'type': 'QUINELLA', 'horse_nos': [9, 12], 'stake_yen': 100}]}]
+        page = render_race(detail)
+        tickets = page.split('<div class="tickets">', 1)[1].split('</div>', 1)[0]
+        self.assertIn('<li>枠連 枠番 1－2 <strong>100円</strong></li>', tickets)
+        self.assertIn('<li>枠連 枠番 3－3 <strong>200円</strong></li>', tickets)
+        self.assertIn('<li>単勝 9 <strong>100円</strong></li>', tickets)
+        self.assertIn('<li>馬連 9－12 <strong>100円</strong></li>', tickets)
+
+    def test_missing_frame_selection_does_not_borrow_horse_numbers(self):
+        detail = self.detail()
+        for missing in ({}, {'frame_nos': None}, {'frame_nos': []}):
+            with self.subTest(missing=missing):
+                detail['forecast']['records'] = [{'forecaster_id': 'AGENT-1', 'tickets': [
+                    {'type': 'FRAME', 'horse_nos': [7, 8], 'selection': [5, 6],
+                     'stake_yen': 100, **missing}]}]
+                page = render_race(detail)
+                tickets = page.split('<div class="tickets">', 1)[1].split('</div>', 1)[0]
+                self.assertIn('枠連 枠番 未記録', tickets)
+                self.assertNotIn('7－8', tickets)
+                self.assertNotIn('5－6', tickets)
+
     def test_saved_reviews_keep_all_people_versions_and_original_attribution(self):
         detail = self.detail()
         detail['reviews'] = [

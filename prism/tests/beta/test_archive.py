@@ -129,6 +129,117 @@ class ArchiveTests(unittest.TestCase):
         self.assertIsNone(reviews[2]["forecasters"][1]["top_pick_result"])
         self.assertEqual(self.snapshot(), before)
 
+    def test_postrace_display_names_use_only_each_hash_matched_saved_forecast(self):
+        saved = {}
+        for version in (2, 3):
+            forecast = json.loads((self.folder / f"v{version}.json").read_text())
+            forecast["content_sha256"] = str(version) * 64
+            for record in forecast["records"]:
+                record["display_name"] = f"保存v{version}-{record['forecaster_id']}"
+            self.write(self.folder / f"v{version}.json", forecast)
+            settlement = {"race_id": self.race, "forecast_version": version,
+                          "forecast_sha256": forecast["content_sha256"],
+                          "summary": [{"forecaster_id": "specialist-0", "display_name": "精算原文名",
+                                       "stake_yen": 100, "payout_yen": 0, "profit_yen": -100}]}
+            review = {"race_id": self.race, "forecast_version": version,
+                      "forecast_sha256": forecast["content_sha256"],
+                      "forecasters": [{"forecaster_id": "specialist-0", "name": "反省原文名"}]}
+            self.write(self.folder / f"settlement-v{version}-test.json", settlement)
+            self.write(self.folder / f"post-race-review-v{version}-test.json", review)
+            saved[version] = (settlement, review)
+        before = self.snapshot()
+        for selected in (2, 3, 2):
+            detail = race_detail(self.history, self.papers, self.race, version=selected)
+            for key, position, content in (("settlements", 0, "summary"), ("reviews", 1, "forecasters")):
+                records = {record["forecast_version"]: record for record in detail[key]}
+                self.assertEqual(set(records), {2, 3})
+                for version, record in records.items():
+                    self.assertEqual(record["forecast_display_names"]["specialist-0"],
+                                     f"保存v{version}-specialist-0")
+                    self.assertEqual(record["forecast_name_binding"], "MATCHED_SAVED_FORECAST_METADATA")
+                    self.assertEqual(record[content], saved[version][position][content])
+                    self.assertEqual(record["verification"], "SAVED_CLAIM_ONLY")
+        self.assertEqual(self.snapshot(), before)
+
+    def test_postrace_display_names_fail_closed_for_invalid_version_hash_or_name(self):
+        forecast = json.loads((self.folder / "v2.json").read_text())
+        forecast["content_sha256"] = "c" * 64
+        self.write(self.folder / "v2.json", forecast)
+        valid = {"race_id": self.race, "forecast_version": 2, "forecast_sha256": "c" * 64,
+                 "summary": [{"forecaster_id": "specialist-0", "display_name": "精算原文名"}],
+                 "forecasters": [{"forecaster_id": "specialist-0", "name": "反省原文名"}]}
+        missing = object()
+        cases = [("forecast_version", value) for value in (missing, None, True, "2", 2.0, 0, -1, 4)]
+        cases += [("forecast_sha256", value) for value in (missing, None, False, 2, [], "", "c", "C" * 64, "d" * 64)]
+        for field, value in cases:
+            with self.subTest(field=field, value="MISSING" if value is missing else value):
+                record = dict(valid)
+                if value is missing:
+                    record.pop(field)
+                else:
+                    record[field] = value
+                self.write(self.folder / "settlement-v2-test.json", record)
+                self.write(self.folder / "post-race-review-v2-test.json", record)
+                detail = race_detail(self.history, self.papers, self.race, version=3)
+                for key in ("settlements", "reviews"):
+                    self.assertEqual(detail[key][0]["forecast_display_names"], {})
+                    self.assertEqual(detail[key][0]["forecast_name_binding"], "UNVERIFIED")
+        for value in (missing, None, False, [], "", "c", "C" * 64, "d" * 64):
+            with self.subTest(forecast_content_sha256="MISSING" if value is missing else value):
+                changed = dict(forecast)
+                if value is missing:
+                    changed.pop("content_sha256")
+                else:
+                    changed["content_sha256"] = value
+                self.write(self.folder / "v2.json", changed)
+                self.write(self.folder / "settlement-v2-test.json", valid)
+                self.write(self.folder / "post-race-review-v2-test.json", valid)
+                detail = race_detail(self.history, self.papers, self.race, version=3)
+                for key in ("settlements", "reviews"):
+                    self.assertEqual(detail[key][0]["forecast_display_names"], {})
+                    self.assertEqual(detail[key][0]["forecast_name_binding"], "UNVERIFIED")
+        forecast["records"][0]["forecaster_id"] = ["invalid ID"]
+        forecast["records"][1]["display_name"] = {"invalid": "name"}
+        forecast["records"][2]["display_name"] = ""
+        self.write(self.folder / "v2.json", forecast)
+        detail = race_detail(self.history, self.papers, self.race, version=3)
+        for key in ("settlements", "reviews"):
+            names = detail[key][0]["forecast_display_names"]
+            self.assertNotIn("specialist-0", names)
+            self.assertNotIn("specialist-1", names)
+            self.assertNotIn("specialist-2", names)
+            self.assertEqual(names["specialist-3"], "担当3")
+            self.assertTrue(all(isinstance(identifier, str) and isinstance(name, str)
+                                for identifier, name in names.items()))
+
+    def test_selected_card_requires_its_recorded_timezone_aware_capture(self):
+        forecast = json.loads((self.folder / "v3.json").read_text())
+        missing = object()
+        values = (missing, None, "", " ", False, 0, [], {}, "not-a-time", "2030-11-14",
+                  "2030-11-14T08:00:00", "2030-11-14T08:00:00+99:00")
+        for value in values:
+            with self.subTest(captured_at="MISSING" if value is missing else value):
+                changed = dict(forecast, metadata=dict(forecast["metadata"]))
+                if value is missing:
+                    changed["metadata"].pop("captured_at")
+                else:
+                    changed["metadata"]["captured_at"] = value
+                self.write(self.folder / "v3.json", changed)
+                # Even equal malformed captures cannot establish this binding.
+                self.write(self.folder / "racecard-v3.json", dict(self.card, captured_at=value)
+                           if value is not missing else dict(self.card))
+                detail = race_detail(self.history, self.papers, self.race, version=3)
+                self.assertIsNone(detail["card"])
+                self.assertIn("SELECTED_FORECAST_CAPTURE_NOT_BOUND",
+                              [issue["reason"] for issue in detail["errors"]])
+        self.write(self.folder / "v3.json", forecast)
+        self.write(self.folder / "racecard-v3.json", self.card)
+        before = self.snapshot()
+        detail = race_detail(self.history, self.papers, self.race, version=3)
+        self.assertEqual(detail["card"]["captured_at"], forecast["metadata"]["captured_at"])
+        self.assertEqual(detail["card"]["binding"], "MATCHED_SAVED_SOURCE_METADATA")
+        self.assertEqual(self.snapshot(), before)
+
     def test_saved_claims_are_not_promoted_to_verified_contract_or_source(self):
         detail = race_detail(self.history, self.papers, self.race)
         self.assertEqual(detail["verification"]["saved_contract"], "NOT_CHECKED")

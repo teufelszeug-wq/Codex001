@@ -159,6 +159,15 @@ def _selected_card(root, race, forecast, errors):
     if not isinstance(source_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", source_hash):
         _issue(errors, race, "SELECTED_FORECAST_SOURCE_NOT_BOUND")
         return None
+    try:
+        if not isinstance(captured_at, str) or not captured_at.strip():
+            raise ValueError("saved capture is missing")
+        instant = datetime.fromisoformat(captured_at.replace("Z", "+00:00"))
+        if instant.utcoffset() is None:
+            raise ValueError("saved capture has no timezone")
+    except (TypeError, ValueError, OverflowError):
+        _issue(errors, race, "SELECTED_FORECAST_CAPTURE_NOT_BOUND")
+        return None
     number = forecast["version"]
     namespace = re.compile(rf"racecard-v{number}-source-[a-f0-9]{{64}}-[a-f0-9]{{16}}\.json\Z")
     directory = _safe(root, race)
@@ -167,8 +176,8 @@ def _selected_card(root, race, forecast, errors):
     matched = []
     for name in dict.fromkeys(names):
         card = _optional(root, Path(race) / name, errors)
-        if card and card.get("race_id") == race and card.get("source_sha256") == source_hash and (
-                not captured_at or card.get("captured_at") == captured_at):
+        if (card and card.get("race_id") == race and card.get("source_sha256") == source_hash and
+                card.get("captured_at") == captured_at):
             matched.append(card)
     if not matched:
         _issue(errors, race, "SELECTED_FORECAST_RACECARD_MISSING")
@@ -378,6 +387,28 @@ def _saved_records(root, race, pattern, fields, errors):
     return result
 
 
+def _postrace_name_metadata(record, forecasts):
+    """Match saved display metadata only; never validate or rewrite a record."""
+    result = {"forecast_display_names": {}, "forecast_name_binding": "UNVERIFIED"}
+    version = record.get("forecast_version")
+    if type(version) is not int or version < 1:
+        return result
+    forecast = forecasts.get(version)
+    if forecast is None:
+        return result
+    recorded_hash, forecast_hash = record.get("forecast_sha256"), forecast.get("content_sha256")
+    if (not isinstance(recorded_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", recorded_hash) or
+            not isinstance(forecast_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", forecast_hash) or
+            recorded_hash != forecast_hash):
+        return result
+    result["forecast_display_names"] = {
+        row["forecaster_id"]: row["display_name"] for row in forecast["records"]
+        if isinstance(row.get("forecaster_id"), str) and row["forecaster_id"].strip() and
+        isinstance(row.get("display_name"), str) and row["display_name"].strip()}
+    result["forecast_name_binding"] = "MATCHED_SAVED_FORECAST_METADATA"
+    return result
+
+
 def race_detail(history, papers, race_id, version=None):
     """Read an explicit saved version, keeping the v2 FINAL separately visible."""
     race = _race_id(race_id)
@@ -422,6 +453,8 @@ def race_detail(history, papers, race_id, version=None):
          "forecast_saved_at", "settled_at", "summary", "result_published_at", "raw_source_verified", "result_time_basis"), errors)
     reviews = _saved_records(root, race, "post-race-review*.json", ("schema", "race_id", "forecast_version", "forecast_sha256",
          "result_source_sha256", "result_normalization_version", "reviewed_at", "forecasters"), errors)
+    for record in settlements + reviews:
+        record.update(_postrace_name_metadata(record, forecasts))
     publications = _papers(paper_root, race, errors)
     basis = forecast or card or {}
     return {"race_id": race, "race_name": basis.get("race_name", race), "date": _date(race), "off_at": basis.get("off_at"),

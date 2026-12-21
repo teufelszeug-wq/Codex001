@@ -182,7 +182,7 @@ def _forecasts(forecast):
     out = ['<p class="muted">保存済み ' + str(len(records)) + ' 担当。担当を開くと、全頭診断と買い目を確認できます。'
            'ローカル計算の予想性能・確率校正は未検証です。</p>']
     ticket_names = {'WIN': '単勝', 'PLACE': '複勝', 'QUINELLA': '馬連', 'EXACTA': '馬単', 'WIDE': 'ワイド',
-                    'TRIO': '3連複', 'TRIFECTA': '3連単', 'BRACKET_QUINELLA': '枠連'}
+                    'TRIO': '3連複', 'TRIFECTA': '3連単', 'FRAME': '枠連', 'FRAME_QUINELLA': '枠連'}
     for index, record in enumerate(records):
         record = _dict(record)
         name = record.get('display_name') or record.get('name') or record.get('forecaster_id') or '担当名未記録'
@@ -203,10 +203,17 @@ def _forecasts(forecast):
             out.append('<ul>')
             for ticket in tickets:
                 ticket = _dict(ticket)
-                horses = ticket.get('horse_nos', ticket.get('selection', []))
-                horses = '－'.join(str(x) for x in horses) if isinstance(horses, list) else str(horses)
-                out.append('<li>' + _e(ticket_names.get(ticket.get('type'), ticket.get('type', '券種未記録'))) + ' '
-                           + _e(horses) + ' <strong>' + _money(ticket.get('stake_yen')) + '</strong></li>')
+                ticket_type = ticket.get('type', '券種未記録')
+                if ticket_type in ('FRAME', 'FRAME_QUINELLA'):
+                    frames = ticket.get('frame_nos')
+                    selection = '枠番 ' + ('－'.join(str(x) for x in frames)
+                                         if isinstance(frames, list) and frames else '未記録')
+                else:
+                    horses = ticket.get('horse_nos', ticket.get('selection', []))
+                    selection = '－'.join(str(x) for x in horses) if isinstance(horses, list) else str(horses)
+                label = ticket_names.get(ticket_type, ticket_type) if isinstance(ticket_type, str) else ticket_type
+                out.append('<li>' + _e(label) + ' ' + _e(selection)
+                           + ' <strong>' + _money(ticket.get('stake_yen')) + '</strong></li>')
             out.append('</ul>')
         else:
             out.append('<p>' + _e(record.get('skip_reason') or 'この版に買い目の記録はありません。') + '</p>')
@@ -382,9 +389,24 @@ def _papers(papers):
     return ''.join(out) + '</div>'
 
 
-def _settlements(settlements, names=None):
+def _postrace_name(record, person, fields):
+    """Use names saved in this record or bound to its own forecast edition."""
+    for field in fields:
+        value = person.get(field)
+        if isinstance(value, str) and value:
+            return value
+    identifier = person.get('forecaster_id')
+    if isinstance(identifier, str) and identifier:
+        if record.get('forecast_name_binding') == 'MATCHED_SAVED_FORECAST_METADATA':
+            value = _dict(record.get('forecast_display_names')).get(identifier)
+            if isinstance(value, str) and value:
+                return value
+        return identifier
+    return '担当名未記録'
+
+
+def _settlements(settlements):
     settlements = _list(settlements)
-    names = names or {}
     if not settlements:
         return _empty('このレースの精算は保存されていません。結果や払戻を推定しません。')
     out = ['<p class="muted">100円単位の仮想買い目の保存精算です。版別・対象範囲別に表示し、複数版をまとめた実績にはしません。'
@@ -404,7 +426,7 @@ def _settlements(settlements, names=None):
                 row = _dict(row)
                 profit = row.get('profit_yen')
                 tone = 'good-text' if type(profit) in (int, float) and profit >= 0 else 'bad-text'
-                out.append('<tr><td>' + _e(row.get('display_name') or names.get(row.get('forecaster_id')) or row.get('forecaster_id')) + '</td><td>'
+                out.append('<tr><td>' + _e(_postrace_name(settlement, row, ('display_name', 'name'))) + '</td><td>'
                            + _money(row.get('stake_yen')) + '</td><td>' + _money(row.get('payout_yen'))
                            + '</td><td class="' + tone + '">' + _money(profit) + '</td></tr>')
             out.append('</tbody></table></div>')
@@ -414,9 +436,8 @@ def _settlements(settlements, names=None):
     return ''.join(out)
 
 
-def _reviews(reviews, names=None):
+def _reviews(reviews):
     reviews = _list(reviews)
-    names = names or {}
     if not reviews:
         return _empty('このレースの振り返りは保存されていません。結果や学習内容を補完しません。')
     out = ['<p class="muted">予想版ごとの保存済み振り返りです。本命の結果と勝ち馬への予想時評価を確認できます。'
@@ -431,8 +452,7 @@ def _reviews(reviews, names=None):
         for person in people:
             person = _dict(person)
             identifier = person.get('forecaster_id')
-            saved_name = names.get(identifier) if isinstance(identifier, str) else None
-            name = person.get('name') or saved_name or identifier or '担当名未記録'
+            name = _postrace_name(review, person, ('name', 'display_name'))
             out.append('<details class="forecast review"><summary>' + _e(name)
                        + '<span class="meta">仮想収支 ' + _money(person.get('profit_yen'))
                        + '</span></summary><div class="forecast-body">')
@@ -549,10 +569,8 @@ def render_race(detail):
     body += '<section id="forecasts" class="panel"><h2>担当別予想と全頭診断</h2>' + _forecasts(forecast) + '</section>'
     body += '<section id="roundtable" class="panel"><h2>編集座談会</h2>' + _discussion(detail.get('roundtable')) + '</section>'
     body += '<section id="papers" class="panel"><h2>保存済み新聞</h2>' + _papers(detail.get('papers')) + '</section>'
-    names = {row.get('forecaster_id'): row.get('display_name') for row in _list(forecast.get('records'))
-             if isinstance(row, dict) and row.get('display_name')}
-    body += '<section id="settlements" class="panel"><h2>仮想精算</h2>' + _settlements(detail.get('settlements'), names) + '</section>'
-    body += '<section id="reviews" class="panel"><h2>保存済み振り返り</h2>' + _reviews(detail.get('reviews'), names) + '</section>'
+    body += '<section id="settlements" class="panel"><h2>仮想精算</h2>' + _settlements(detail.get('settlements')) + '</section>'
+    body += '<section id="reviews" class="panel"><h2>保存済み振り返り</h2>' + _reviews(detail.get('reviews')) + '</section>'
     if detail.get('errors'):
         body += '<div class="notice warning"><strong>一部の保存記録を確認できませんでした</strong><p>表示できない記録は補完せず、未確認のまま保持しています。</p></div>'
     return _page(detail.get('race_name') or race_id or 'レース詳細', body)

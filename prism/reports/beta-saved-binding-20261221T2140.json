@@ -1,0 +1,46 @@
+{
+  "schema": "prism.beta_saved_binding_fix/v1",
+  "snapshot_created_UTC": "2026-12-21T18:15:51.709671+00:00",
+  "snapshot_created_JST": "2026-12-22T03:15:51.709671+09:00",
+  "scope": "PRE_PUBLICATION_SOFTWARE_SNAPSHOT; final HEAD/CI/private receipt and PR12 follow separately",
+  "version": "0.1.0b11",
+  "parent_HEAD": "1dd7b4e458e9ae36d77b5375ff53be4323b77e21",
+  "source_frozen_count": 390,
+  "source_frozen_SHA256": "104c3d7e8de2b023a5869156ad867c81d402426761a91a078f7788aa7a9e3293",
+  "fixes": [
+    "Postrace display names use their own positive integer version plus matching saved contentSHA metadata; saved row name wins, otherwise unbound names show saved forecaster ID. Selection/latest/registry names are not substituted.",
+    "Selected-card binding requires nonempty timezone-aware capture string and exact saved sourceSHA/capture equality. Missing/null/invalid capture is UNVERIFIED. This reader correction does not change independent writer/collector adapters.",
+    "FRAME and FRAME_QUINELLA show frame_nos as frame numbers; horse_nos/selection are not substituted for missing frame_nos."
+  ],
+  "synthetic_tests": {
+    "beta_total": 63,
+    "new": 8,
+    "new_is_subset": true,
+    "UI_total": 24,
+    "UI_is_subset": true,
+    "failure_error_skip": 0,
+    "actual_finished_UTC": "2026-12-21T18:14:39.621665+00:00",
+    "old_119_or_55_not_added": true
+  },
+  "browser": {
+    "actual_JST_interval": [
+      "2026-12-21T21:45:19.385175+09:00",
+      "2026-12-21T21:46:17.736842+09:00"
+    ],
+    "scope": "one old KOCHI11 saved v2 FINAL/v3 UPDATE, PC1440 and390, 2->3->2; not fresh official raw/result verification",
+    "source_metadata_match_and_postrace_text_stable": true,
+    "original11_bytes_SHA_stat_before_after_equal": true,
+    "DB_stat_equal": true,
+    "external_browser_context_POST_job_run": 0,
+    "FRAME_visual_fixture_only_not_real_saved_ticket": true
+  },
+  "diagnostics_retained": "pre-fix synthetic failures/errors and one UI implementation error remain diagnostic logs, not daily incidents",
+  "CI": "PENDING_PUBLICATION; old b10 six successes and 1637/native337/Node363 remain old software scope",
+  "independent_static_review": "ATTEMPTED_BUT_UNAVAILABLE_USAGE_LIMIT; parent static review completed, no independent PASS claimed",
+  "date_boundary": "Initial explicit preflight date2026-12-21; resume real03:15 JST date2026-12-22, nonexecute. Tests finished Dec22 03:14 JST, not backdated to window2140.",
+  "currentday_ledger_official_fullcard_R": "UNVERIFIED / 0 newly verified R; old night96 and Dec22risk48 remain old21:17 scope",
+  "new_forecast_ID_UPDATE_DB_settlement_review_article_dialogue_training_paper_receipt_signature_API_purchase_daily_execute": 0,
+  "common_runtime_guards_40M20M22M_lock_security_assetresolver_changes": 0,
+  "DB_body_complete_catalog_standalone_backup_production_7_30days_performance_certified": false,
+  "private_external_attachments": 0
+}
