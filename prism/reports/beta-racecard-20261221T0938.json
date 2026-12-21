@@ -1,0 +1,110 @@
+{
+  "schema": "prism.beta_saved_card/v1",
+  "window": "20261221T0938",
+  "actual_created_UTC": "2026-12-21T00:47:13.592579+00:00",
+  "actual_created_JST": "2026-12-21T09:47:13.592579+09:00",
+  "beta_version": "0.1.0b9",
+  "source_start_HEAD": "77e5af3eb002455986db96f85579053eca33066e",
+  "source_frozen_count": 388,
+  "source_frozen_SHA256": "d71caf5e820197f2cfe8a7f5179feeb8a6c5d9bbd9417887475472f242ebbc76",
+  "source_frozen_at_UTC": "2026-12-21T00:47:13.592579+00:00",
+  "problem": "archive selected-version saved card was loaded but its course/track/runners were not rendered",
+  "change": "display selected bound saved card only; separate frame/horse numbers; retain scratched/excluded rows; missing/null/invalid values remain explicit; no other-version fallback; source URL is plain text",
+  "scope": "saved source metadata match only; no fresh official retrieval or current odds/track/scratch validation",
+  "before_browser": {
+    "actual_JST": "2026-12-21T09:40:34.722485+09:00",
+    "HTTP": 200,
+    "saved_card_section": 0,
+    "saved_card_navigation": 0,
+    "saved_forecasters": 19,
+    "same_saved_topics": 5
+  },
+  "focused_tests": {
+    "total": 55,
+    "new_subset": 3,
+    "UI_subset": 19,
+    "actual_finished_UTC": "2026-12-21T00:46:02.081695+00:00",
+    "failures_errors_skips": 0,
+    "prior_counts_not_added": true,
+    "first_attempt": "54pass/1fail due to old b8 launcher version assertion; corrected to b9; retained as synthetic diagnostic, not operational failure"
+  },
+  "browser_harness_initial_diagnostic": "new_page viewport argument TypeError; zero completed app checks; corrected to set_viewport_size",
+  "real_saved_browser": {
+    "actual_started_UTC": "2026-12-21T00:45:35.684881+00:00",
+    "actual_finished_UTC": "2026-12-21T00:45:44.761625+00:00",
+    "race": "20261212-NAR-SAGA-11",
+    "selected_version": 2,
+    "saved_card_rows": 9,
+    "forecasters": 19,
+    "same_saved_topics": 5,
+    "viewports": [
+      1440,
+      390
+    ],
+    "saved_source_SHA_capture_match": true,
+    "selected2_originals_bytes_SHA_equal": true,
+    "document_horizontal_overflow": false,
+    "outside_requests": 0,
+    "POST": 0,
+    "jobs": 0,
+    "screenshots": "private only; not publication open receipts"
+  },
+  "independent_static_review": {
+    "status": "PASS",
+    "final_additional_difference_review_JST": "2026-12-21T09:46:37+09:00",
+    "scope": "selection boundary, malformed/missing/null values, escaping, inactive rows, mobile table/doc alignment; no extra tests"
+  },
+  "preservation": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_manual_DB_SHA": false,
+    "SQL_queries": 0,
+    "all9250_SHA": false,
+    "protected_deleted_replaced_moved": 0,
+    "reserve_model_paper_guards_lowered": false
+  },
+  "current_day_operation_reference": {
+    "actual_started_JST": "2026-12-21T09:10:23+09:00",
+    "actual_finished_JST": "2026-12-21T09:10:28+09:00",
+    "source": "b8, separate retained daily scope",
+    "ordinary_NAR48": "all prepare capacity deferred; models0",
+    "separate_banei12": "dedicated model required, executed0",
+    "observed_pre_day_paper_misses48": "retained current-day scope, new additive delta UNVERIFIED; no new audit counts/resolution this software task",
+    "ID_set_SHA256": "d79debfa96467e4ca98897f2f5a477f858f9248074f397fb944274dfd019dc0d",
+    "final_sync_bytes": 239614,
+    "final_sync_SHA256": "c559438b1a396ca3a3d008d254fc6821bc62fd7b507cecce00a180aeff85a3b6",
+    "actual_final_sync_saved_JST": "2026-12-21T09:31:36.955028+09:00"
+  },
+  "new_operational_counts": {
+    "daily_worker": 0,
+    "official_fetch": 0,
+    "fresh_fullcards_R": 0,
+    "model": 0,
+    "forecast": 0,
+    "ID": 0,
+    "UPDATE": 0,
+    "DB": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "article": 0,
+    "meeting": 0,
+    "training": 0,
+    "newspaper": 0,
+    "publication_open_receipt": 0,
+    "signature": 0,
+    "generation_API": 0,
+    "real_purchase": 0
+  },
+  "Notion": "UNAUTHORIZED; cache source timestamps retained; draft unsent",
+  "new_HEAD_CI": "not yet published; final actual API and log evidence saved separately in PR12/private final sync; this report is pre-publication snapshot",
+  "limits": [
+    "formal PRODUCTION and actual7/30day operation remain open",
+    "source metadata match is not latest official raw verification",
+    "saved display is not independent LLM dialogue, adoption, training or predictive improvement",
+    "no selected UPDATE or all UI/paper revalidation claim"
+  ],
+  "private_evidence_name": "PRISM-20261221-0938-beta-racecard-evidence.json.gz",
+  "private_final_sync_name": "PRISM-20261221-0938-beta-racecard-final-sync.json.gz",
+  "standalone_backup": false,
+  "external_private_attachments": 0
+}

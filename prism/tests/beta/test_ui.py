@@ -61,7 +61,7 @@ class TurnSources(HTMLParser):
 
 class BetaUITest(unittest.TestCase):
     def status(self, **changes):
-        return dict(date='2026-12-17', beta_version='0.1.0b8', preflight='READY',
+        return dict(date='2026-12-17', beta_version='0.1.0b9', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,
                     storage_admitted=False, allow_run=False, csrf='session-secret', job=None, **changes)
 
@@ -87,6 +87,67 @@ class BetaUITest(unittest.TestCase):
                     {'forecaster_id': '担当1', 'stake_yen': 100, 'payout_yen': 0, 'profit_yen': -100}]},
                     {'forecast_version': 2, 'settled_at': '2026-12-06', 'summary': [
                         {'forecaster_id': '担当1', 'stake_yen': 200, 'payout_yen': 300, 'profit_yen': 100}]}]}
+
+    def test_saved_card_renders_all_rows_and_keeps_frame_separate_from_horse_number(self):
+        detail = self.detail()
+        detail['card'] = {'binding': 'MATCHED_SAVED_SOURCE_METADATA', 'venue': '保存競馬場',
+            'course': {'surface': 'DIRT', 'distance_m': 1400, 'direction': 'RIGHT'},
+            'track_condition': '稍重', 'captured_at': '2030-11-14T08:00:00Z',
+            'source_sha256': 'a' * 64, 'official_url': 'https://example.invalid/saved',
+            'runners': [{'frame_no': 3, 'horse_no': 9, 'horse_name': '選択版の馬',
+                'jockey_name': '保存騎手', 'trainer_name': '保存調教師', 'carried_weight': 56.5,
+                'body_weight': 478, 'win_odds': 12.3, 'status': 'ACTIVE'},
+                {'frame_no': 4, 'horse_no': 10, 'horse_name': '取消馬', 'status': 'SCRATCHED'},
+                {'frame_no': 5, 'horse_no': 11, 'horse_name': '除外馬', 'status': 'EXCLUDED'}]}
+        page = render_race(detail)
+        card = page.split('<section id="racecard"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('href="#racecard"', page)
+        self.assertIn('予想版 v2 に対応する保存馬柱', card)
+        self.assertIn('ダート ／ 1400m ／ 右回り', card)
+        self.assertIn('稍重', card)
+        self.assertIn('<th>枠番</th><th>馬番</th>', card)
+        self.assertIn('<tr><td>3</td><td>9</td><td>選択版の馬</td>', card)
+        for value in ('保存騎手', '保存調教師', '56.5kg', '478kg', '12.3倍', 'SCRATCHED', 'EXCLUDED',
+                      '取消馬', '除外馬', 'a' * 64, '2030-11-14T08:00:00Z'):
+            self.assertIn(value, card)
+        self.assertIn('保存馬柱 3 頭', card)
+        self.assertIn('現在の馬場・オッズ・取消情報の確認ではありません', card)
+        self.assertFalse(any(tag == 'a' for tag, _ in Tags(card).items))
+
+    def test_unmatched_or_missing_card_does_not_fall_back_to_another_version(self):
+        detail = self.detail()
+        detail['forecast']['runners'] = [{'horse_name': 'FORECAST_FALLBACK_FORBIDDEN'}]
+        detail['latest_forecast'] = {'runners': [{'horse_name': 'LATEST_FALLBACK_FORBIDDEN'}]}
+        for value in (None, {}, {'binding': 'UNVERIFIED', 'runners': [{'horse_name': 'UNBOUND_FORBIDDEN'}]}):
+            detail['card'] = value
+            card = render_race(detail).split('<section id="racecard"', 1)[1].split('</section>', 1)[0]
+            self.assertIn('選択版に対応する保存馬柱を確認できません', card)
+            self.assertNotIn('FORBIDDEN', card)
+            self.assertNotIn('<table', card)
+
+    def test_saved_card_missing_null_and_invalid_fields_are_distinct_and_text_is_escaped(self):
+        detail = self.detail()
+        attack = '<img src="https://bad.example/x" onerror="alert(1)">'
+        detail['selected_version'] = 3
+        detail['card'] = {'binding': 'MATCHED_SAVED_SOURCE_METADATA',
+            'course': {'surface': 'UNKNOWN_SURFACE', 'distance_m': True, 'direction': None},
+            'track_condition': None, 'official_url': attack,
+            'runners': [{'frame_no': None, 'horse_no': 0, 'horse_name': attack,
+                         'jockey_name': {'private': 'NOT_A_SCALAR'}, 'carried_weight': None,
+                         'body_weight': [], 'win_odds': False, 'status': 'UNKNOWN_STATUS'}]}
+        card = render_race(detail).split('<section id="racecard"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('予想版 v3 に対応する保存馬柱', card)
+        for text in ('未記録（項目なし）', '未記録（null）', '型が不正', 'UNKNOWN_SURFACE', 'UNKNOWN_STATUS',
+                     '<td>0</td>', '&lt;img'):
+            self.assertIn(text, card)
+        self.assertNotIn('NOT_A_SCALAR', card)
+        self.assertNotIn('0kg', card)
+        self.assertNotIn('False倍', card)
+        self.assertFalse(any(tag in {'img', 'script', 'iframe'} for tag, _ in Tags(card).items))
+        for course, expected in ((None, '未記録（null）'), ([], '型が不正')):
+            detail['card']['course'] = course
+            card = render_race(detail).split('<section id="racecard"', 1)[1].split('</section>', 1)[0]
+            self.assertIn('<strong>コース</strong>：' + expected, card)
 
     def test_search_date_and_runtime_form_preserve_explicit_inputs(self):
         page = render_index(self.status(), {'races': [{'race_id': 'RID', 'race_name': '保存レース', 'versions': [{'version': 2}],

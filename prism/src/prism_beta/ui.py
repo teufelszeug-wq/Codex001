@@ -71,6 +71,7 @@ _CSS = '''
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .turn-content{min-width:0}.turn-provenance{margin-top:10px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.turn-provenance>summary{cursor:pointer;text-underline-offset:3px}.turn-provenance[open]{background:#f5f7f1;border:1px solid var(--line);border-radius:6px;padding:12px}.turn-provenance h4{font-size:12px;color:#47675b;margin:14px 0 7px}.turn-provenance p{white-space:normal;margin:8px 0}.turn-provenance dl{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);gap:7px 14px;margin:8px 0}.turn-provenance dt,.turn-provenance dd{min-width:0;margin:0;overflow-wrap:anywhere}.turn-provenance dd{white-space:pre-wrap;color:#425a50}.turn-provenance ul{margin:0;padding-left:18px}.turn-provenance .provenance-note{font-size:11px}
 @media(max-width:760px){.turn-provenance dl{grid-template-columns:minmax(0,1fr);gap:3px}.turn-provenance dd{margin-bottom:8px}.turn-provenance[open]{padding:10px}}
+.saved-runners{min-width:1050px}
 '''
 
 
@@ -470,6 +471,55 @@ def _reviews(reviews, names=None):
     return ''.join(out)
 
 
+def _card_value(record, key, *, types=(str,), unit='', labels=None):
+    value = record.get(key, _MISSING_PROVENANCE)
+    text = _saved_provenance_value(value, types=types)
+    if type(value) in types and value != '':
+        return _e(labels.get(value, value) if labels else value) + unit
+    return text
+
+
+def _racecard(card, selected):
+    if not isinstance(card, dict) or card.get('binding') != 'MATCHED_SAVED_SOURCE_METADATA':
+        return _empty('選択版に対応する保存馬柱を確認できません。別の版や予想から補完しません。')
+    out = ['<p class="muted">予想版 v' + _e(selected)
+           + ' に対応する保存馬柱です。保存値の表示で、現在の馬場・オッズ・取消情報の確認ではありません。</p>']
+    course = card.get('course', _MISSING_PROVENANCE)
+    if isinstance(course, dict):
+        out.append('<p><strong>コース</strong>：' + _card_value(course, 'surface', labels={
+            'TURF': '芝', 'DIRT': 'ダート', 'JUMP': '障害', 'BANEI': 'ばんえい'}) + ' ／ '
+            + _card_value(course, 'distance_m', types=(int, float), unit='m') + ' ／ '
+            + _card_value(course, 'direction', labels={'LEFT': '左回り', 'RIGHT': '右回り', 'STRAIGHT': '直線'}) + '</p>')
+    else:
+        out.append('<p><strong>コース</strong>：' + _saved_provenance_value(course, types=(dict,)) + '</p>')
+    out.append('<p><strong>馬場状態（保存値）</strong>：' + _card_value(card, 'track_condition') + '</p>')
+    runners = _list(card.get('runners'))
+    if runners:
+        out.append('<p class="meta">保存馬柱 ' + str(len(runners)) + ' 頭。取消・除外も保存状態のまま表示します。表は横にスクロールできます。</p>'
+                   '<div class="table-wrap"><table class="saved-runners"><thead><tr>')
+        fields = [('frame_no', '枠番', (int,), ''), ('horse_no', '馬番', (int,), ''),
+                  ('horse_name', '馬名', (str,), ''), ('jockey_name', '騎手', (str,), ''),
+                  ('trainer_name', '調教師', (str,), ''), ('carried_weight', '斤量', (int, float), 'kg'),
+                  ('body_weight', '馬体重', (int, float), 'kg'), ('win_odds', '単勝オッズ', (int, float), '倍'),
+                  ('status', '出走状態（保存値）', (str,), '')]
+        out.extend('<th>' + label + '</th>' for _, label, _, _ in fields)
+        out.append('</tr></thead><tbody>')
+        for runner in runners:
+            runner = _dict(runner)
+            out.append('<tr>')
+            out.extend('<td>' + _card_value(runner, key, types=types, unit=unit) + '</td>'
+                       for key, _, types, unit in fields)
+            out.append('</tr>')
+        out.append('</tbody></table></div>')
+    else:
+        out.append(_empty('この保存馬柱に出走馬の記録はありません。予想の馬名や数値から補完しません。'))
+    out.append('<details class="provenance"><summary>馬柱の保存出典</summary>')
+    for key, label in [('captured_at', '原文取得の保存時刻'), ('source_sha256', '保存sourceSHA256'),
+                       ('official_url', '保存元URL')]:
+        out.append('<p class="overflow">' + label + '：' + _card_value(card, key) + '</p>')
+    return ''.join(out) + '<p>選択版の保存metadataとの対応です。公式原文の再取得・最新性の検証ではありません。</p></details>'
+
+
 def render_race(detail):
     """Render only archive-provided content; preserve explicit selected versions."""
     detail = _dict(detail)
@@ -494,7 +544,8 @@ def render_race(detail):
     body += '<details class="provenance"><summary>保存記録の確認範囲</summary><p>一次・座談会・最終予想：' + _e(_label(contract)) + '</p>'
     body += '<p>整合確認の対象は保存済みの一次予想・座談会・v2 FINALです。現在選択中の版が更新予想でも、更新版の確認済みを意味しません。</p>'
     body += '<p>公式原文の最新性：保存記録の記載のみ。この閲覧で公式原文の再取得・再検証は行いません。</p></details>'
-    body += '<nav class="tabs" aria-label="レース詳細"><a href="#forecasts">予想・全頭診断</a><a href="#roundtable">座談会全文</a><a href="#papers">新聞</a><a href="#settlements">仮想精算</a><a href="#reviews">振り返り</a></nav>'
+    body += '<nav class="tabs" aria-label="レース詳細"><a href="#racecard">保存馬柱</a><a href="#forecasts">予想・全頭診断</a><a href="#roundtable">座談会全文</a><a href="#papers">新聞</a><a href="#settlements">仮想精算</a><a href="#reviews">振り返り</a></nav>'
+    body += '<section id="racecard" class="panel"><h2>選択版の保存馬柱</h2>' + _racecard(detail.get('card'), selected) + '</section>'
     body += '<section id="forecasts" class="panel"><h2>担当別予想と全頭診断</h2>' + _forecasts(forecast) + '</section>'
     body += '<section id="roundtable" class="panel"><h2>編集座談会</h2>' + _discussion(detail.get('roundtable')) + '</section>'
     body += '<section id="papers" class="panel"><h2>保存済み新聞</h2>' + _papers(detail.get('papers')) + '</section>'
