@@ -1,11 +1,13 @@
 """Synthetic beta routing/action checks, never live forecasts or purchases."""
 from datetime import datetime
+from email.message import Message
 from http.client import HTTPConnection
 from pathlib import Path
 import json
 import os
 import subprocess
 import sys
+import tempfile
 from types import SimpleNamespace
 import threading
 import unittest
@@ -28,7 +30,7 @@ class Actions(unittest.TestCase):
                 result = subprocess.run([sys.executable, '-B', *args], env=env,
                                         cwd=root.parent, text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('0.1.0b11', result.stdout)
+                self.assertIn('0.1.0b12', result.stdout)
 
     def app(self, free=15_000_000, allow=True):
         app = BetaApp.__new__(BetaApp)
@@ -262,6 +264,86 @@ class Routes(unittest.TestCase):
         self.assertNotIn(private_path, page)
         self.assertNotIn('learning.sqlite', page)
         self.assertNotIn('%PDF', page)
+        self.app.submit.assert_not_called()
+
+    def test_verified_asset_response_keeps_bytes_type_security_and_saved_basename(self):
+        """RAM-only HTTP contract after a resolver fake; not archive admission or PDF rendering."""
+        with tempfile.TemporaryDirectory(prefix='prism-beta-SYNTHETIC-assets-', dir='/dev/shm') as directory:
+            folder = Path(directory) / 'private-edition'
+            folder.mkdir()
+            for basename, payload, mime in [
+                ('PRISM_M_PAPER.pdf', b'%PDF-1.7\nSYNTHETIC exact bytes\x00\xff', 'application/pdf'),
+                ('PRISM_M_PAPER_01.png', b'\x89PNG\r\n\x1a\nSYNTHETIC exact bytes\x00\xff', 'image/png'),
+            ]:
+                with self.subTest(basename=basename):
+                    path = folder / basename
+                    path.write_bytes(payload)
+                    token = 'synthetic-verified-token'
+                    with patch('prism_beta.app.resolve_asset', return_value=path) as resolve:
+                        status, headers, body = self.request('GET', '/asset?' + urlencode({'token': token}))
+                    resolve.assert_called_once_with(self.app.paths['papers'], token)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(body, payload)
+                    self.assertEqual(headers['Content-Type'], mime)
+                    self.assertEqual(headers['Content-Length'], str(len(payload)))
+                    self.assertEqual(headers['Cache-Control'], 'no-store')
+                    self.assertEqual(headers['Referrer-Policy'], 'same-origin')
+                    self.assertEqual(headers['X-Content-Type-Options'], 'nosniff')
+                    self.assertEqual(headers['Content-Security-Policy'],
+                        "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+                    disposition = headers.get('Content-Disposition', '')
+                    message = Message()
+                    message['Content-Disposition'] = disposition
+                    self.assertEqual(message.get_content_disposition(), 'inline')
+                    self.assertEqual(message.get_filename(), basename)
+                    self.assertNotIn(token, disposition)
+                    self.assertNotIn(directory, disposition)
+                    self.assertNotIn('private-edition', disposition)
+        self.app.submit.assert_not_called()
+
+    def test_verified_asset_filename_encodes_unicode_quotes_and_crlf_without_header_injection(self):
+        """Exercise filename transport through real HTTP using only a fake-resolved RAM asset."""
+        basename = '競馬 "原本\';%\r\nX-Injected: yes.pdf'
+        payload = b'%PDF-1.7\nSYNTHETIC filename transport\n'
+        with tempfile.TemporaryDirectory(prefix='prism-beta-SYNTHETIC-name-', dir='/dev/shm') as directory:
+            path = Path(directory) / basename
+            path.write_bytes(payload)
+            with patch('prism_beta.app.resolve_asset', return_value=path) as resolve:
+                status, headers, body = self.request('GET', '/asset?token=synthetic-name-token')
+        resolve.assert_called_once_with(self.app.paths['papers'], 'synthetic-name-token')
+        self.assertEqual(status, 200)
+        self.assertEqual(body, payload)
+        self.assertNotIn('X-Injected', headers)
+        disposition = headers.get('Content-Disposition', '')
+        self.assertTrue(disposition.startswith("inline; filename*=UTF-8''"))
+        self.assertTrue(disposition.isascii())
+        for unsafe in ('\r', '\n', '"'):
+            self.assertNotIn(unsafe, disposition)
+        for encoded in ('%0D%0A', '%22', '%27', '%25'):
+            self.assertIn(encoded, disposition)
+        message = Message()
+        message['Content-Disposition'] = disposition
+        self.assertEqual(message.get_filename(), basename)
+        self.assertNotIn(directory, disposition)
+        self.assertNotIn('synthetic-name-token', disposition)
+        self.app.submit.assert_not_called()
+
+    def test_asset_filename_is_absent_for_rejected_asset_host_and_health(self):
+        private_basename = 'private-evidence.pdf'
+        with patch('prism_beta.app.resolve_asset', side_effect=ValueError('/PRIVATE/' + private_basename)) as resolve:
+            rejected = self.request('GET', '/asset?token=rejected-token')
+        resolve.assert_called_once_with(self.app.paths['papers'], 'rejected-token')
+        with patch('prism_beta.app.resolve_asset') as resolve:
+            refused = self.request('GET', '/asset?token=host-token', Host='attacker.invalid')
+            health = self.request('GET', '/health')
+        resolve.assert_not_called()
+        for response, expected in [(rejected, 404), (refused, 403), (health, 200)]:
+            with self.subTest(status=expected):
+                status, headers, body = response
+                self.assertEqual(status, expected)
+                self.assertNotIn('Content-Disposition', headers)
+                self.assertNotIn(private_basename.encode(), body)
+                self.assertNotIn(private_basename, str(headers))
         self.app.submit.assert_not_called()
 
     def test_valid_local_post_redirects_to_job(self):

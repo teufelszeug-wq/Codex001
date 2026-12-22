@@ -11,12 +11,12 @@ import shutil
 import subprocess
 import sys
 import threading
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from .archive import list_races, race_detail, resolve_asset
 from .ui import render_error, render_index, render_race
 
-VERSION = '0.1.0b11'
+VERSION = '0.1.0b12'
 JST = timezone(timedelta(hours=9))
 
 
@@ -168,12 +168,15 @@ def make_server(app, *, host='127.0.0.1', port=8787):
             return self.headers.get('Host') in {f'127.0.0.1:{self.server.server_port}',
                      f'localhost:{self.server.server_port}', f'[::1]:{self.server.server_port}'}
 
-        def send_body(self, body, kind='text/html; charset=utf-8', status=200):
+        def send_body(self, body, kind='text/html; charset=utf-8', status=200, *, filename=None):
             if isinstance(body, str):
                 body = body.encode('utf-8')
+            disposition = "inline; filename*=UTF-8''" + quote(filename, safe='') if filename is not None else None
             self.send_response(status)
             self.send_header('Content-Type', kind)
             self.send_header('Content-Length', str(len(body)))
+            if disposition is not None:
+                self.send_header('Content-Disposition', disposition)
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Referrer-Policy', 'same-origin')
             self.send_header('X-Content-Type-Options', 'nosniff')
@@ -198,7 +201,8 @@ def make_server(app, *, host='127.0.0.1', port=8787):
                     self.send_body(render_race(detail))
                 elif url.path == '/asset':
                     path = resolve_asset(app.paths['papers'], args.get('token', [''])[0])
-                    self.send_body(path.read_bytes(), 'application/pdf' if path.suffix.lower() == '.pdf' else 'image/png')
+                    self.send_body(path.read_bytes(), 'application/pdf' if path.suffix.lower() == '.pdf' else 'image/png',
+                                   filename=path.name)
                 elif url.path == '/job':
                     job = app.public_job(args.get('id', [''])[0])
                     status = app.status(); status['job'] = job
