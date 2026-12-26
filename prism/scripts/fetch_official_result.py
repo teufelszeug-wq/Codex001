@@ -414,9 +414,9 @@ def main():
     if args.out.exists() or args.out.is_symlink():
         raise FileExistsError(args.out)
     policy = load_storage_policy(args.config)
-    destinations = [args.out.parent]
+    destinations = [args.out.parent.absolute()]
     if args.raw_dir is not None:
-        destinations.append(args.raw_dir)
+        destinations.append(args.raw_dir.absolute())
     for destination in destinations:
         admission = assess_settlement_storage(destination, reserve_bytes=policy['reserve_bytes'],
                                               max_source_bytes=MAX_SOURCE_BYTES)

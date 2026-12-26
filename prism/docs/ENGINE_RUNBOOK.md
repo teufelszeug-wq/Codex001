@@ -107,6 +107,7 @@ node prism/scripts/settle_forecast.mjs --forecast "./forecasts/$PRISM_RACE_ID/v2
 現行3MB原文上限では共通reserve20MB＋raw/保存用コピー見積6MB＋JSON/一時用1MBで27MBが保守的な目安となる。
 不足時は `OFFICIAL_RESULT_NOT_STARTED_DEFERRED_STORAGE` を出力してexit1となり、HTTP取得・rawディレクトリ作成・結果保存を始めない。
 既存の結果ファイルやsymlinkも取得前に拒否する。容量は予約されず、後の保存成功を保証しない。
+判定する保存先はCLIのcwdから絶対化し、writerが使う同じ場所を調べる。`~/...`を引用して渡した場合のリテラルな保存先も保持する。
 `--verify-result` の保存原文検証は読み取り専用のまま、容量判定を行わない。
 日次運用は引き続き共通runtimeと既存lockを使用する。このCLIの修正を、低水準の `fetch()` や旧 `prism_ops` 経路の容量保護へ拡張しない。
 

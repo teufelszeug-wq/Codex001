@@ -1,0 +1,136 @@
+{
+  "schema": "prism.local_operations/v1",
+  "window": "20261226T2106",
+  "created_UTC": "2026-12-26T12:13:13.069293+00:00",
+  "created_JST": "2026-12-26T21:13:13.069320+09:00",
+  "scope": "CLI-only destination probe identity; preserve literal writer paths and shared helpers",
+  "source_start_HEAD": "870205265bc309e690c92e09c7cb4cb17df1d0a0",
+  "source_start_tree": "5d64accb8c1762464d0c8aa9b9dab280a1c4a136",
+  "source_frozen_count": 391,
+  "source_frozen_SHA256": "1f2aefb21469cd70db2b15f61b926ac5f067f2d876d1f55bee9a6cf64b85dc7c",
+  "source_frozen_UTC": "2026-12-26T12:13:12.959031+00:00",
+  "tests": {
+    "new": 2,
+    "CLI_total": 9,
+    "focused_total": 52,
+    "existing_results": 14,
+    "bounded_sources": 10,
+    "settlement_capacity": 19,
+    "new2_inside9_inside52": true,
+    "old50_beta66_not_added": true,
+    "finished_UTC": "2026-12-26T12:10:53.399591+00:00",
+    "failure_error_skip": 0,
+    "scope": "RAM/fake; wrong-probe red and initialdraft diagnostics retained"
+  },
+  "real_CLI_probe": {
+    "started_UTC": "2026-12-26T12:11:28.137224+00:00",
+    "finished_UTC": "2026-12-26T12:11:28.141573+00:00",
+    "output_RAM_admitted": true,
+    "quoted_raw_probes_actual_workspace": true,
+    "raw_free_bytes": 6586368,
+    "required_free_bytes": 27000000,
+    "reserve_bytes": 20000000,
+    "returncode": 1,
+    "status": "OFFICIAL_RESULT_NOT_STARTED_DEFERRED_STORAGE",
+    "calls_fetch_snapshot_parse": 0,
+    "write_network_child_mkdir_events": 0,
+    "output_raw_created": false,
+    "DBstat_unchanged": true,
+    "observation_hooks_only": true,
+    "URL_scope": "Supplied old Nov8 official-format fixture URL only; no identity, source content, fresh official result, current-day race, or successful settlement validation"
+  },
+  "daily_before_fix": {
+    "started_JST": "2026-12-26T21:07:01.834123+09:00",
+    "finished_JST": "2026-12-26T21:07:09.341831+09:00",
+    "dates": [
+      "2026-12-26",
+      "2026-12-27"
+    ],
+    "mode": "all",
+    "execute": true,
+    "preflight": "READY",
+    "audit_access": "VERIFIED4",
+    "returncode": 1,
+    "status": "INCOMPLETE",
+    "normal_navigation": 117,
+    "separate_model_targets": 0,
+    "prepare_storage_deferred": 117,
+    "free_bytes": 6590464,
+    "required_free_bytes": 40000000,
+    "ordinary_discovery_forecast_errors": 0,
+    "model_backend_counts": {},
+    "fresh_full_racecards_R": 0,
+    "new_forecast_DB_settlement_review_dialogue_training_paper_openreceipt_signature_generationAPI_purchase_racedir": 0
+  },
+  "ledger": {
+    "observed_JST": "2026-12-26T21:09:03.072599+09:00",
+    "afternoon_baseline_JST": "2026-12-26T15:08:31.017851+09:00",
+    "days": [
+      {
+        "date": "2026-12-26",
+        "id_set_sha256": "248cb7c979be62a894ecf4670efa35700ea34fadc49943938be2b3d5ae5aa549",
+        "groups": {
+          "JRA-HANSHIN": 12,
+          "JRA-NAKAYAMA": 12,
+          "NAR-KOCHI": 12,
+          "NAR-MIZUSAWA": 12,
+          "NAR-SAGA": 12
+        },
+        "forecast_versions": 0,
+        "published": 0,
+        "pre_day_deadline_JST": "2026-12-26T00:00:00+09:00",
+        "deadline_expired": true,
+        "confirmed_current_scope_pre_day_missing": 60,
+        "future_pre_day_missing_risk": 0,
+        "off_at_prepost_and_card_differences": "UNVERIFIED",
+        "same_ID_versions_PUBLISHED": true,
+        "Critical_added_resolved_vs_afternoon": {
+          "added": 0,
+          "resolved": 0
+        },
+        "pre_morning_cumulative_delta": "UNVERIFIED_RETAINED"
+      },
+      {
+        "date": "2026-12-27",
+        "id_set_sha256": "287129880592e9ecf6fd2483ac802c638f07e9ce94ed13ca173ab303c31e106a",
+        "groups": {
+          "JRA-HANSHIN": 12,
+          "JRA-NAKAYAMA": 12,
+          "NAR-KANAZAWA": 10,
+          "NAR-MIZUSAWA": 12,
+          "NAR-SAGA": 11
+        },
+        "forecast_versions": 0,
+        "published": 0,
+        "pre_day_deadline_JST": "2026-12-27T00:00:00+09:00",
+        "deadline_expired": false,
+        "confirmed_current_scope_pre_day_missing": 0,
+        "future_pre_day_missing_risk": 57,
+        "off_at_prepost_and_card_differences": "UNVERIFIED",
+        "same_ID_versions_PUBLISHED": true,
+        "Critical_added_resolved_vs_afternoon": {
+          "added": 0,
+          "resolved": 0
+        },
+        "pre_morning_cumulative_delta": "UNVERIFIED_RETAINED"
+      }
+    ],
+    "standard7day_plus_explicit_saved_race_directories": 0,
+    "old_Dec12_remaining76": "OUT_OF_SCOPE_UNPROCESSED"
+  },
+  "protection": {
+    "DB_bytes": 227852288,
+    "DBstat_unchanged": true,
+    "lock_inode": 266147,
+    "new_DB_SHA_SQL_all9250SHA": 0,
+    "forecast_reserve_paper_thresholds": [
+      40000000,
+      20000000,
+      22000000
+    ],
+    "threshold_lowering_protected_deletions": 0,
+    "capacity_recovery_or_standalone_backup": false
+  },
+  "CI": "Prepublication snapshot; final newHEAD evidence in PR12/private final-sync",
+  "global_M_LOCAL_Phase_R_production7day30day_performance_adoption": "Not closed"
+}

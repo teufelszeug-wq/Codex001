@@ -2,6 +2,7 @@
 from contextlib import ExitStack, redirect_stdout
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import sys
@@ -199,6 +200,66 @@ class ResultCliAdmissionTests(unittest.TestCase):
         fetch.assert_called_once_with(JRA_URL, raw_dir=raw_dir)
         self.assertEqual(json.loads(out.read_text()), SYNTHETIC_RESULT)
         self.assertFalse(raw_dir.exists())
+
+    def quoted_tilde_fixture(self, name):
+        cwd, home = self.directory / 'cwd', self.directory / 'mock-home'
+        literal = cwd / '~' / name
+        for path in (literal, home / name, cwd / 'safe-out'):
+            path.mkdir(parents=True, exist_ok=True)
+        previous = Path.cwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(cwd)
+        return cwd, home, literal
+
+    def test_quoted_tilde_output_probes_literal_writer_directory(self):
+        _, home, literal = self.quoted_tilde_fixture('out')
+        out = Path('~/out/result.json')
+        with patch.dict(os.environ, {'HOME': str(home)}), \
+                patch.object(results, 'load_storage_policy', return_value=self.policy()), \
+                patch.object(storage.shutil, 'disk_usage',
+                             side_effect=lambda path: SimpleNamespace(
+                                 free=6_885_376 if Path(path) == literal else 27_000_000)) as probe, \
+                patch.object(results, 'fetch',
+                             side_effect=AssertionError('literal low-space output fetched')) as fetch, \
+                patch.object(Path, 'mkdir',
+                             side_effect=AssertionError('denial created a directory')) as mkdir, \
+                patch.object(Path, 'open',
+                             side_effect=AssertionError('denial opened a file')) as opened:
+            code, text = self.invoke(['--url', JRA_URL, '--out', out])
+            self.assert_deferred(code, text)
+            self.assertEqual(json.loads(text)['probe_directory'], str(literal))
+            probe.assert_called_once_with(literal)
+            fetch.assert_not_called()
+            mkdir.assert_not_called()
+            opened.assert_not_called()
+        self.assertFalse(out.exists())
+        self.assertEqual(list(literal.iterdir()), [])
+        self.assertEqual(list((home / 'out').iterdir()), [])
+
+    def test_quoted_tilde_raw_destination_probes_literal_writer_directory(self):
+        cwd, home, literal = self.quoted_tilde_fixture('raw')
+        out, raw_dir = cwd / 'safe-out' / 'result.json', Path('~/raw')
+        with patch.dict(os.environ, {'HOME': str(home)}), \
+                patch.object(results, 'load_storage_policy', return_value=self.policy()), \
+                patch.object(storage.shutil, 'disk_usage',
+                             side_effect=lambda path: SimpleNamespace(
+                                 free=6_885_376 if Path(path) == literal else 27_000_000)) as probe, \
+                patch.object(results, 'fetch',
+                             side_effect=AssertionError('literal low-space raw destination fetched')) as fetch, \
+                patch.object(Path, 'mkdir',
+                             side_effect=AssertionError('denial created a directory')) as mkdir, \
+                patch.object(Path, 'open',
+                             side_effect=AssertionError('denial opened a file')) as opened:
+            code, text = self.invoke(['--url', JRA_URL, '--out', out, '--raw-dir', raw_dir])
+            self.assert_deferred(code, text)
+            self.assertEqual(json.loads(text)['probe_directory'], str(literal))
+            self.assertEqual(probe.call_args_list, [call(cwd / 'safe-out'), call(literal)])
+            fetch.assert_not_called()
+            mkdir.assert_not_called()
+            opened.assert_not_called()
+        self.assertFalse(out.exists())
+        self.assertEqual(list(literal.iterdir()), [])
+        self.assertEqual(list((home / 'raw').iterdir()), [])
 
     def test_script_entrypoint_exits_one_for_a_structured_storage_deferral(self):
         out = self.directory / 'result.json'
