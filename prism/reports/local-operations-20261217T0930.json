@@ -1,0 +1,458 @@
+{
+  "schema": "prism.local_operations/v1",
+  "window": "20261217T0930",
+  "created_at_UTC": "2026-12-17T00:41:07.187314+00:00",
+  "created_at_JST": "2026-12-17T09:41:07.187314+09:00",
+  "source_start_head": "0a4edef8604b96dddb34bdd98391438d97de47ba",
+  "source_start_dirty": [],
+  "source_frozen_count": 375,
+  "source_frozen_sha256": "f84244958a0fb0569485c290f1df5f2f119ec16682eb4efe7699c074fea29a35",
+  "startup": {
+    "before": {
+      "observed_at_UTC": "2026-12-17T00:29:09.635490+00:00",
+      "observed_at_JST": "2026-12-17T09:29:09.635490+09:00",
+      "cwd": "/workspace/Codex001",
+      "gitroot": "/workspace/Codex001",
+      "HEAD": "0a4edef8604b96dddb34bdd98391438d97de47ba",
+      "dirty": [],
+      "config_path": "/home/agent/.config/prism/operations.json",
+      "config_symlink": "/workspace/prism-operations-20261205.json",
+      "config_bytes": 1321,
+      "config_SHA256": "44feb32c446dd0bbfd07230c149d297dff4a6bc193b717fc852e0019968bf724",
+      "config_env": {
+        "PRISM_OPERATIONS_CONFIG": null,
+        "XDG_CONFIG_HOME": null
+      },
+      "Python": "/workspace/.venv-prism/bin/python",
+      "Python_realpath": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "lock_inode": 266147,
+      "lock_bytes": 0,
+      "free_bytes": 16859136
+    },
+    "command": {
+      "command": [
+        "/workspace/.venv-prism/bin/python",
+        "prism/scripts/operations_runtime.py",
+        "--date",
+        "2026-12-17",
+        "--mode",
+        "forecast",
+        "--receipt",
+        "/dev/shm/prism-20261217-0930/preflight.json"
+      ],
+      "started_at_UTC": "2026-12-17T00:29:09.648441+00:00",
+      "finished_at_UTC": "2026-12-17T00:29:09.849059+00:00",
+      "returncode": 0,
+      "stdout": "{\"schema\": \"prism.operations_runtime/v1\", \"preflight\": \"READY\", \"audit_access\": \"VERIFIED\", \"forecast_execution\": \"NOT_REQUESTED\", \"verified_original_count\": 4, \"issue_count\": 0, \"critical_item_count\": 0, \"receipt_saved\": true, \"production_certified\": false}\n",
+      "stderr": ""
+    },
+    "status": "READY",
+    "forecast_execution": "NOT_REQUESTED"
+  },
+  "scope": "research JSON/HTML immutable pair save admission; no original research source/model certification",
+  "implementation": {
+    "early_reject": "existing/dangling named outputs, empty out, bad ancestors, full resolved publiccheckout before inputs/config/mkdir",
+    "configuration": "explicit > PRISM_OPERATIONS_CONFIG > standard",
+    "budget": "each complete UTF8 temporary rounded4096 + eachartifact8192 metadata + eachmissingdirectory8192 +commonreserve; no oldtargetcredit",
+    "storage": "shared exclusive temporary/link core with immediate/final pair exactbytes readback; ENOSPC partial/completed outputs retained",
+    "typed_deferral": "research_paper_artifact_write/INCOMPLETE/artifacts_savedFalse/artifact_writes_started/downstreamdisallowed/exit1",
+    "ordinary_errors": "stderr/exit2 includingreadonlySQLite",
+    "compatibility": "normal source/model/render validation and successfulstdout summary unchanged; helper alone doesnotauthenticateprovenance",
+    "not_claimed": "upstream research RAM model/startup admission or allotheradapters/publication"
+  },
+  "local_tests": {
+    "schema": "prism.synthetic_research_storage_focused_tests/v1",
+    "evidence_recorded_at_UTC": "2026-12-17T00:38:35.560597+00:00",
+    "evidence_recorded_at_JST": "2026-12-17T09:38:35.560597+09:00",
+    "commands": [
+      {
+        "scope": "new23_final",
+        "cwd": "/workspace/Codex001",
+        "argv": [
+          "/workspace/.venv-prism/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "prism/tests/paper",
+          "-p",
+          "test_research_storage.py",
+          "-v"
+        ],
+        "explicit_environment_changes": {
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "process_started_at_UTC": "2026-12-17T00:38:34.730733+00:00",
+        "process_started_at_JST": "2026-12-17T09:38:34.730733+09:00",
+        "process_finished_at_UTC": "2026-12-17T00:38:35.166348+00:00",
+        "process_finished_at_JST": "2026-12-17T09:38:35.166348+09:00",
+        "exit_code": 0,
+        "tests": 23,
+        "failures_errors_skips": 0,
+        "log": {
+          "path": "/dev/shm/prism-20261217-0930/research-storage-focused-final.log",
+          "bytes": 3971,
+          "sha256": "c1681180f1f074a2341bed3365a031353988dc312f7e8f60fa36b27ac97cb0ba",
+          "mtime_UTC": "2026-12-17T00:38:35.139891+00:00"
+        }
+      },
+      {
+        "scope": "same23_no_site_final",
+        "cwd": "/workspace/Codex001",
+        "argv": [
+          "/workspace/.venv-prism/bin/python",
+          "-S",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "prism/tests/paper",
+          "-p",
+          "test_research_storage.py",
+          "-v"
+        ],
+        "explicit_environment_changes": {
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "PYTHONPATH": null
+        },
+        "process_started_at_UTC": "2026-12-17T00:38:35.166738+00:00",
+        "process_started_at_JST": "2026-12-17T09:38:35.166738+09:00",
+        "process_finished_at_UTC": "2026-12-17T00:38:35.560293+00:00",
+        "process_finished_at_JST": "2026-12-17T09:38:35.560293+09:00",
+        "exit_code": 0,
+        "tests": 23,
+        "failures_errors_skips": 0,
+        "log": {
+          "path": "/dev/shm/prism-20261217-0930/research-storage-no-site-final.log",
+          "bytes": 3971,
+          "sha256": "67c8cde2dd1dae9b1ffc6bd15e395ed43b4550588f86efd8b2be5862d3f9d2bd",
+          "mtime_UTC": "2026-12-17T00:38:35.540340+00:00"
+        }
+      },
+      {
+        "scope": "existing_compatibility35",
+        "cwd": "/workspace/Codex001",
+        "argv": [
+          "/workspace/.venv-prism/bin/python",
+          "-m",
+          "pytest",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=/dev/shm/prism-20261217-0930/research-storage-compat-temp",
+          "prism/tests/paper/test_research.py",
+          "prism/tests/paper/test_publication_json_storage.py",
+          "prism/tests/paper/test_roundtable_article_bridge.py",
+          "-q"
+        ],
+        "explicit_environment_changes": {
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "process_started_at_UTC": null,
+        "process_finished_at_UTC": null,
+        "process_timing_status": "NOT_CAPTURED; do not substitute log mtime for exact process start/finish",
+        "exit_code": 0,
+        "tests": 35,
+        "failures_errors_skips": 0,
+        "log": {
+          "path": "/dev/shm/prism-20261217-0930/research-storage-compat.log",
+          "bytes": 99,
+          "sha256": "bec193fb01afef27ad97dcb241f861caded23391ccf52e3eb4edb4316e79563a",
+          "mtime_UTC": "2026-12-17T00:36:07.481819+00:00",
+          "mtime_JST": "2026-12-17T09:36:07.481819+09:00"
+        }
+      }
+    ],
+    "source_files": {
+      "prism/scripts/render_research_paper.py": {
+        "bytes": 6684,
+        "sha256": "41691571e33361b5532930af735aa8551da6a295dc0e6cfe7b743b0011e7d4ea"
+      },
+      "prism/src/prism_paper/storage.py": {
+        "bytes": 11553,
+        "sha256": "b9d4bac18ed259a10cf2bb3ed04c7585754d6dfaa227e9064fe2c665f63357a7"
+      },
+      "prism/tests/paper/test_research_storage.py": {
+        "bytes": 22364,
+        "sha256": "1a933294315bd42f392f98297b43dc7aedd05e41e7abd2bd1ec15751d9664d1c"
+      }
+    },
+    "new_unique_tests": 23,
+    "existing_compatibility35_not_new": true,
+    "prior_development_run21": "passed before final pairreadback and actualSQLite failure tests; not additive to final23",
+    "full_local_regression_repeated": false,
+    "canonical_writes": 0,
+    "external_calls": 0,
+    "research_forecast_or_training_or_publication_counts": 0,
+    "reviews": [
+      "root/research_storage_review_0930 read-only final static PASS",
+      "root/research_storage_0930/research_storage_review read-only final static PASS"
+    ],
+    "open_caveat": "No known blocking findings; readonlySQLite ordinaryerrors nowexit2/nooutput. Helper does not authenticate originalprovenance independently; normal CLI retains existing data/model/render validation.",
+    "earlier_development_commands_not_additive": [
+      {
+        "scope": "new22",
+        "cwd": "/workspace/Codex001",
+        "argv": [
+          "/workspace/.venv-prism/bin/python",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "prism/tests/paper",
+          "-p",
+          "test_research_storage.py",
+          "-v"
+        ],
+        "explicit_environment_changes": {
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "process_started_at_UTC": null,
+        "process_finished_at_UTC": null,
+        "process_timing_status": "NOT_CAPTURED; do not substitute log mtime for exact process start/finish",
+        "exit_code": 0,
+        "tests": 22,
+        "failures_errors_skips": 0,
+        "log": {
+          "path": "/dev/shm/prism-20261217-0930/research-storage-focused.log",
+          "bytes": 3761,
+          "sha256": "a1a9ff92d5f5b47828ad703f23b1df61864065e2c610917868823333e9c72ebf",
+          "mtime_UTC": "2026-12-17T00:36:06.229837+00:00",
+          "mtime_JST": "2026-12-17T09:36:06.229837+09:00"
+        }
+      },
+      {
+        "scope": "same22_no_site",
+        "cwd": "/workspace/Codex001",
+        "argv": [
+          "/workspace/.venv-prism/bin/python",
+          "-S",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "prism/tests/paper",
+          "-p",
+          "test_research_storage.py",
+          "-v"
+        ],
+        "explicit_environment_changes": {
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "PYTHONPATH": null
+        },
+        "process_started_at_UTC": null,
+        "process_finished_at_UTC": null,
+        "process_timing_status": "NOT_CAPTURED; do not substitute log mtime for exact process start/finish",
+        "exit_code": 0,
+        "tests": 22,
+        "failures_errors_skips": 0,
+        "log": {
+          "path": "/dev/shm/prism-20261217-0930/research-storage-no-site.log",
+          "bytes": 3761,
+          "sha256": "5e5e191f4e92a569b05880bd1711223abf1f66cbce9e68e9d9230b4399a80148",
+          "mtime_UTC": "2026-12-17T00:36:07.924611+00:00",
+          "mtime_JST": "2026-12-17T09:36:07.924611+09:00"
+        }
+      }
+    ],
+    "same_no_site23_not_new46": true,
+    "exception_only_final_delta": "Explicit sqlite3.Error catch and one real mode=ro absentSQLite test; existingcompatibility35 not rerun because unchanged rendering/storage semantics."
+  },
+  "actual_volume_probe": {
+    "observed_at_UTC": "2026-12-17T00:39:20.365947+00:00",
+    "observed_at_JST": "2026-12-17T09:39:20.365947+09:00",
+    "scope": "SYNTHETIC helper save probe on actual volume after final SQLite-error-only source delta; same fixture not new model/paper/input validation",
+    "call": "write_research_artifacts(target,SYNTHETICdto,normalrenderer(SYNTHETICdto,SYNTHETICreport)); no explicitconfig, standard symlink",
+    "source_SHA256": {
+      "prism/scripts/render_research_paper.py": "41691571e33361b5532930af735aa8551da6a295dc0e6cfe7b743b0011e7d4ea",
+      "prism/src/prism_paper/storage.py": "b9d4bac18ed259a10cf2bb3ed04c7585754d6dfaa227e9064fe2c665f63357a7"
+    },
+    "payloads": [
+      {
+        "type": "JSON",
+        "bytes": 747,
+        "sha256": "07d6fb2471a87d0b6399c9c38687965817ad9df7846cd54ca3aa39b17b4d4cad"
+      },
+      {
+        "type": "HTML",
+        "bytes": 6453,
+        "sha256": "5a5e74e1af09dc0c988155727b75a99e05c76922b913b58938c9f929a726d6f9"
+      }
+    ],
+    "decision": {
+      "schema": "prism.paper_storage_admission/v1",
+      "stage": "research_paper_artifact_write",
+      "status": "DEFERRED_INSUFFICIENT_STORAGE",
+      "admitted": false,
+      "observed_at": "2026-12-17T00:39:20.366514+00:00",
+      "probe_directory": "/workspace/prism-artifacts",
+      "free_bytes": 16830464,
+      "required_free_bytes": 20036864,
+      "reserve_bytes": 20000000,
+      "payload_bytes": 7200,
+      "bytes_unit": "decimal_bytes",
+      "estimate_only": true,
+      "space_reserved": false,
+      "success_guaranteed": false,
+      "artifact_files": 2,
+      "block_rounded_estimate_bytes": 12288,
+      "estimated_block_bytes": 4096,
+      "metadata_allowance_bytes": 16384,
+      "directory_allowance_bytes": 8192,
+      "missing_directory_count": 1,
+      "payload_basis": "actual once-serialized UTF-8 research JSON/HTML temporary bytes; no old-target space credit",
+      "completed_new_files": []
+    },
+    "new_directory_or_temp": 0,
+    "new_research_artifact_file": 0,
+    "real_forecast_model_training_or_paper": 0
+  },
+  "protected_receipt_priority_probe": {
+    "observed_at_UTC": "2026-12-17T00:37:12.657358+00:00",
+    "scope": "existing private receipt used only as invalid non-directory output; readonly priority test, no original researchinput",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-S",
+      "/workspace/Codex001/prism/scripts/render_research_paper.py",
+      "--january",
+      "/dev/shm/prism-20261217-0930/ABSENT_INPUT",
+      "--bootstrap",
+      "/dev/shm/prism-20261217-0930/ABSENT_INPUT",
+      "--database",
+      "/dev/shm/prism-20261217-0930/ABSENT_INPUT",
+      "--report",
+      "/dev/shm/prism-20261217-0930/ABSENT_INPUT",
+      "--models",
+      "/dev/shm/prism-20261217-0930/ABSENT_INPUT",
+      "--out",
+      "/workspace/prism-artifacts/PRISM-20261217-0910-final-sync-receipt.json.gz",
+      "--config",
+      "/dev/shm/prism-20261217-0930/ABSENT_CONFIG"
+    ],
+    "returncode": 2,
+    "stdout": "",
+    "stderr": "ValueError: research output or ancestor is not a directory\n",
+    "protected_path": "/workspace/prism-artifacts/PRISM-20261217-0910-final-sync-receipt.json.gz",
+    "bytes": 24577,
+    "sha256": "2ae6fb938ea65360b11265fafd21db77638c7263ecbb5d71dfdbae8d565c862c",
+    "bytes_unchanged": true,
+    "config_or_input_loaded": false
+  },
+  "preservation_before": {
+    "observed_at_UTC": "2026-12-17T00:29:46.632230+00:00",
+    "included_subtrees": [
+      "history",
+      "catalog",
+      "papers"
+    ],
+    "files": 9250,
+    "logical_bytes": 4875946587,
+    "baseline_source": "/workspace/prism-artifacts/PRISM-20261217-0910-path-size-manifest.json.gz",
+    "baseline_bytes": 81793,
+    "baseline_sha256": "847d58f06782dad6e17e377d7d2384f14ebd5392d188d18ff92289da8a169fa6",
+    "baseline_observed_at_UTC": "2026-12-17T00:15:35.177867+00:00",
+    "path_bytes_equal_to_new_0915_baseline": true,
+    "historical_comparison_before_0915": "UNVERIFIED",
+    "scope_correction": "manifest root is enclosing directory; entries cover history/catalog/papers only, not all sibling auxiliary roots. First broad root comparison mismatched unrelated old siblings; corrected exact three-subtree scope, zero changed manifest entries.",
+    "lock_inode": 266147,
+    "all9250_SHA_reverified": false,
+    "free_bytes": 16859136
+  },
+  "DB_before": {
+    "observed_at_UTC": "2026-12-17T00:30:46.956054+00:00",
+    "path": "/workspace/prism-runs/20261205-06-jra/history/learning.sqlite",
+    "bytes": 227852288,
+    "sha256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "new_SQL_query": false
+  },
+  "preservation_after": {
+    "observed_at_UTC": "2026-12-17T00:39:22.491774+00:00",
+    "included_subtrees": [
+      "history",
+      "catalog",
+      "papers"
+    ],
+    "files": 9250,
+    "logical_bytes": 4875946587,
+    "path_bytes_equal_to_0929_and_persistent_0915_baseline": true,
+    "older_than_0915_comparison": "UNVERIFIED",
+    "DB_bytes": 227852288,
+    "DB_SHA256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "lock_inode": 266147,
+    "all9250_SHA_reverified": false,
+    "free_bytes": 16830464
+  },
+  "latest_daily_scope": {
+    "executed_JST": "2026-12-17 09:13:33–37",
+    "HEAD": "0a4edef8604b96dddb34bdd98391438d97de47ba",
+    "clean": true,
+    "READY": true,
+    "status": "INCOMPLETE",
+    "returncode": 1,
+    "ordinary_NAR": 35,
+    "capacity_deferred": 35,
+    "free_bytes": 17006592,
+    "required": 40000000,
+    "ordinary_discovery_model_errors": 0,
+    "raw_full_card_model_new_race_dir": 0,
+    "JRA_17_to20_navigation_links": 0,
+    "JRA_errors": 0,
+    "JRA_meetings_cards_preoff": "UNVERIFIED",
+    "Critical35_retained": true,
+    "new_or_resolved_Critical_this_scope": 0,
+    "official_fetch_or_daily_execute_this_scope": 0,
+    "private_evidence_SHA256": "9261a2dbe35c6040e2d314f82a7d61d882ef9b807fc06185b8fdcd337f94c844"
+  },
+  "new_operational_counts": {
+    "forecasts": 0,
+    "IDs": 0,
+    "UPDATE": 0,
+    "DB_append": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "article_or_research_artifact_file": 0,
+    "paper": 0,
+    "PNG_view": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "real_purchase": 0,
+    "fresh_full_card_R": 0
+  },
+  "policy": {
+    "model_required": 40000000,
+    "reserve": 20000000,
+    "paper_startup": 22000000,
+    "reduced": false,
+    "protected_deletions": 0,
+    "maintenance_is_not_capacity_recovery": true
+  },
+  "existing_scope": {
+    "Dec12_races": 4,
+    "versions": 9,
+    "IDs": 171,
+    "papers": 5,
+    "pages": 35,
+    "saved_views": 35,
+    "PENDING_attempt01_excluded": true,
+    "context_races": 78,
+    "reviews": 1482,
+    "context_actual_readonly_JST": "2026-12-16 09:18:39",
+    "adoption": 0,
+    "model_input": 0,
+    "pending_version_reviews": 76,
+    "pending_latest_candidates": 57
+  },
+  "Notion": {
+    "status": "UNAUTHORIZED",
+    "draft_sent": false,
+    "cache_original_timestamp": "2026-11-22T16:23:33.395Z"
+  },
+  "stages": {
+    "research_storage": "IMPLEMENTED/EXECUTED_SYNTHETIC_CAPACITY_DEFERRED/VERIFIED_FOCUSED_PENDING_NEW_CI",
+    "formal_paper": "NOT_EXECUTED_CAPACITY",
+    "whole_M_LOCAL_Phase_R": "UNVERIFIED",
+    "formal_PRODUCTION": false
+  },
+  "final_CI": "newHEAD response belongs to PR12/private0930 finalsyncreceipt; not the startHEAD CIJSON"
+}

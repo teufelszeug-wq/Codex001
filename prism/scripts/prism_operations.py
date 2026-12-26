@@ -1,4 +1,4 @@
-"""Run the private PRISM operational CLI from a checkout."""
+"""Retained optional API-provider CLI; default API-free entry is publish_newspaper.py."""
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
