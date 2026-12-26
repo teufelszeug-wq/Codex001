@@ -98,10 +98,17 @@ python3 prism/scripts/run_forecast_batch.py --out ./forecasts \\
 結果の取消・除外馬を含む買い目は返還。結果ページに明示された馬番の券種を対象にする。
 
 ```bash
-python3 prism/scripts/fetch_official_result.py --url "$PRISM_OFFICIAL_RESULT_URL" --out ./result.json
-node prism/scripts/settle_forecast.mjs --forecast "./forecasts/$PRISM_RACE_ID/v2.json" \\
-  --result ./result.json --out ./settlement.json
+python3 prism/scripts/fetch_official_result.py --url "$PRISM_OFFICIAL_RESULT_URL" --out ./result.json --raw-dir ./result-sources
+node prism/scripts/settle_forecast.mjs --forecast "./forecasts/$PRISM_RACE_ID/v2.json" --result ./result.json --out ./settlement.json
 ```
+
+単独の結果取得CLIは、取得前に結果JSONと任意のraw保存先の両方について共通storage policyを確認する。
+設定選択は `--config > PRISM_OPERATIONS_CONFIG > XDG/home標準設定`、標準設定がない単独利用は既定reserveを使う。
+現行3MB原文上限では共通reserve20MB＋raw/保存用コピー見積6MB＋JSON/一時用1MBで27MBが保守的な目安となる。
+不足時は `OFFICIAL_RESULT_NOT_STARTED_DEFERRED_STORAGE` を出力してexit1となり、HTTP取得・rawディレクトリ作成・結果保存を始めない。
+既存の結果ファイルやsymlinkも取得前に拒否する。容量は予約されず、後の保存成功を保証しない。
+`--verify-result` の保存原文検証は読み取り専用のまま、容量判定を行わない。
+日次運用は引き続き共通runtimeと既存lockを使用する。このCLIの修正を、低水準の `fetch()` や旧 `prism_ops` 経路の容量保護へ拡張しない。
 
 精算には予想版と保存時刻、取得したページのSHA-256、担当別の100円損益が入る。
 結果の時刻は取得時に掲載を観測した時刻。資料側に掲載開始時刻がある場合の代用証明にはしない。

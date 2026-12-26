@@ -15,6 +15,7 @@ from fetch_jra_racecard import (MAX_SOURCE_BYTES, racecard_identity as jra_ident
                                read_jra, validate_source_byte_limit)
 from fetch_nar_racecard import racecard_identity as nar_identity, VENUES
 from jra_forecast_card import date_digits, nodes, number, text
+from storage_policy import assess_settlement_storage, load_storage_policy
 
 TYPES = {'単勝': ('WIN', 1), '複勝': ('PLACE', 1), '馬連': ('QUINELLA', 2), '馬連複': ('QUINELLA', 2),
          '馬単': ('EXACTA', 2), '馬連単': ('EXACTA', 2), 'ワイド': ('WIDE', 2), '3連複': ('TRIO', 3),
@@ -394,6 +395,7 @@ def main():
     operation.add_argument('--url')
     operation.add_argument('--verify-result', type=Path)
     parser.add_argument('--out', type=Path)
+    parser.add_argument('--config', type=Path, help='Shared operations storage policy; defaults to the common configuration')
     parser.add_argument('--source-directory', type=Path)
     parser.add_argument('--card', type=Path)
     parser.add_argument('--raw-dir', type=Path,
@@ -408,6 +410,24 @@ def main():
         return
     if args.out is None:
         parser.error('--out is required when fetching')
+    # Reject an already occupied output before a new raw capture or request.
+    if args.out.exists() or args.out.is_symlink():
+        raise FileExistsError(args.out)
+    policy = load_storage_policy(args.config)
+    destinations = [args.out.parent]
+    if args.raw_dir is not None:
+        destinations.append(args.raw_dir)
+    for destination in destinations:
+        admission = assess_settlement_storage(destination, reserve_bytes=policy['reserve_bytes'],
+                                              max_source_bytes=MAX_SOURCE_BYTES)
+        if not admission['admitted']:
+            admission.update(stage='official_result_prepare',
+                config_path=policy.get('config_path'), policy_source=policy.get('policy_source', 'UNVERIFIED'),
+                pipeline_status='OFFICIAL_RESULT_NOT_STARTED_DEFERRED_STORAGE',
+                official_fetch_started=False, result_processing_started=False,
+                result_created=False, raw_capture_started=False)
+            print(json.dumps(admission, ensure_ascii=False))
+            return 1
     result = fetch(args.url, raw_dir=args.raw_dir)
     with args.out.open('x', encoding='utf-8') as out:
         json.dump(result, out, ensure_ascii=False, indent=2)
@@ -415,4 +435,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

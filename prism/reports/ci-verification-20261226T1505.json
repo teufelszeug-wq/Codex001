@@ -1,0 +1,19 @@
+{
+  "schema": "prism.ci_verification/v1",
+  "created_UTC": "2026-12-26T06:14:17.420180+00:00",
+  "scope": "PREPUBLICATION SNAPSHOT; newHEAD not yet created. Existing b12 CI responses rechecked Dec26 morning only, not new runs.",
+  "start_HEAD": "5745681374cec52b9d8593906a752eff05c387fa",
+  "start_tree": "7f67b23d4f0179774c3bb0946fbcf57a0043b599",
+  "existing_b12_six_success_run_ids": [
+    50937187908,
+    50937187909,
+    50937187914,
+    50937195019,
+    50937195113,
+    50937195055
+  ],
+  "existing_counts_scope": "Dec22 real integration log: regularPython1648/native389 separately/Node363,legacy20 separately; do not transfer counts to newHEAD until finalCI",
+  "new_HEAD_status": "PENDING_PUBLICATION",
+  "new_CI_status": "PENDING_PUBLICATION",
+  "final_evidence": "PR12/private PRISM-20261226-1505-result-cli-admission-final-sync.json.gz"
+}
