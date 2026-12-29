@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0",
+  "edition": "2026-12-30",
+  "masthead": {
+    "text": "PRISM",
+    "placement": "top-right",
+    "max_width_fraction": 0.13,
+    "background": "#164C47",
+    "foreground": "#FFFFFF",
+    "no_morning_label": true
+  },
+  "page": {
+    "writing_mode": "vertical-rl",
+    "column_order": "right-to-left",
+    "horizontal_exceptions": [
+      "main_headline",
+      "latin_masthead",
+      "compact_numeric_data"
+    ],
+    "horizontal_text_direction": "left-to-right",
+    "background": "#FFFDFA",
+    "text": "#15191B",
+    "headline": "#A62224"
+  },
+  "racecard": {
+    "placement": "upper_front_page",
+    "direction": "right-to-left",
+    "race_info_rail": "rightmost",
+    "first_horse_adjacent_to_rail": 1,
+    "frame_number_separate": true,
+    "horse_name_full": true,
+    "horse_name_font": "Noto Sans CJK JP Bold",
+    "max_parallel_runners": 18,
+    "front_recent_runs": 1,
+    "detail_recent_runs": 5,
+    "rail_fields": [
+      "venue",
+      "race_number",
+      "race_name",
+      "post_time",
+      "race_class",
+      "age_condition",
+      "surface",
+      "distance",
+      "turn",
+      "weight_condition"
+    ],
+    "front_fields": [
+      "frame",
+      "number",
+      "name",
+      "sex_age",
+      "weight",
+      "jockey",
+      "sire",
+      "dam",
+      "damsire",
+      "marks",
+      "last_race"
+    ],
+    "detail_fields": [
+      "trainer",
+      "condition",
+      "workouts",
+      "running_style",
+      "five_recent_runs",
+      "course_record"
+    ],
+    "frame_colors": {
+      "1": {
+        "bg": "#FFFFFF",
+        "fg": "#15191B"
+      },
+      "2": {
+        "bg": "#191919",
+        "fg": "#FFFFFF"
+      },
+      "3": {
+        "bg": "#BF2637",
+        "fg": "#FFFFFF"
+      },
+      "4": {
+        "bg": "#2856A5",
+        "fg": "#FFFFFF"
+      },
+      "5": {
+        "bg": "#F6D34D",
+        "fg": "#15191B"
+      },
+      "6": {
+        "bg": "#208B58",
+        "fg": "#FFFFFF"
+      },
+      "7": {
+        "bg": "#ED8D35",
+        "fg": "#15191B"
+      },
+      "8": {
+        "bg": "#E9A4BB",
+        "fg": "#15191B"
+      }
+    },
+    "finish_colors": {
+      "1": {
+        "fg": "#A62224",
+        "bg": "#FBE4E5",
+        "border": "strong"
+      },
+      "2": {
+        "fg": "#2856A5",
+        "bg": "#E5ECFA",
+        "border": "double"
+      },
+      "3": {
+        "fg": "#167043",
+        "bg": "#E5F3E9",
+        "border": "thin"
+      },
+      "other": {
+        "fg": "#15191B",
+        "bg": "#FFFDFA",
+        "border": "none"
+      }
+    },
+    "rules": {
+      "strong_pt": 1.2,
+      "section_pt": 0.75,
+      "within_run_pt": 0.35,
+      "color": "#6D7471"
+    },
+    "typography": {
+      "horse_name": "bold",
+      "horse_name_relative_size": 1.3,
+      "minimum_legible_scale": "verify full page and zoom",
+      "avoid_clipping": true
+    },
+    "past_run_fields": [
+      "date",
+      "venue",
+      "race_name",
+      "grade",
+      "surface",
+      "distance",
+      "going",
+      "finish",
+      "time",
+      "jockey",
+      "weight",
+      "bodyweight",
+      "popularity",
+      "margin",
+      "positions",
+      "last_3f"
+    ],
+    "same_race_link": true,
+    "fastest_last_3f": "same_race_verified_only",
+    "missing": "—"
+  },
+  "publication": {
+    "daily_issue_target": "12:00 JST",
+    "prior_day_card_first": true,
+    "day_of_updates_separate": true,
+    "full_newspaper": true,
+    "fixed_page_count": false
+  },
+  "reader_style": {
+    "circled_horse_numbers": true,
+    "internal_terms_prohibited": [
+      "前日順位",
+      "rank",
+      "run_id",
+      "HOLD",
+      "内部スコア"
+    ],
+    "reason_required": true,
+    "forced_rebuttal": false,
+    "word_count_quota": false
+  },
+  "preview": {
+    "read_config_before_render": true,
+    "log_config_version": true,
+    "validate_visual": true,
+    "compare_accepted_reference": true,
+    "do_not_claim_complete_if_failed": true
+  }
+}
