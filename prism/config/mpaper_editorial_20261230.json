@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "edition": "2026-12-30",
   "masthead": {
     "text": "PRISM",
@@ -304,7 +304,20 @@
     ],
     "same_race_link": true,
     "fastest_last_3f": "same_race_verified_only",
-    "missing": "—"
+    "missing": "—",
+    "pedigree_layout": {
+      "writing_mode": "vertical-rl",
+      "right": "sire",
+      "center": "horse_name_full_bold_largest",
+      "left": "dam_then_parenthesized_damsire",
+      "example": {
+        "right": "マジェスティックウォリアー",
+        "center": "リベイクフルシティ",
+        "left": "ラッキーバトル（バトルプラン）"
+      },
+      "labels_in_each_cell": false,
+      "allow_fit_without_clipping": true
+    }
   },
   "publication": {
     "daily_issue_target": "12:00 JST",
