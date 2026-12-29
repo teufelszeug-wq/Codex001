@@ -1,12 +1,22 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "edition": "2026-12-30",
   "masthead": {
     "text": "PRISM",
     "placement": "top-right",
     "max_width_fraction": 0.13,
-    "background": "#164C47",
-    "foreground": "#FFFFFF",
+    "background": [
+      85,
+      25,
+      55,
+      42
+    ],
+    "foreground": [
+      0,
+      0,
+      0,
+      0
+    ],
     "no_morning_label": true
   },
   "page": {
@@ -18,9 +28,24 @@
       "compact_numeric_data"
     ],
     "horizontal_text_direction": "left-to-right",
-    "background": "#FFFDFA",
-    "text": "#15191B",
-    "headline": "#A62224"
+    "background": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "text": [
+      0,
+      0,
+      0,
+      100
+    ],
+    "headline": [
+      0,
+      90,
+      75,
+      15
+    ]
   },
   "racecard": {
     "placement": "upper_front_page",
@@ -68,57 +93,177 @@
     ],
     "frame_colors": {
       "1": {
-        "bg": "#FFFFFF",
-        "fg": "#15191B"
+        "bg": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
       },
       "2": {
-        "bg": "#191919",
-        "fg": "#FFFFFF"
+        "bg": [
+          0,
+          0,
+          0,
+          100
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "3": {
-        "bg": "#BF2637",
-        "fg": "#FFFFFF"
+        "bg": [
+          0,
+          90,
+          75,
+          15
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "4": {
-        "bg": "#2856A5",
-        "fg": "#FFFFFF"
+        "bg": [
+          85,
+          65,
+          0,
+          10
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "5": {
-        "bg": "#F6D34D",
-        "fg": "#15191B"
+        "bg": [
+          0,
+          12,
+          90,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
       },
       "6": {
-        "bg": "#208B58",
-        "fg": "#FFFFFF"
+        "bg": [
+          85,
+          0,
+          85,
+          20
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
       },
       "7": {
-        "bg": "#ED8D35",
-        "fg": "#15191B"
+        "bg": [
+          0,
+          55,
+          95,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
       },
       "8": {
-        "bg": "#E9A4BB",
-        "fg": "#15191B"
+        "bg": [
+          0,
+          35,
+          10,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
       }
     },
     "finish_colors": {
       "1": {
-        "fg": "#A62224",
-        "bg": "#FBE4E5",
+        "fg": [
+          0,
+          90,
+          75,
+          15
+        ],
+        "bg": [
+          0,
+          10,
+          7,
+          0
+        ],
         "border": "strong"
       },
       "2": {
-        "fg": "#2856A5",
-        "bg": "#E5ECFA",
+        "fg": [
+          85,
+          65,
+          0,
+          10
+        ],
+        "bg": [
+          10,
+          5,
+          0,
+          0
+        ],
         "border": "double"
       },
       "3": {
-        "fg": "#167043",
-        "bg": "#E5F3E9",
+        "fg": [
+          85,
+          0,
+          85,
+          20
+        ],
+        "bg": [
+          8,
+          0,
+          9,
+          0
+        ],
         "border": "thin"
       },
       "other": {
-        "fg": "#15191B",
-        "bg": "#FFFDFA",
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ],
+        "bg": [
+          0,
+          0,
+          0,
+          0
+        ],
         "border": "none"
       }
     },
@@ -126,7 +271,12 @@
       "strong_pt": 1.2,
       "section_pt": 0.75,
       "within_run_pt": 0.35,
-      "color": "#6D7471"
+      "color": [
+        0,
+        0,
+        0,
+        60
+      ]
     },
     "typography": {
       "horse_name": "bold",
@@ -182,5 +332,98 @@
     "validate_visual": true,
     "compare_accepted_reference": true,
     "do_not_claim_complete_if_failed": true
+  },
+  "color_space": {
+    "model": "CMYK",
+    "unit": "percent",
+    "channel_order": [
+      "C",
+      "M",
+      "Y",
+      "K"
+    ],
+    "black_text": "K only",
+    "preview": "derived RGB only",
+    "print_output": "CMYK PDF; printing profile and proof pending",
+    "palette": {
+      "white": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "black": [
+        0,
+        0,
+        0,
+        100
+      ],
+      "red": [
+        0,
+        90,
+        75,
+        15
+      ],
+      "blue": [
+        85,
+        65,
+        0,
+        10
+      ],
+      "yellow": [
+        0,
+        12,
+        90,
+        0
+      ],
+      "green": [
+        85,
+        0,
+        85,
+        20
+      ],
+      "orange": [
+        0,
+        55,
+        95,
+        0
+      ],
+      "pink": [
+        0,
+        35,
+        10,
+        0
+      ],
+      "teal": [
+        85,
+        25,
+        55,
+        42
+      ],
+      "rule": [
+        0,
+        0,
+        0,
+        60
+      ],
+      "lightred": [
+        0,
+        10,
+        7,
+        0
+      ],
+      "lightblue": [
+        10,
+        5,
+        0,
+        0
+      ],
+      "lightgreen": [
+        8,
+        0,
+        9,
+        0
+      ]
+    }
   }
 }
