@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "edition": "2026-12-30",
   "masthead": {
     "text": "PRISM",
@@ -317,6 +317,57 @@
       },
       "labels_in_each_cell": false,
       "allow_fit_without_clipping": true
+    },
+    "past_run_layout": {
+      "compact": true,
+      "reference": "https://eight.race.sanspo.com/assets/img/howto/hasira.jpg",
+      "row_height": "compact, content-driven, no tall race-title column",
+      "finish_position": "adjacent to race name in same micro-block",
+      "finish_size": "prominent but proportionate, not isolated on edge",
+      "layout": "stacked dense micro-rows; numeric/race short label horizontal only as needed inside vertical horse column",
+      "rows": [
+        [
+          "date",
+          "venue",
+          "class"
+        ],
+        [
+          "race_short_name",
+          "finish",
+          "margin"
+        ],
+        [
+          "surface",
+          "distance",
+          "going",
+          "time"
+        ],
+        [
+          "weight",
+          "jockey",
+          "margin_seconds"
+        ],
+        [
+          "field_size",
+          "number",
+          "popularity",
+          "bodyweight"
+        ],
+        [
+          "positions",
+          "style"
+        ],
+        [
+          "pace",
+          "last_3f"
+        ],
+        [
+          "winner_or_runner_up",
+          "rest_interval"
+        ]
+      ],
+      "missing_data": "omit optional or mark unknown",
+      "full_names_in_detail_if_abbreviated": true
     }
   },
   "publication": {
@@ -438,5 +489,22 @@
         0
       ]
     }
+  },
+  "editorial_composition": {
+    "uniform_equal_article_cards": false,
+    "main_story": "dominant editorial vertical columns",
+    "secondary": "variable article area and typesetting based on importance",
+    "specialist_visuals": {
+      "rio": "identifiable existing portrait and brief comment, optional hand-drawn style bubble",
+      "video_condition": "source-verified horse or workout image with annotation",
+      "agari": "past-run last-600m comparison or verified lap chart",
+      "jockey": "condition-specific comparison graphic",
+      "pedigree": "pedigree graphic and column",
+      "course": "track or race development diagram"
+    },
+    "photos": "verified source and permissions; not fabricate",
+    "charts": "actual shared data only",
+    "comic": "optional deliberately styled character/portrait comments or 4-panel feature; not mandatory for roundtable",
+    "white_space": "avoid oversized identical boxes and tiny vertical text; size articles by contents; balance for print and phone zoom"
   }
 }
