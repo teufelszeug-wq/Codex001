@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "edition": "2026-12-30",
   "masthead": {
     "text": "PRISM",
@@ -45,7 +45,15 @@
       90,
       75,
       15
-    ]
+    ],
+    "front_top": {
+      "masthead": "small_PRISM",
+      "horizontal_main_headline": false,
+      "race_name_only_in_rail": true,
+      "horsecard": "top_priority",
+      "rail_visual": "optional compact horse illustration or decorative banner",
+      "main_editorial_headline": "below_horsecard, vertical, natural reader-facing claim not repeated race_name"
+    }
   },
   "racecard": {
     "placement": "upper_front_page",
@@ -505,6 +513,16 @@
     "photos": "verified source and permissions; not fabricate",
     "charts": "actual shared data only",
     "comic": "optional deliberately styled character/portrait comments or 4-panel feature; not mandatory for roundtable",
-    "white_space": "avoid oversized identical boxes and tiny vertical text; size articles by contents; balance for print and phone zoom"
+    "white_space": "avoid oversized identical boxes and tiny vertical text; size articles by contents; balance for print and phone zoom",
+    "layouts": {
+      "front_candidates": [
+        "A_chart_and_lead",
+        "B_large_illustration_and_lead",
+        "C_vertical_main_headline"
+      ],
+      "selection": "one or more after user review; choose per issue",
+      "inside_pages": "compare multiple layouts per page role after front-page review",
+      "rejected": "uniform rectangle eight-card grid; do not resume rejected design"
+    }
   }
 }
