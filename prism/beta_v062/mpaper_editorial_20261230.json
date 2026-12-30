@@ -1,0 +1,529 @@
+{
+  "schema_version": "1.4",
+  "edition": "2026-12-30",
+  "masthead": {
+    "text": "PRISM",
+    "placement": "top-right",
+    "max_width_fraction": 0.13,
+    "background": [
+      85,
+      25,
+      55,
+      42
+    ],
+    "foreground": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "no_morning_label": true
+  },
+  "page": {
+    "writing_mode": "vertical-rl",
+    "column_order": "right-to-left",
+    "horizontal_exceptions": [
+      "main_headline",
+      "latin_masthead",
+      "compact_numeric_data"
+    ],
+    "horizontal_text_direction": "left-to-right",
+    "background": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "text": [
+      0,
+      0,
+      0,
+      100
+    ],
+    "headline": [
+      0,
+      90,
+      75,
+      15
+    ],
+    "front_top": {
+      "masthead": "small_PRISM",
+      "horizontal_main_headline": false,
+      "race_name_only_in_rail": true,
+      "horsecard": "top_priority",
+      "rail_visual": "optional compact horse illustration or decorative banner",
+      "main_editorial_headline": "below_horsecard, vertical, natural reader-facing claim not repeated race_name"
+    }
+  },
+  "racecard": {
+    "placement": "upper_front_page",
+    "direction": "right-to-left",
+    "race_info_rail": "rightmost",
+    "first_horse_adjacent_to_rail": 1,
+    "frame_number_separate": true,
+    "horse_name_full": true,
+    "horse_name_font": "Noto Sans CJK JP Bold",
+    "max_parallel_runners": 18,
+    "front_recent_runs": 1,
+    "detail_recent_runs": 5,
+    "rail_fields": [
+      "venue",
+      "race_number",
+      "race_name",
+      "post_time",
+      "race_class",
+      "age_condition",
+      "surface",
+      "distance",
+      "turn",
+      "weight_condition"
+    ],
+    "front_fields": [
+      "frame",
+      "number",
+      "name",
+      "sex_age",
+      "weight",
+      "jockey",
+      "sire",
+      "dam",
+      "damsire",
+      "marks",
+      "last_race"
+    ],
+    "detail_fields": [
+      "trainer",
+      "condition",
+      "workouts",
+      "running_style",
+      "five_recent_runs",
+      "course_record"
+    ],
+    "frame_colors": {
+      "1": {
+        "bg": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
+      },
+      "2": {
+        "bg": [
+          0,
+          0,
+          0,
+          100
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "3": {
+        "bg": [
+          0,
+          90,
+          75,
+          15
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "4": {
+        "bg": [
+          85,
+          65,
+          0,
+          10
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "5": {
+        "bg": [
+          0,
+          12,
+          90,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
+      },
+      "6": {
+        "bg": [
+          85,
+          0,
+          85,
+          20
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "7": {
+        "bg": [
+          0,
+          55,
+          95,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
+      },
+      "8": {
+        "bg": [
+          0,
+          35,
+          10,
+          0
+        ],
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ]
+      }
+    },
+    "finish_colors": {
+      "1": {
+        "fg": [
+          0,
+          90,
+          75,
+          15
+        ],
+        "bg": [
+          0,
+          10,
+          7,
+          0
+        ],
+        "border": "strong"
+      },
+      "2": {
+        "fg": [
+          85,
+          65,
+          0,
+          10
+        ],
+        "bg": [
+          10,
+          5,
+          0,
+          0
+        ],
+        "border": "double"
+      },
+      "3": {
+        "fg": [
+          85,
+          0,
+          85,
+          20
+        ],
+        "bg": [
+          8,
+          0,
+          9,
+          0
+        ],
+        "border": "thin"
+      },
+      "other": {
+        "fg": [
+          0,
+          0,
+          0,
+          100
+        ],
+        "bg": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "border": "none"
+      }
+    },
+    "rules": {
+      "strong_pt": 1.2,
+      "section_pt": 0.75,
+      "within_run_pt": 0.35,
+      "color": [
+        0,
+        0,
+        0,
+        60
+      ]
+    },
+    "typography": {
+      "horse_name": "bold",
+      "horse_name_relative_size": 1.3,
+      "minimum_legible_scale": "verify full page and zoom",
+      "avoid_clipping": true
+    },
+    "past_run_fields": [
+      "date",
+      "venue",
+      "race_name",
+      "grade",
+      "surface",
+      "distance",
+      "going",
+      "finish",
+      "time",
+      "jockey",
+      "weight",
+      "bodyweight",
+      "popularity",
+      "margin",
+      "positions",
+      "last_3f"
+    ],
+    "same_race_link": true,
+    "fastest_last_3f": "same_race_verified_only",
+    "missing": "—",
+    "pedigree_layout": {
+      "writing_mode": "vertical-rl",
+      "right": "sire",
+      "center": "horse_name_full_bold_largest",
+      "left": "dam_then_parenthesized_damsire",
+      "example": {
+        "right": "マジェスティックウォリアー",
+        "center": "リベイクフルシティ",
+        "left": "ラッキーバトル（バトルプラン）"
+      },
+      "labels_in_each_cell": false,
+      "allow_fit_without_clipping": true
+    },
+    "past_run_layout": {
+      "compact": true,
+      "reference": "https://eight.race.sanspo.com/assets/img/howto/hasira.jpg",
+      "row_height": "compact, content-driven, no tall race-title column",
+      "finish_position": "adjacent to race name in same micro-block",
+      "finish_size": "prominent but proportionate, not isolated on edge",
+      "layout": "stacked dense micro-rows; numeric/race short label horizontal only as needed inside vertical horse column",
+      "rows": [
+        [
+          "date",
+          "venue",
+          "class"
+        ],
+        [
+          "race_short_name",
+          "finish",
+          "margin"
+        ],
+        [
+          "surface",
+          "distance",
+          "going",
+          "time"
+        ],
+        [
+          "weight",
+          "jockey",
+          "margin_seconds"
+        ],
+        [
+          "field_size",
+          "number",
+          "popularity",
+          "bodyweight"
+        ],
+        [
+          "positions",
+          "style"
+        ],
+        [
+          "pace",
+          "last_3f"
+        ],
+        [
+          "winner_or_runner_up",
+          "rest_interval"
+        ]
+      ],
+      "missing_data": "omit optional or mark unknown",
+      "full_names_in_detail_if_abbreviated": true
+    }
+  },
+  "publication": {
+    "daily_issue_target": "12:00 JST",
+    "prior_day_card_first": true,
+    "day_of_updates_separate": true,
+    "full_newspaper": true,
+    "fixed_page_count": false
+  },
+  "reader_style": {
+    "circled_horse_numbers": true,
+    "internal_terms_prohibited": [
+      "前日順位",
+      "rank",
+      "run_id",
+      "HOLD",
+      "内部スコア"
+    ],
+    "reason_required": true,
+    "forced_rebuttal": false,
+    "word_count_quota": false
+  },
+  "preview": {
+    "read_config_before_render": true,
+    "log_config_version": true,
+    "validate_visual": true,
+    "compare_accepted_reference": true,
+    "do_not_claim_complete_if_failed": true
+  },
+  "color_space": {
+    "model": "CMYK",
+    "unit": "percent",
+    "channel_order": [
+      "C",
+      "M",
+      "Y",
+      "K"
+    ],
+    "black_text": "K only",
+    "preview": "derived RGB only",
+    "print_output": "CMYK PDF; printing profile and proof pending",
+    "palette": {
+      "white": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "black": [
+        0,
+        0,
+        0,
+        100
+      ],
+      "red": [
+        0,
+        90,
+        75,
+        15
+      ],
+      "blue": [
+        85,
+        65,
+        0,
+        10
+      ],
+      "yellow": [
+        0,
+        12,
+        90,
+        0
+      ],
+      "green": [
+        85,
+        0,
+        85,
+        20
+      ],
+      "orange": [
+        0,
+        55,
+        95,
+        0
+      ],
+      "pink": [
+        0,
+        35,
+        10,
+        0
+      ],
+      "teal": [
+        85,
+        25,
+        55,
+        42
+      ],
+      "rule": [
+        0,
+        0,
+        0,
+        60
+      ],
+      "lightred": [
+        0,
+        10,
+        7,
+        0
+      ],
+      "lightblue": [
+        10,
+        5,
+        0,
+        0
+      ],
+      "lightgreen": [
+        8,
+        0,
+        9,
+        0
+      ]
+    }
+  },
+  "editorial_composition": {
+    "uniform_equal_article_cards": false,
+    "main_story": "dominant editorial vertical columns",
+    "secondary": "variable article area and typesetting based on importance",
+    "specialist_visuals": {
+      "rio": "identifiable existing portrait and brief comment, optional hand-drawn style bubble",
+      "video_condition": "source-verified horse or workout image with annotation",
+      "agari": "past-run last-600m comparison or verified lap chart",
+      "jockey": "condition-specific comparison graphic",
+      "pedigree": "pedigree graphic and column",
+      "course": "track or race development diagram"
+    },
+    "photos": "verified source and permissions; not fabricate",
+    "charts": "actual shared data only",
+    "comic": "optional deliberately styled character/portrait comments or 4-panel feature; not mandatory for roundtable",
+    "white_space": "avoid oversized identical boxes and tiny vertical text; size articles by contents; balance for print and phone zoom",
+    "layouts": {
+      "front_candidates": [
+        "A_chart_and_lead",
+        "B_large_illustration_and_lead",
+        "C_vertical_main_headline"
+      ],
+      "selection": "one or more after user review; choose per issue",
+      "inside_pages": "compare multiple layouts per page role after front-page review",
+      "rejected": "uniform rectangle eight-card grid; do not resume rejected design"
+    }
+  }
+}
+
