@@ -34,3 +34,11 @@ PRISM_NAR_FIXTURE=../cinderella_20261230_card.html python -m unittest -v test_li
 ```
 
 The generic paper module and its tests are separate from data evidence; preserve every original prediction and use the actual output time for printed copies. No report is formally approved merely by rendering it.
+
+## Debut and paper verification
+
+- Official examination facts recovered for Sonoda 2R all five first starters (six observations, 11/25, 12/8, 12/22) before 11:10 off. Trial types/locations/distances differ; no full-field comparable, calibrated rank. The original HOLD is retained.
+- Mizusawa 1R Daria Mind passed 850m ability test 57.9s on 12/5. Researched after today's race started, explicitly not a new pre-off forecast.
+- The mixed-surface Kasamatsu 2R entrant and Banei category remain unresolved; do not manufacture flat-race results.
+- Generic paper preflight 42/42 archived flat-race predictions. Actual A3 CMYK 300dpi output inspected for five flat races across four venues and a separate Cinderella evidence sheet, including official past incident note. These are paper proofs, not a 42-page newspaper issuance. Layout includes color-coded frames and finish, centered full horse name and pedigree, right-side race rail, one prior start, editor/other reporter marks and editorial sections. Detailed five-run middle pages, photos, ICC and adopted design remain unfinished.
+- Added 5 paper tests and 3 debut tests, combined 24/24 passing. Use `python -m unittest -v test_live_pipeline test_shared_store test_evidence_v061 test_generic_paper test_debut_evidence` with archived fixtures as above.
