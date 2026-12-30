@@ -1,25 +1,29 @@
-import json,zipfile,re,hashlib
-from pathlib import Path
-from PIL import Image,ImageDraw,ImageFont
-p=Path.cwd(); cfgpath=p/'mpaper_editorial_20261230.json'
-c=json.loads(cfgpath.read_text()); rc=c['racecard']; pal=c['color_space']['palette']
-assert c['color_space']['model']=='CMYK' and rc['front_recent_runs']==1 and rc['detail_recent_runs']==5
-z=zipfile.ZipFile(p/'PRISM_TokyoDaishoten_v058_preoff_beta.zip')
-doc=json.loads(z.read('PRISM_specialist_v058_Tokyo_20261228/common_input_v2.json'))
-hs=sorted(doc['card']['horses'],key=lambda x:x['number']);assert len(hs)==15
-W,H=3400,4808;L,R,RR=48,3030,3352; cw=(R-L)/len(hs)
+"""Explicit comparison-preview CLI; layout/marks/articles/date remain a prototype.
+
+This wrapper does not integrate canonical history/sharedDB/publication or certify
+editorial compliance. No input, PIL import, drawing or output occurs on import.
+"""
+import argparse,json,zipfile,re,hashlib,shutil,sys,math
+from pathlib import Path,PurePosixPath
+from datetime import datetime,timezone
+
+PROTOTYPE_BASE_HEAD='c5c7416a75dcb6af214af83919cf5f6ba73dd497'
+MAX_JSON_BYTES=12_000_000
+MIN_RENDER_FREE_BYTES=22_000_000
+W,H=3400,4808;L,R,RR=48,3030,3352
 def C(a):return tuple(round(v*255/100) for v in a)
-ink=C(pal['black']);white=C(pal['white']);red=C(pal['red']);teal=C(pal['teal']);line=C(pal['rule'])
 fontbase='/usr/share/fonts/opentype/noto/'
 def F(s,b=False,ser=False): return ImageFont.truetype(fontbase+('NotoSerifCJK-Regular.ttc' if ser else 'NotoSansCJK-Bold.ttc' if b else 'NotoSansCJK-Regular.ttc'),s,index=0)
-def hori(cx,y,t,s=32,b=False,color=ink): d.text((cx,y),str(t),font=F(s,b),fill=color,anchor='mt')
-def vt(cx,y,t,s=32,mh=520,b=False,color=ink,ser=False):
+def hori(cx,y,t,s=32,b=False,color=None): d.text((cx,y),str(t),font=F(s,b),fill=ink if color is None else color,anchor='mt')
+def vt(cx,y,t,s=32,mh=520,b=False,color=None,ser=False):
+ if color is None:color=ink
  t=str(t);f=F(s,b,ser)
  while d.textbbox((0,0),t,font=f,direction='ttb')[3]>mh and s>14:s-=1;f=F(s,b,ser)
  bb=d.textbbox((0,0),t,font=f,direction='ttb');d.text((cx-(bb[2]+bb[0])/2,y-bb[1]),t,font=f,fill=color,direction='ttb')
 def hline(y,a=L,b=RR,width=3):d.line((a,y,b,y),fill=line,width=width)
 def vline(x,y1,y2,width=3):d.line((x,y1,x,y2),fill=line,width=width)
-def textarticle(x1,x2,y,bottom,heading,by,body,headline=red,size=47):
+def textarticle(x1,x2,y,bottom,heading,by,body,headline=None,size=47):
+ if headline is None:headline=red
  d.rectangle((x1,y,x2,bottom),outline=ink,width=3)
  vt(x2-66,y+18,heading,64,bottom-y-40,True,headline,True)
  vt(x2-151,y+18,by,35,bottom-y-40,True,teal)
@@ -123,9 +127,119 @@ def detail():
  card(290,rc['detail_recent_runs'],650,635)
  hori(1700,H-78,'過去走着順：１着赤　２着青　３着緑　　未取得は「—」　　前日時点の保存データ',30)
  return im
-a=page('馬柱重視型');b=page('記事型');q=detail()
-for name,pg in [('A_馬柱重視',a),('B_記事重視',b),('詳細馬柱',q)]:
- pg.convert('RGB').resize((1020,1442)).save(p/(name+'_preview.png'))
-# CMYK encoded pages (Pillow PDF renderer JPEG CMYK; actual color check separately)
-a.save(p/'PRISM_紙面比較_CMYK.pdf',save_all=True,append_images=[b,q],resolution=290,quality=95)
-print('config_sha256',hashlib.sha256(cfgpath.read_bytes()).hexdigest(),'pages:3 CMYK',len(hs),'front',rc['front_recent_runs'],'detail',rc['detail_recent_runs'])
+def _render_review(config,document,output_dir):
+ # Only this explicit render path imports PIL or invokes the unchanged layout.
+ global Image,ImageDraw,ImageFont,p,c,rc,pal,hs,cw,ink,white,red,teal,line
+ from PIL import Image,ImageDraw,ImageFont
+ p=output_dir;c=config;rc=c['racecard'];pal=c['color_space']['palette']
+ hs=sorted(document['card']['horses'],key=lambda x:x['number']);cw=(R-L)/len(hs)
+ ink=C(pal['black']);white=C(pal['white']);red=C(pal['red']);teal=C(pal['teal']);line=C(pal['rule'])
+ a=page('馬柱重視型');b=page('記事型');q=detail();outputs=[]
+ for name,pg in [('A_馬柱重視',a),('B_記事重視',b),('詳細馬柱',q)]:
+  path=p/(name+'_preview.png')
+  with path.open('xb') as target:pg.convert('RGB').resize((1020,1442)).save(target,format='PNG')
+  outputs.append(str(path))
+ path=p/'PRISM_紙面比較_CMYK.pdf'
+ with path.open('x+b') as target:a.save(target,format='PDF',save_all=True,append_images=[b,q],resolution=290,quality=95)
+ return [*outputs,str(path)]
+
+
+def _decode_json(data):
+ def unique(items):
+  value={}
+  for key,item in items:
+   if key in value:raise ValueError('duplicate JSON key')
+   value[key]=item
+  return value
+ def constant(_):raise ValueError('non-finite JSON number')
+ return json.loads(data.decode('utf-8'),object_pairs_hook=unique,parse_constant=constant)
+
+
+def _read_json(path):
+ with path.open('rb') as stream:data=stream.read(MAX_JSON_BYTES+1)
+ if len(data)>MAX_JSON_BYTES:raise ValueError('JSON input exceeds read limit')
+ return _decode_json(data),hashlib.sha256(data).hexdigest()
+
+
+def _read_input(args):
+ if args.input_json:return (*_read_json(args.input_json),None)
+ member=args.member
+ if not member or PurePosixPath(member).is_absolute() or '..' in PurePosixPath(member).parts or '\\' in member:
+  raise ValueError('an explicit safe ZIP member is required')
+ with zipfile.ZipFile(args.input_zip) as archive:
+  selected=[info for info in archive.infolist() if info.filename==member]
+  if len(selected)!=1:raise ValueError('ZIP member must exist exactly once')
+  info=selected[0]
+  if info.is_dir() or info.flag_bits&1 or info.file_size>MAX_JSON_BYTES:
+   raise ValueError('ZIP member is encrypted, a directory or exceeds read limit')
+  with archive.open(info) as stream:data=stream.read(MAX_JSON_BYTES+1)
+  if len(data)>MAX_JSON_BYTES:raise ValueError('ZIP member exceeds read limit')
+ return _decode_json(data),hashlib.sha256(data).hexdigest(),member
+
+
+def _validate(config,document):
+ if not isinstance(config,dict) or config.get('schema_version')!='1.4':raise ValueError('unsupported comparison config')
+ try:
+  rc=config['racecard'];colors=config['color_space']
+  if colors['model']!='CMYK' or type(rc['front_recent_runs']) is not int or type(rc['detail_recent_runs']) is not int or rc['front_recent_runs']!=1 or rc['detail_recent_runs']!=5:raise ValueError('unsupported comparison layout')
+  palettes=[colors['palette'][key] for key in ['black','white','red','teal','rule']]
+  palettes += [rc['frame_colors'][str(n)][key] for n in range(1,9) for key in ['bg','fg']]
+  palettes += [rc['finish_colors'][str(n)][key] for n in [1,2,3,'other'] for key in ['bg','fg']]
+  if any(not isinstance(a,list) or len(a)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=100 for v in a) for a in palettes):raise ValueError('invalid CMYK palette')
+  horses=document['card']['horses']
+  if not isinstance(horses,list) or len(horses)!=15:raise ValueError('this unchanged prototype requires exactly15 horses')
+  if any(not isinstance(h,dict) or type(h.get('number')) is not int for h in horses) or {h['number'] for h in horses}!=set(range(1,16)):raise ValueError('horse numbers must be unique1 through15')
+  for h in horses:
+   if type(h.get('frame')) is not int or not 1<=h['frame']<=8:raise ValueError('invalid frame number')
+   if any(not isinstance(h.get(key),str) or not h[key] for key in ['name','sex','jockey']):raise ValueError('missing comparison horse text')
+   if type(h.get('age')) is not int or h['age']<=0 or type(h.get('weight')) not in (int,float) or not math.isfinite(h['weight']) or h['weight']<=0:raise ValueError('unsupported age or weight')
+   if not isinstance(h.get('pedigree'),dict) or not isinstance(h.get('past_runs'),list) or any(not isinstance(row,dict) or not isinstance(row.get('date'),str) for row in h['past_runs']):raise ValueError('invalid pedigree or past runs')
+ except (KeyError,TypeError) as error:raise ValueError('missing or invalid comparison input fields') from error
+
+
+def _new_output_path(path):
+ path=path.expanduser().absolute()
+ if path.exists() or path.is_symlink():raise ValueError('output directory must not already exist')
+ path=path.resolve(strict=False)
+ if not path.parent.is_dir():raise ValueError('output parent directory must already exist')
+ return path
+
+
+def assess_render_startup(output_dir):
+ # Fixed minimum from the existing20M reserve +2M publication-startup estimate.
+ free=shutil.disk_usage(output_dir.parent).free
+ return {'stage':'comparison_render_startup','free_bytes':free,'required_free_bytes':MIN_RENDER_FREE_BYTES,
+         'admitted':free>=MIN_RENDER_FREE_BYTES,'estimate_only':True,'space_reserved':False,'success_guaranteed':False}
+
+
+def main(argv=None):
+ parser=argparse.ArgumentParser(description='Isolated comparison prototype; hardcoded marks/articles/date and unapplied layout rules remain. Not formal publication.')
+ parser.add_argument('--config',required=True,type=Path)
+ source=parser.add_mutually_exclusive_group(required=True)
+ source.add_argument('--input-json',type=Path);source.add_argument('--input-zip',type=Path)
+ parser.add_argument('--member',help='Required with --input-zip; no extraction is performed')
+ parser.add_argument('--output-dir',required=True,type=Path,help='Explicit new directory under an existing parent; existing paths are refused')
+ parser.add_argument('--validate-only',action='store_true',help='Read/validate inputs only; no PIL, capacity probe, mkdir or rendering')
+ args=parser.parse_args(argv)
+ if args.member and not args.input_zip:parser.error('--member requires --input-zip')
+ try:
+  output_dir=_new_output_path(args.output_dir)
+  config,config_sha=_read_json(args.config);document,input_sha,member=_read_input(args);_validate(config,document)
+  receipt={'prototype_base_HEAD':PROTOTYPE_BASE_HEAD,'entrypoint_SHA256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+           'input_validation_scope':'shape and palette only; no source identity or forecast binding certification','config_schema_version':config['schema_version'],'config_SHA256':config_sha,'input_SHA256':input_sha,
+           'input_member':member,'output_dir':str(output_dir),'comparison_prototype_only':True,'formal_publication':False,
+           'layout_marks_articles_and_date_unchanged':True,'canonical_integration':False,'observed_at_UTC':datetime.now(timezone.utc).isoformat()}
+  if args.validate_only:receipt.update(status='VALIDATED_INPUT_ONLY',rendered=False)
+  else:
+   admission=assess_render_startup(output_dir);receipt['storage_admission']=admission
+   if not admission['admitted']:
+    receipt.update(status='DEFERRED_INSUFFICIENT_STORAGE',rendered=False);print(json.dumps(receipt,ensure_ascii=False));return 1
+   output_dir.mkdir() # exclusive directory creation; a concurrent creation is refused
+   receipt.update(status='RENDERED_COMPARISON_PROTOTYPE',rendered=True,outputs=_render_review(config,document,output_dir))
+  print(json.dumps(receipt,ensure_ascii=False));return 0
+ except (OSError,ValueError,KeyError,TypeError,zipfile.BadZipFile,ImportError) as error:
+  parser.error(str(error))
+
+
+if __name__=='__main__':
+ sys.exit(main())
