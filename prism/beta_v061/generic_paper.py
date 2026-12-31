@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import argparse, hashlib, json, re
 from PIL import Image, ImageDraw, ImageFont, features
-from prism_beta.core import digest
+from prism_beta.core import digest, validate
 
 W,H=3508,4961
 L,R=66,3442
@@ -49,9 +49,9 @@ def preflight(card,report,snapshot,cfile,rfile,cfg):
     assert datetime.fromisoformat(snapshot['saved_at'])<datetime.fromisoformat(card['post_time'])
     hs=sorted(card['horses'],key=lambda h:h['number'])
     assert 2<=len(hs)<=18 and len(hs)==card['expected_count']==report['field_size']
-    assert [h['number'] for h in hs]==list(range(1,len(hs)+1))
+    validate(card)
     for h in hs:
-        assert 1<=h['frame']<=8 and all(h['pedigree'].get(x) for x in ('sire','dam','damsire'))
+        assert 1<=h['frame']<=8 and all(h['pedigree'].get(x) for x in ('sire','dam'))
         assert all(p['date']<card['post_time'][:10] for p in h['past_runs'])
     assert len({h['name'] for h in hs})==len(hs)
     assert not report.get('tickets'), '買い目付き原本では未対応'
@@ -76,6 +76,8 @@ def article(h,card,report=None):
     c=h.get('course') or [0,0,0,0]
     # Distinct evidence; no implication of causal weights or actual chance of winning.
     texts=[f'本紙が注目するのは{name_with_no(h)}。']
+    if (report or {}).get('draft_marks_only'):
+        return f'十二月に確認できたダート{n}走で三着以内{good}回。全出走馬の十二月の確認走を比較した参考試算。通算、距離実績、調教など未確認で、正式な予想は保留する。'
     if n:texts.append(f'確認した直近のダート{n}走で三着以内は{good}回。')
     rr=sorted(h['past_runs'],key=lambda t:t['date'],reverse=True)
     if rr:
@@ -97,7 +99,7 @@ def article(h,card,report=None):
 def brief(h,card,kind):
     n,g=stats(h);r=sorted(h['past_runs'],key=lambda p:p['date'],reverse=True)
     if kind=='rio':
-        if r:return f'{name_with_no(h)}に注目。前走は{r[0]["venue"]}で{r[0]["finish"]}着、直近のダート{n}走では三着以内{g}回。近況から比較した。'
+        if r:return f'{name_with_no(h)}に注目。確認した最近の走りは{r[0]["venue"]}で{r[0]["finish"]}着、直近のダート{n}走では三着以内{g}回。近況から比較した。'
         return f'{name_with_no(h)}に関する過去走資料は未確認。'
     if kind=='ability':
         if r:return f'{name_with_no(h)}は近走のレースの格と頭数に対する着順を比較。確認した{n}走で三着以内は{g}回。'
@@ -160,14 +162,14 @@ class Page:
         return width
 def draw_front(page,cfg,card,report,snapshot,hs,created):
     p=page;rc=cfg['racecard'];pal=p.pal;n=len(hs)
-    railw=352;edge=R-railw;cw=(edge-L)/n
+    railw=352;edge=R-railw; vr=report.get('_paper_virtual_refs',[]); cardleft=L+(310 if vr else 0);cw=(edge-cardleft)/n
     # Top right masthead, no duplicated race-name headline.
     mw=410; p.box(R-mw,54,R,179,fill=C(cfg['masthead']['background']))
     p.horizontal(cfg['masthead']['text'],R-mw/2,71,75,mw-30,95,True,C(cfg['masthead']['foreground']),label='masthead')
     # Paper date is vertical; 2 digit time exceptions remain compact.
     p.vertical(fullwidth_num(int(card['post_time'][5:7]))+'月'+fullwidth_num(int(card['post_time'][8:10]))+'日',R-mw-32,52,25,158,43,minsize=20,label='date')
     p.vertical('紙面試作',L+18,65,26,125,34,minsize=22,label='edition')
-    p.vertical('予想試算',L+65,65,26,125,34,minsize=22,label='edition')
+    p.vertical('参考比較' if report.get('draft_marks_only') else '予想試算',L+65,65,26,125,34,minsize=22,label='edition')
     if created>=datetime.fromisoformat(card['post_time']):
         p.vertical('発走前原本再現',L+104,50,21,151,28,minsize=19,label='edition')
     p.line(L,204,R,204,9,p.black)
@@ -180,25 +182,26 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
     p.vertical('発走',edge+110,top+226,34,100,78,True,label='post_label')
     p.line(edge+20,top+335,R-20,top+335,6,p.black)
     try:
-        p.vertical(card['name'],R-112,top+365,65,790,132,True,p.red,True,minsize=34,label='race_name')
+        p.vertical(card['name'],R-112,top+365,55,670,132,True,p.red,True,minsize=34,label='race_name')
     except ValueError:
         # Long official race names get two right-to-left columns, never truncate.
         title=card['name'].replace(' ','').replace('　','')
         boundary=re.search(r'[０-９0-9]+(?:歳|上)',title)
         split=boundary.start() if boundary and 5<boundary.start()<len(title)-3 else (len(title)+1)//2
-        p.vertical(title[:split],R-78,top+365,51,790,82,True,p.red,True,minsize=32,label='race_name')
-        p.vertical(title[split:],R-168,top+365,51,790,82,True,p.red,True,minsize=32,label='race_name_continued')
+        p.vertical(title[:split],R-78,top+365,51,670,82,True,p.red,True,minsize=32,label='race_name')
+        p.vertical(title[split:],R-168,top+365,51,670,82,True,p.red,True,minsize=32,label='race_name_continued')
     p.vertical(('ダート' if card['surface']=='dirt' else '芝')+fullwidth_num(card['distance'])+'メートル',edge+65,top+365,34,600,70,True,label='distance')
     p.vertical(card.get('official_grade') or ('重賞' if '重賞' in card['name'] else '条件資料未確認'),edge+65,top+985,36,250,70,True,label='race_class')
     for i,t in enumerate(['本紙','りお','能力']):
         p.horizontal(t,edge+railw/2,info_end+5+i*61,33,railw-22,49,True,label='mark_label')
     p.line(edge,mark_end,R,mark_end,5,p.black)
-    p.vertical('前走',R-62,mark_end+25,52,210,90,True,label='last_run_label')
+    p.vertical('確認済近走' if card.get('history_basis')=='DECEMBER_CSV_PARTIAL_WINDOW' else '前走',R-62,mark_end+25,52,210,90,True,label='last_run_label')
     p.vertical('開催・着順・時計',R-151,mark_end+25,31,430,75,label='last_run_label')
     p.vertical('騎手・馬体重・上がり',R-232,mark_end+25,31,460,75,label='last_run_label')
     maps=[mark_map(report['editor_rankings']),mark_map(report['readers'].get('rio',{}).get('ranking',[])),mark_map(report['readers'].get('ability',{}).get('ranking',[]))]
-    for h in hs:
-        k=h['number'];a=edge-k*cw;b=edge-(k-1)*cw;x=(a+b)/2
+    if 'HOLD' in report.get('classification',''): maps=[{}, {}, {}]
+    for pos,h in enumerate(hs):
+        k=h['number'];a=edge-(pos+1)*cw;b=edge-pos*cw;x=(a+b)/2
         fcol=rc['frame_colors'][str(h['frame'])]
         p.box(a,top,b,frame_end,fill=C(fcol['bg']))
         p.horizontal(h['frame'],x,top+8,45,cw-10,54,True,C(fcol['fg']),label=f'frame_{k}')
@@ -207,10 +210,10 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
         p.vertical(ped['sire'],b-subw/2,number_end+18,42,id_end-number_end-30,subw-7,label=f'sire_{k}',minsize=30)
         p.vertical(h['name'],x,number_end+12,67,id_end-number_end-25,midw-7,True,label=f'horse_{k}',minsize=37)
         try:
-            p.vertical(ped['dam']+'（'+ped['damsire']+'）',a+subw/2,number_end+18,40,id_end-number_end-30,subw-7,label=f'dam_{k}',minsize=24)
+            p.vertical(ped['dam']+'（'+(ped.get('damsire') or '母父未確認')+'）',a+subw/2,number_end+18,40,id_end-number_end-30,subw-7,label=f'dam_{k}',minsize=24)
         except ValueError:
             p.vertical(ped['dam'],a+subw*.75,number_end+18,32,id_end-number_end-30,subw*.5-3,label=f'dam_{k}',minsize=23)
-            p.vertical('（'+ped['damsire']+'）',a+subw*.25,number_end+18,30,id_end-number_end-30,subw*.5-3,label=f'damsire_{k}',minsize=22)
+            p.vertical('（'+(ped.get('damsire') or '母父未確認')+'）',a+subw*.25,number_end+18,30,id_end-number_end-30,subw*.5-3,label=f'damsire_{k}',minsize=22)
         p.horizontal(h['sex']+str(h['age'])+'　'+(f"{h['weight']:g}kg" if h.get('weight') is not None else '—'),x,id_end+9,31,cw-8,52,True,label=f'info_{k}')
         p.horizontal(h['jockey'],x,id_end+78,35,cw-9,63,True,label=f'jockey_{k}')
         for j,mm in enumerate(maps):
@@ -240,9 +243,18 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
             yy+=51;p.horizontal('上 '+(f"{q['agari']:.1f}" if q.get('agari') is not None else '—'),x,yy,34,cw-10,45,True,label=f'past_agari_{k}')
             yy+=48;p.horizontal('-'.join(map(str,q.get('positions',[]))) or '通過—',x,yy,24,cw-10,40,label=f'past_position_{k}')
         else:p.vertical('前走資料未収集',x,mark_end+22,36,end-mark_end-38,cw-15,label=f'past_missing_{k}')
-        p.line(a,top,a,end,5 if k==n or hs[k]['frame']!=h['frame'] else 2,p.rule)
+        p.line(a,top,a,end,5 if pos==n-1 or hs[pos+1]['frame']!=h['frame'] else 2,p.rule)
     for yy in [top,frame_end,number_end,id_end,info_end,info_end+61,info_end+122,mark_end,end]:
-        p.line(L,yy,edge,yy,6 if yy in (top,number_end,id_end,mark_end,end) else 2,p.black if yy in (top,end) else p.rule)
+        p.line(cardleft,yy,edge,yy,6 if yy in (top,number_end,id_end,mark_end,end) else 2,p.black if yy in (top,end) else p.rule)
+    if vr:
+        p.box(L,top,cardleft,end,fill=C([0,0,2,0]),outline=p.black,width=5)
+        p.horizontal('記者の仮想買い目',L+155,top+15,28,285,55,True,label='virtual_edge_heading')
+        for j,item in enumerate(vr):
+            yy=top+86+j*int((end-top-100)/len(vr))
+            p.line(L,yy,cardleft,yy,2,p.rule)
+            for i,part in enumerate(item['text'].split('／')):
+                p.vertical(part,cardleft-45-i*60,yy+6,30,225,55,True,minsize=19,label='virtual_edge_'+item['submission_id'])
+            p.vertical('試'+item['submission_id'][:6],L+42,yy+6,20,205,57,minsize=18,label='virtual_ref_'+item['submission_id'])
     # Editorial typographic hierarchy: one large main story, one real visual, short independent comments.
     ranks=report['editor_rankings'];by={h['number']:h for h in hs};y=end+44;footer=H-122
     if not ranks:
@@ -256,9 +268,9 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
     if rr[1]>=3:
         claim='近'+japanese(rr[0])+'走で'+japanese(rr[1])+'度好走'
     elif lead_run and lead_run[0]['finish']==1:
-        claim='前走勝ちの勢い'
+        claim='確認走で勝利' if report.get('draft_marks_only') else '前走勝ちの勢い'
     elif lead_run and lead_run[0]['finish']<=3:
-        claim='前走'+japanese(lead_run[0]['finish'])+'着に注目'
+        claim=('確認走' if report.get('draft_marks_only') else '前走')+japanese(lead_run[0]['finish'])+'着に注目'
     else:claim='条件適性に注目'
     p.vertical(claim,R-70,y+285,91,1160,122,True,p.red,True,label='headline_sub')
     p.vertical(name_with_no(lead),R-247,y+25,150,2030,215,True,p.black,True,label='headline')
@@ -271,10 +283,10 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
         o_run=sorted(other['past_runs'],key=lambda p:p['date'],reverse=True)
         c=other.get('course') or [0,0,0,0];dr=other.get('distance_record') or [0,0,0,0];pair=other.get('official_current_pair_record') or [0,0,0,0]
         txt=f'{name_with_no(other)}も比較する。'
-        if o_run:txt+=f'前走は{o_run[0]["venue"]}の{race_label(o_run[0])}で{o_run[0]["finish"]}着。'
+        if o_run:txt+=f'{"確認走は" if report.get("draft_marks_only") else "前走は"}{o_run[0]["venue"]}の{race_label(o_run[0])}で{o_run[0]["finish"]}着。'
         txt+=f'近{japanese(o_n)}走のダート成績は三着以内{japanese(o_good)}回。'
         if sum(dr):txt+=f'{card["venue"]}の同距離では{japanese(sum(dr))}戦して三着以内{japanese(sum(dr[:3]))}回。'
-        else:txt+='同距離の実績はまだない。'
+        else:txt+='同距離の実績は未確認。'
         if sum(pair):txt+=f'今回の{other["jockey"]}騎手との組み合わせでは{japanese(sum(pair))}戦して{japanese(sum(pair[:3]))}度、三着以内に入っている。'
         else:txt+='今回の騎手との組み合わせ実績は未確認。'
         p.article(txt,R-160,main_left+850,sub_y+37,footer-70,69,minsize=43)
@@ -293,7 +305,7 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
         pair_text='三着以内／騎乗数。'
         if known:
             mh,mr=max(known,key=lambda x:sum(x[1]));pair_text+=f'この三頭では{name_with_no(mh)}の{japanese(sum(mr))}戦が最多。'
-        if len(known)<len(pair_counts):pair_text+='騎乗歴のない組は未知数。'
+        if len(known)<len(pair_counts):pair_text+='騎乗歴未確認の組は未知数。'
         p.article(pair_text,pair_right-110,pair_left,sub_y+910,footer-24,33,minsize=29)
     # A chart with observed numerator/denominator, not projected probability.
     use_distance=bool(report.get('extra_evidence')) and any(sum(by[q['number']].get('distance_record') or []) for q in ranks[:3])
@@ -349,6 +361,10 @@ def draw_front(page,cfg,card,report,snapshot,hs,created):
         if kind=='ability':
             rec=h.get('career') or [0,0,0,0]
             if sum(rec):sentence+=f'通算{japanese(sum(rec))}戦で三着以内{japanese(sum(rec[:3]))}回。'
+        if vr:
+            target='りお' if role=='rio' else '高梨慧' if role=='agari' else '堂前岳'
+            entry=next((e for e in vr if e['person']==target),None)
+            if entry:sentence+=' 仮想券：試'+entry['submission_id'][:6]+'。'
         p.article(sentence,slot_right-82,slot_left,row_y+25,footer-70,52,minsize=37)
     # The footer is mostly vertical; time and PDF formatting metadata separately in the receipt.
     p.line(L,footer,R,footer,7,p.black)
@@ -365,6 +381,12 @@ def render(spec, config, out):
     spec=Path(spec);out=Path(out);cp=spec/'card.json';rp=spec/'forecast.json';sp=spec/'snapshot.json'
     cfg=read(config);card=read(cp);report=read(rp);snap=read(sp)
     hs=preflight(card,report,snap,cp,rp,cfg)
+    lp=spec/'ledger.json'; virtual_refs=[]
+    if lp.exists():
+        from virtual_ledger import reference_lines
+        led=read(lp)
+        if led['forecast_hash']!=digest(report) or led['card_hash']!=digest(card) or led['forecast_run_id']!=report['run_id']:raise ValueError('ledger reference mismatch')
+        virtual_refs=reference_lines(led);report['_paper_virtual_refs']=virtual_refs
     if out.exists() or out.with_suffix('.png').exists() or out.with_suffix('.receipt.json').exists():raise FileExistsError(out)
     created=datetime.now(timezone.utc);status='PREOFF_LAYOUT_PROOF' if created<datetime.fromisoformat(card['post_time']) else 'POSTOFF_LAYOUT_REPRODUCTION_OF_PREOFF_FORECAST'
     p=Page(cfg);draw_front(p,cfg,card,report,snap,hs,created)
@@ -380,7 +402,7 @@ def render(spec, config, out):
         completed=datetime.now(timezone.utc)
     temp.rename(out)
     rgb=p.im.convert('RGB');rgb.resize((1404,1984)).save(out.with_suffix('.png'))
-    receipt=dict(config_version=cfg['schema_version'],config_sha256=sha(config),race_id=card['race_id'],card_sha256=sha(cp),forecast_sha256=sha(rp),snapshot_sha256=sha(sp),run_id=report['run_id'],forecast_saved_at=snap['saved_at'],post_time=card['post_time'],paper_generated_at=completed.isoformat(),classification=status,field=len(hs),page_size_px=[W,H],dpi=DPI,color_mode='CMYK',front_past_runs=1,source_immutable=True,snapshot_origin=snap.get('snapshot_origin','native_preoff_snapshot'),grade=card.get('official_grade'),unavailable_rail_fields=[k for k in ('turn','age_condition','weight_condition') if not card.get(k)],paper_status='UNAPPROVED_DEVELOPMENT_PROOF',font_audit=p.audit,limitations=['CMYK ICC印刷プロファイル・実機校正未実施','映像・写真資料未確認につき実馬写真未掲載','公式CSV原本欠損は補わず','長い前走名は欄内で略記。完全名は原本参照。'])
+    receipt=dict(config_version=cfg['schema_version'],config_sha256=sha(config),race_id=card['race_id'],card_sha256=sha(cp),forecast_sha256=sha(rp),snapshot_sha256=sha(sp),run_id=report['run_id'],forecast_saved_at=snap['saved_at'],post_time=card['post_time'],paper_generated_at=completed.isoformat(),classification=status,field=len(hs),page_size_px=[W,H],dpi=DPI,color_mode='CMYK',front_past_runs=1,source_immutable=True,virtual_ledger_sha256=sha(lp) if lp.exists() else None,virtual_edge_refs=virtual_refs,virtual_column_refs=[e for e in virtual_refs if e['person'] in ('りお','堂前岳')],snapshot_origin=snap.get('snapshot_origin','native_preoff_snapshot'),grade=card.get('official_grade'),unavailable_rail_fields=[k for k in ('turn','age_condition','weight_condition') if not card.get(k)],paper_status='UNAPPROVED_DEVELOPMENT_PROOF',font_audit=p.audit,limitations=['CMYK ICC印刷プロファイル・実機校正未実施','映像・写真資料未確認につき実馬写真未掲載','公式CSV原本欠損は補わず','長い前走名は欄内で略記。完全名は原本参照。'])
     with out.with_suffix('.receipt.json').open('x') as f:json.dump(receipt,f,ensure_ascii=False,indent=2)
     return receipt
 def main():
