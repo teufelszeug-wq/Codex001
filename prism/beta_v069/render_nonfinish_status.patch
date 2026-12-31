@@ -1,0 +1,81 @@
+--- render_visible_lossless_v069.py
++++ render_visible_lossless_v069r5.py
+@@ -58,7 +58,7 @@
+     assert not report.get('tickets'), '買い目付き原本では未対応'
+     return hs
+ def data_records(h,n=5):
+-    return sorted([r for r in h['past_runs'] if r.get('finish') and r.get('surface')=='dirt'],key=lambda x:x['date'],reverse=True)[:n]
++    return sorted([r for r in h['past_runs'] if r.get('finish') and r.get('surface')=='dirt' and r.get('race_type','flat')=='flat'],key=lambda x:x['date'],reverse=True)[:n]
+ def japanese(n):
+     if isinstance(n,int) and 0<=n<100:
+         a='〇一二三四五六七八九'
+@@ -82,7 +82,7 @@
+         basis=card.get('history_basis')
+         notes=[f'確認した近{n}走のダート戦で三着以内{good}回。']
+         run=data_records(h)[0] if n else None
+-        if run:notes.append(f'直近のダート戦は{run["venue"]}の{run["distance"]}メートル、{run["field_size"]}頭中{run["finish"]}着。')
++        if run:notes.append(f'確認できた直近のダート完走は{run["venue"]}の{run["distance"]}メートル、{run["field_size"]}頭中{run["finish"]}着。')
+         if isinstance(h.get('career'),list):
+             rec=h['career'];notes.append(f'公式出馬表に記載された通算成績は{sum(rec)}戦{rec[0]}勝。')
+         if isinstance(h.get('distance_record'),list) and sum(h['distance_record']):
+@@ -94,6 +94,8 @@
+                 matches=[q for q in oth.get('past_runs',[]) if all(q.get(k)==run.get(k) for k in ['date','venue','race','distance','going']) and q.get('finish') is not None]
+                 if matches:
+                     q=matches[0];notes.append(f'その同一レースでは{circ(oth["number"])}{oth["name"]}が{q["finish"]}着。');break
++        latest=sorted(h['past_runs'],key=lambda p:p['date'],reverse=True)[:1]
++        if latest and latest[0].get('finish') is None:notes.append('前走は'+latest[0].get('status','結果未確認')+'、時計・原因は未確認。')
+         notes.append('中央地方の級別比較は未校正のため仮想券は見送り。' if mixed else ('公式出馬表の近走から比較した仮想試験。' if basis=='VISIBLE_CURRENT_CARD_RECENT_RUNS' else '取得済み公式履歴による仮想試験。'))
+         notes.append('当日の馬場や状態、調教映像は未確認。')
+         return ''.join(notes)
+@@ -118,7 +120,9 @@
+ def brief(h,card,kind):
+     n,g=stats(h);r=sorted(h['past_runs'],key=lambda p:p['date'],reverse=True)
+     if kind=='rio':
+-        if r:return f'{name_with_no(h)}に注目。確認した最近の走りは{r[0]["venue"]}で{r[0]["finish"]}着、直近のダート{n}走では三着以内{g}回。近況から比較した。'
++        if r:
++            last=r[0]; outcome=(str(last['finish'])+'着') if last.get('finish') is not None else last.get('status','結果未確認')
++            return f'{name_with_no(h)}に注目。確認した最近の走りは{last["venue"]}で{outcome}、直近のダート{n}走では三着以内{g}回。近況から比較した。'
+         return f'{name_with_no(h)}に関する過去走資料は未確認。'
+     if kind=='ability':
+         if r:return f'{name_with_no(h)}は近走のレースの格と頭数に対する着順を比較。確認した{n}走で三着以内は{g}回。'
+@@ -245,7 +249,8 @@
+             if q['finish'] in (1,2,3):
+                 p.box(bl,yy,br,yy+43,fill=C(co['bg']),outline=C(co['fg']),width=4 if q['finish']==1 else 2)
+                 if q['finish']==2:p.box(bl+5,yy+5,br-5,yy+38,outline=C(co['fg']),width=1)
+-            p.horizontal(q['finish'],(bl+br)/2,yy+6,31,44,36,True,C(co['fg']),label=f'finish_{k}')
++            finish_label=str(q['finish']) if q.get('finish') is not None else {'DNF':'中止','中止':'中止','失格':'失格'}.get(q.get('status'),'—')
++            p.horizontal(finish_label,(bl+br)/2,yy+6,31,44,36,True,C(co['fg']),minsize=18,label=f'finish_{k}')
+             # Full title only when it fits; compact race label is explicitly shortened with ellipsis, not clipped.
+             title=race_label(q);maxw=cw-67
+             if p.d.textlength(title,font=p.font(27,True))>maxw:
+@@ -253,7 +258,7 @@
+                 title=title+'…'
+             p.horizontal(title,(br+b-7)/2,yy+5,27,maxw,42,True,minsize=23,label=f'past_race_{k}')
+             yy+=56
+-            surf='ダ' if q.get('surface')=='dirt' else '芝' if q.get('surface')=='turf' else '—'
++            surf='障' if q.get('race_type')=='jump' else 'ダ' if q.get('surface')=='dirt' else '芝' if q.get('surface')=='turf' else '—'
+             p.horizontal(surf+str(q['distance'])+' '+sj(q.get('going')),x,yy,30,cw-10,47,True,label=f'past_distance_{k}')
+             yy+=52;p.horizontal(time_label(q.get('time')),x,yy,33,cw-10,44,True,label=f'past_time_{k}')
+             yy+=53;p.horizontal(sj(q.get('jockey')),x,yy,30,cw-10,44,label=f'past_jockey_{k}')
+@@ -330,8 +335,9 @@
+         claim='近'+japanese(rr[0])+'走で'+japanese(rr[1])+'度好走'
+     elif lead_run and lead_run[0]['finish']==1:
+         claim='確認走で勝利' if report.get('draft_marks_only') else '前走勝ちの勢い'
+-    elif lead_run and lead_run[0]['finish']<=3:
++    elif lead_run and lead_run[0].get('finish') is not None and lead_run[0]['finish']<=3:
+         claim=('確認走' if report.get('draft_marks_only') else '前走')+japanese(lead_run[0]['finish'])+'着に注目'
++    elif lead_run and lead_run[0].get('finish') is None:claim='前走中止、資料を確認' if lead_run[0].get('status') in ('DNF','中止') else '前走結果を確認'
+     else:claim='条件適性に注目'
+     p.vertical(claim,R-70,y+285,91,1160,122,True,p.red,True,label='headline_sub')
+     p.vertical(name_with_no(lead),R-247,y+25,150,2030,215,True,p.black,True,label='headline')
+@@ -344,7 +350,9 @@
+         o_run=sorted(other['past_runs'],key=lambda p:p['date'],reverse=True)
+         c=other.get('course') or [0,0,0,0];dr=other.get('distance_record') or [0,0,0,0];pair=other.get('official_current_pair_record') or [0,0,0,0]
+         txt=f'{name_with_no(other)}も比較する。'
+-        if o_run:txt+=f'{"確認走は" if report.get("draft_marks_only") else "前走は"}{o_run[0]["venue"]}の{race_label(o_run[0])}で{o_run[0]["finish"]}着。'
++        if o_run:
++            q=o_run[0];label=str(q['finish'])+'着' if q.get('finish') is not None else q.get('status','結果未確認')
++            txt+=f'前走は{q["venue"]}の{race_label(q)}で{label}。' 
+         txt+=f'近{japanese(o_n)}走のダート成績は三着以内{japanese(o_good)}回。'
+         if sum(dr):txt+=f'確認期間中の{card["venue"]}同距離では{japanese(sum(dr))}戦して三着以内{japanese(sum(dr[:3]))}回。'
+         else:txt+='同距離は未経験。' if isinstance(other.get('distance_record'),list) else '同距離の実績は未確認。'
