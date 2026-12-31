@@ -25,7 +25,10 @@ def load_card(path):
 def validate(card):
     hs=card['horses']; n=card['expected_count']
     if not isinstance(n,int) or n<2 or len(hs)!=n: raise ValueError('出走頭数不一致')
-    if sorted(h['number'] for h in hs)!=list(range(1,n+1)): raise ValueError('馬番欠損・重複')
+    nums=[h['number'] for h in hs]; cancelled=card.get('official_cancelled_numbers',[])
+    if any(type(x) is not int or not 1<=x<=18 for x in nums+cancelled) or len(set(nums))!=n or len(set(cancelled))!=len(cancelled): raise ValueError('馬番欠損・重複')
+    if sorted(nums)!=list(range(1,n+1)):
+        if not cancelled or set(nums)&set(cancelled) or sorted(nums+cancelled)!=list(range(1,n+len(cancelled)+1)) or not card.get('official_cancelled_source'): raise ValueError('公式取消根拠なしの馬番欠損')
     if len({h['name'] for h in hs})!=n or any(not h['name'].strip() for h in hs): raise ValueError('馬名欠損・重複')
     if not card.get('sources'): raise ValueError('出典必須')
     if datetime.fromisoformat(card['post_time']).utcoffset() is None: raise ValueError('発走時刻のタイムゾーン必須')
