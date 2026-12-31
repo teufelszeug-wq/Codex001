@@ -60,6 +60,34 @@ class TurnSources(HTMLParser):
 
 
 class BetaUITest(unittest.TestCase):
+    def test_saved_index_timezone_overflow_preserves_raw_time_and_other_content(self):
+        for stamp in ('9999-12-31T23:59:59-12:00', '0001-01-01T00:00:00+14:00'):
+            with self.subTest(stamp=stamp):
+                page = render_index(self.status(), {'races': [{
+                    'race_id': '20301115-NAR-TEST-01', 'race_name': '保存一覧の本文',
+                    'off_at': stamp, 'versions': [{'version': 2}], 'forecaster_count': 19}], 'total': 1})
+                self.assertIn('<time>' + stamp + '</time>', page)
+                self.assertIn('保存一覧の本文', page)
+                self.assertIn('href="/race?id=20301115-NAR-TEST-01"', page)
+
+    def test_saved_detail_timezone_overflow_preserves_raw_times_and_saved_products(self):
+        for stamp in ('9999-12-31T23:59:59-12:00', '0001-01-01T00:00:00+14:00'):
+            with self.subTest(stamp=stamp):
+                detail = self.detail()
+                detail['off_at'] = stamp
+                detail['forecast']['saved_at'] = stamp
+                detail['papers'][0].update(published_at=stamp, forecast_saved_at=stamp)
+                detail['reviews'] = [{'forecast_version': 2, 'reviewed_at': stamp, 'forecasters': []}]
+                page = render_race(detail)
+                self.assertIn('<time>' + stamp + '</time>', page)
+                for section in ('papers', 'reviews'):
+                    content = page.split('<section id="' + section + '"', 1)[1].split('</section>', 1)[0]
+                    self.assertIn('<time>' + stamp + '</time>', content)
+                self.assertIn('末尾の原文', page)
+                self.assertIn('診断19/3', page)
+                self.assertIn('PDFを開く', page)
+                self.assertIn('300円', page)
+
     def status(self, **changes):
         return dict(date='2026-12-17', beta_version='0.1.0b9', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,

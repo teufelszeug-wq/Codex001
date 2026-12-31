@@ -1,6 +1,8 @@
 """Synthetic beta routing/action checks, never live forecasts or purchases."""
+from contextlib import closing
 from datetime import datetime
 from email.message import Message
+from html import escape
 from http.client import HTTPConnection
 from pathlib import Path
 import json
@@ -228,6 +230,37 @@ class Routes(unittest.TestCase):
         self.assertRegex(page, r'<a\b[^>]*\bhref="/"[^>]*>\s*レース一覧へ戻る\s*</a>')
         self.assertIn('レース一覧へ戻る', page)
         return page
+
+    def test_saved_time_overflow_keeps_index_and_detail_http_available(self):
+        race = '20301115-NAR-TEST-01'
+        for stamp, expected in [
+            ('2030-01-01T00:00:00Z', '2030/01/01 09:00 JST'),
+            ('9999-12-31T23:59:59-12:00', '9999-12-31T23:59:59-12:00'),
+            ('0001-01-01T00:00:00+14:00', '0001-01-01T00:00:00+14:00'),
+            ('<script>SYNTHETIC_TIME</script>', '&lt;script&gt;SYNTHETIC_TIME&lt;/script&gt;'),
+        ]:
+            listing = {'races': [{'race_id': race, 'race_name': '保存一覧の本文',
+                                 'off_at': stamp, 'versions': [{'version': 2}]}], 'total': 1}
+            self.app.detail = Mock(return_value={'race_id': race, 'race_name': '保存詳細の本文',
+                'off_at': stamp, 'selected_version': 2, 'versions': [{'version': 2}],
+                'forecast': {'version': 2, 'saved_at': stamp, 'records': []}})
+            with patch('prism_beta.app.list_races', return_value=listing):
+                for path, title in [('/', '保存一覧の本文'), ('/race?' + urlencode({'id': race}), '保存詳細の本文')]:
+                    with self.subTest(stamp=stamp, path=path):
+                        with closing(HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)) as conn:
+                            conn.request('GET', path)
+                            response = conn.getresponse()
+                            body = response.read().decode('utf-8')
+                            self.assertEqual(response.status, 200)
+                            self.assertEqual(response.getheader('Content-Type'), 'text/html; charset=utf-8')
+                            self.assertEqual(response.getheader('Cache-Control'), 'no-store')
+                            self.assertEqual(response.getheader('Referrer-Policy'), 'same-origin')
+                        self.assertIn('<time>' + expected + '</time>', body)
+                        self.assertIn(title, body)
+                        if '<script>' in stamp:
+                            self.assertNotIn(stamp, body)
+                            self.assertIn(escape(stamp), body)
+        self.app.submit.assert_not_called()
 
     def test_health_has_no_private_paths_or_action_token(self):
         status, headers, body = self.request('GET', '/health')

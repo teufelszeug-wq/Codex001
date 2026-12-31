@@ -59,7 +59,7 @@ def _time(value):
             parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
             if parsed.tzinfo is not None:
                 formatted = parsed.astimezone(timezone(timedelta(hours=9))).strftime('%Y/%m/%d %H:%M JST')
-        except ValueError:
+        except (ValueError, OverflowError):
             pass
     return '<time>' + _e(formatted) + '</time>'
 
