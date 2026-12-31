@@ -130,7 +130,7 @@ def local_reports(card,annual_context=None):
         readers[role]=dict(name=NAMES[role],run_id=uuid4().hex,status='FULL_FIELD_LOCAL_RULE_UNCALIBRATED' if len(valid)==n else ('PARTIAL_REFERENCE_ONLY' if valid else 'QUALITATIVE_ONLY'),rows=rows,ranking=sorted(valid,key=lambda x:(-x['score'],x['number'])))
     # Existing v056 NAR model requires the observed class/finish metrics from nar.evaluate.
     # Compute the same formula without importing the provisional editor ranking.
-    a['nar_metrics']=[{'number':h['number'],'ability':mean(grade(p['race'])*(.25+.75*rel(p)) for p in dirt(h)),'course':.45*shrunk_top3(h['course'])+.55*shrunk_top3(h['distance_record']),'starts':len(dirt(h))} for h in card['horses'] if dirt(h)]
+    a['nar_metrics']=[{'number':h['number'],'ability':mean(grade(p['race'])*(.25+.75*rel(p)) for p in dirt(h)),'course':.45*shrunk_top3(h['course'])+.55*shrunk_top3(h['distance_record']),'starts':len(dirt(h))} for h in card['horses'] if dirt(h) and 'course' in h and 'distance_record' in h]
     nv=model(card,a)
     vrows=[mk(h,score=None,reason='能力材料不足') for h in card['horses']]
     if nv.get('rows'):
