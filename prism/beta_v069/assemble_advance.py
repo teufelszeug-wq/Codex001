@@ -25,7 +25,7 @@ def assemble(inventory,revdir,fact_receipt,out):
  w=PdfWriter()
  for i,e in enumerate(entries,1):
   p=PdfReader(e['path']);assert len(p.pages)==1;pg=p.pages[0];W,H=float(pg.mediabox.width),float(pg.mediabox.height)
-  stream=io.BytesIO();c=canvas.Canvas(stream,pagesize=(W,H));c.setFillColorCMYK(0,0,0,0);c.rect(W/2-15,7,30,14,fill=1,stroke=0);c.setFillColorCMYK(0,0,0,1);c.setFont('Helvetica-Bold',8);c.drawCentredString(W/2,10,str(i));c.save();stream.seek(0);pg.merge_page(PdfReader(stream).pages[0]);w.add_page(pg)
+  stream=io.BytesIO();c=canvas.Canvas(stream,pagesize=(W,H));c.setFillColorCMYK(0,0,0,0);c.rect(W/2-15,4,30,23,fill=1,stroke=0);c.setFillColorCMYK(0,0,0,1);c.setFont('Helvetica-Bold',8);c.drawCentredString(W/2,10,str(i));c.save();stream.seek(0);pg.merge_page(PdfReader(stream).pages[0]);w.add_page(pg)
   e['page']=i
  with out.open('xb') as f:w.write(f)
  assert len(PdfReader(out).pages)==len(entries)
