@@ -17,10 +17,10 @@ def ledger(forecast,card,archive=False):
  now=datetime.now(timezone.utc);post=datetime.fromisoformat(card['post_time'])
  if not archive and (now>=post or datetime.fromisoformat(forecast['created_at'])>=post):raise ValueError('postoff')
  field={h['number']:h['name'] for h in card['horses']}
- rows=[];allhold=any(x in forecast.get('classification','') for x in ('HOLD','NO_BETS'))
+ rows=[];classification=forecast.get('classification','');no_bets='NO_BETS' in classification;allhold='HOLD' in classification or no_bets
  def add(name,rid,ranking,status):
   ticket=[];reason='資料不足・独立予想未提出'
-  if allhold:reason='レース全体の比較材料不足'
+  if allhold:reason='中央・地方の級別相互補正未校正' if no_bets else 'レース全体の比較材料不足'
   elif name=='御影透':reason='校正済み確率と同時点オッズ不足。期待値の断定を避ける'
   elif name in POLICIES and len(ranking)==len(field) and {r['number']:r['name'] for r in ranking}==field and all(r['score'] is not None for r in ranking):
    kind,n,reason=POLICIES[name];nums=[r['number'] for r in ranking[:n]]
