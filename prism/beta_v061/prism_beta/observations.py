@@ -10,6 +10,7 @@ def validate_observations(h,post):
     if 'pedigree' in h:
         p=h['pedigree']
         for k in ('sire','dam','damsire','source'):
+            if k=='damsire' and p.get(k) is None and h.get('identity_match')=='NO_MATCH_OR_AMBIGUOUS': continue
             if not isinstance(p.get(k),str) or not p[k].strip(): raise ValueError('血統の欠損: '+k)
     if 'workout' in h:
         w=h['workout']
