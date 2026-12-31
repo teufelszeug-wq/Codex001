@@ -57,8 +57,22 @@ def load_originals(ledger_path,card_path,forecast_path,snapshot_path,receipt_pat
     post=stamp(c['post_time'])
     require(all(stamp(x)==post for x in (ld['post_time'],s['post'],r['post_time'])),'post time mismatch')
     created,saved,issued=map(stamp,(ld['created_at'],s['saved_at'],r['paper_generated_at']))
-    require(stamp(f['created_at'])<=created<=saved==stamp(r['forecast_saved_at'])<=issued<post,
-            'forecast/ledger/snapshot/receipt not chronological preoff')
+    # A historical final ledger may replace an *unissued* draft after the
+    # forecast was frozen. The final snapshot explicitly binds the ledger
+    # hash and its own preoff save time; do not weaken the ordinary gate.
+    require(saved==stamp(r['forecast_saved_at']) and issued<post,'forecast/receipt not chronological preoff')
+    if 'ledger_gate' in s:
+        require(s.get('ledger_gate')=='FINAL_PREOFF_LEDGER_REPLACES_UNISSUED_DRAFT_ONLY' and
+                s.get('ledger_sha256')==hashes[0] and hash_ok(s.get('unissued_draft_ledger_sha')) and
+                s['unissued_draft_ledger_sha']!=hashes[0] and
+                stamp(f['created_at'])<=saved<=created<=stamp(s['ledger_saved_at'])<=issued,
+                'explicit final ledger freeze not chronological preoff')
+    else:
+        require(stamp(f['created_at'])<=created<=saved<=issued,
+                'forecast/ledger/snapshot/receipt not chronological preoff')
+        if 'ledger_saved_at' in s or 'ledger_sha256' in s:
+            require(s.get('ledger_sha256')==hashes[0] and stamp(s['ledger_saved_at'])==saved,
+                    'simultaneous ledger freeze mismatch')
     hs=c['horses'];field={h['number'] for h in hs}
     require(len(hs)==len(field)==c['expected_count']==f['field_size'] and all(integer(n,1) for n in field)
             and not(field&set(c.get('official_cancelled_numbers',[]))),'frozen field mismatch')
