@@ -32,7 +32,9 @@ def source_check(card,observed):
             hs=next((s.get(k) for k in ('sha256_html','capture_sha256','sha256') if valid_sha(s.get(k))),None)
             if hs and s.get('observed_at'):
                 t=dt(s['observed_at']);ensure(t<=observed,'draw capture later than card')
-                rows.append(dict(url=s['url'],observed_at=s['observed_at'],sha256=hs,scope='ARCHIVED_DRAW_SOURCE_METADATA'))
+                scope=s.get('scope','ARCHIVED_DRAW_SOURCE_METADATA')
+                ensure(scope in ('ARCHIVED_DRAW_SOURCE_METADATA','VISIBLE_TABLE_TRANSCRIPTION_NOT_RAW_ORIGIN_BYTES'),'unknown source scope')
+                rows.append(dict(url=s['url'],observed_at=s['observed_at'],sha256=hs,scope=scope))
     ensure(rows,'exact numbered official JRA draw source and SHA required')
     return rows
 def prepare(card,mode='ARCHIVE_PROOF',now=None):
@@ -66,6 +68,12 @@ def prepare(card,mode='ARCHIVE_PROOF',now=None):
             histories.append(dict(date=z['date'],venue=z.get('venue'),race=z.get('race'),surface=z.get('surface'),distance=z.get('distance'),going=z.get('going'),finish=f,field_size=cnt,agari=ag if type(ag) in (int,float) and math.isfinite(ag) and 25<=ag<=70 else None,clock=z.get('time'),status=z.get('status'),source=z['source']))
         histories=sorted(histories,key=lambda z:z['date'],reverse=True)[:5]
         ped=h.get('pedigree') or {}
+        partial=h.get('observed_partial_pedigree')
+        if partial is not None:
+            ensure(not ped and isinstance(partial,dict) and card.get('official_source_kind')=='OFFICIAL_VISIBLE_TABLE_TRANSCRIPTION','partial pedigree source classification')
+            ensure(partial.get('source') in {s['url'] for s in sources} and not set(partial)-{'sire','dam','damsire','source'},'partial pedigree exact card source required')
+            ensure(all(v is None or isinstance(v,str) and v.strip() for k,v in partial.items() if k!='source'),'partial pedigree malformed')
+            ped=partial
         rows.append(dict(number=h['number'],frame=h['frame'],name=h['name'],jockey=h['jockey'],weight=h['weight'],sex=h.get('sex'),age=h.get('age'),trainer=h.get('trainer'),color=h.get('coat') or h.get('color'),pedigree={k:ped.get(k) for k in ('sire','dam','damsire')},past_runs=histories))
     return dict(race_id=card['race_id'],venue=card['venue'],name=card['name'],post_time=card['post_time'],distance=card['distance'],surface=card['surface'],race_type=card['race_type'],observed_at=observed.isoformat(),draw_sources=sources,mode=mode,rows=rows,history_count=sum(len(r['past_runs']) for r in rows),cancelled=card.get('official_cancelled_numbers',[]))
 def heading(p,m,page,title):
@@ -115,10 +123,11 @@ def draw_first(m,cfg):
     p.vertical('予想・買い目は掲載しない',R-90,1870,60,990,125,True,p.teal,True)
     p.article('競走条件や全出走馬を正確に掲載するための資料版。中央競馬の比較モデルが未接続でも馬柱を止めない。保存した出馬表の情報で、変更や当日の馬場、取消は別途確認が必要。',R-55,R-340,3000,4350,42,minsize=30)
     p.line(L,4410,R,4410,7,p.black)
-    note='予想印なし・仮想買い目なし。出馬表観測：'+dt(m['observed_at']).astimezone(dt(m['post_time']).tzinfo).strftime('%Y年%m月%d日%H時%M分')+'。'+('開催前の保存資料から再現した紙面試作。実際の発行・結果検証ではありません。' if m['mode']=='ARCHIVE_PROOF' else '出馬表原本に基づく校閲前の資料版。発行は別工程。')
+    note='予想印なし・仮想買い目なし。出馬表観測：'+dt(m['observed_at']).astimezone(dt(m['post_time']).tzinfo).strftime('%Y年%m月%d日%H時%M分')+'。'+('開催前の保存資料から再現した紙面試作。実際の発行・結果検証ではありません。' if m['mode']=='ARCHIVE_PROOF' else '公式出馬表の可視記録に基づく校閲前の資料版。発行は別工程。')
     if m['cancelled']:note+='保存時点取消馬番：'+ '、'.join(map(str,m['cancelled']))+'。'
     p.article(note,R-50,L+80,4450,H-140,41,minsize=30)
-    p.horizontal('出典：保存されたＪＲＡ番号付き出馬表。記載内容は原本の時点に限る。',W/2,H-80,30,W-140,60,minsize=20)
+    note='出典：公式ＪＲＡ番号付き出馬表の可視記録。' if any(s['scope']=='VISIBLE_TABLE_TRANSCRIPTION_NOT_RAW_ORIGIN_BYTES' for s in m['draw_sources']) else '出典：保存されたＪＲＡ番号付き出馬表。'
+    p.horizontal(note+'記載内容は観測時点に限る。',W/2,H-80,30,W-140,60,minsize=20)
     return p
 def draw_history(m,cfg):
     p=Page(cfg);heading(p,m,2,'全頭の近走成績')
@@ -159,7 +168,12 @@ def render(card_path,config,output,mode='ARCHIVE_PROOF',wrapper_root=None):
         wrapper=dict(root_receipt_sha256=sha((root/'base_receipt.json').read_bytes()),fact_only_sha256=base['fact_only_sha256'])
     else:wrapper=None
     m=prepare(c,mode);p1=draw_first(m,cfg);p2=draw_history(m,cfg)
-    for p in (p1,p2):ensure(all(0<=x['bbox'][0]<x['bbox'][2]<=W and 0<=x['bbox'][1]<x['bbox'][3]<=H for x in p.audit),'out of page')
+    for p in (p1,p2):
+        ensure(all(0<=x['bbox'][0]<x['bbox'][2]<=W and 0<=x['bbox'][1]<x['bbox'][3]<=H for x in p.audit),'out of page')
+        for j,a in enumerate(p.audit):
+            for b in p.audit[j+1:]:
+                x1,y1,x2,y2=a['bbox'];u1,v1,u2,v2=b['bbox']
+                ensure(min(x2,u2)<=max(x1,u1) or min(y2,v2)<=max(y1,v1),'text overlap: '+a['text']+' / '+b['text'])
     import tempfile
     with tempfile.TemporaryDirectory(dir=output.parent) as d:
         paths=[Path(d)/'p1.pdf',Path(d)/'p2.pdf']
