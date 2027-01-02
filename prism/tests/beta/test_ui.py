@@ -88,6 +88,46 @@ class BetaUITest(unittest.TestCase):
                 self.assertIn('PDFを開く', page)
                 self.assertIn('300円', page)
 
+    def test_saved_large_integer_money_keeps_exact_values_and_other_saved_content(self):
+        for value in (10 ** 400, -(10 ** 400), 9_007_199_254_740_993):
+            with self.subTest(value=value):
+                detail = self.detail()
+                detail['forecast']['records'][0]['tickets'][0]['stake_yen'] = value
+                detail['settlements'][0]['summary'][0].update(stake_yen=value, payout_yen=value, profit_yen=value)
+                detail['reviews'] = [{'forecast_version': 2, 'forecasters': [
+                    {'forecaster_id': 'AGENT-1', 'name': '保存反省担当',
+                     'stake_yen': value, 'payout_yen': value, 'profit_yen': value}]}]
+                before = repr(detail)
+                page = render_race(detail)
+                for section in ('forecasts', 'settlements', 'reviews'):
+                    content = page.split('<section id="' + section + '"', 1)[1].split('</section>', 1)[0]
+                    self.assertIn(f'{value:,}円', content)
+                self.assertIn('診断19/3', page)
+                self.assertIn('末尾の原文', page)
+                self.assertIn('PDFを開く', page)
+                self.assertIn('300円', page)
+                self.assertEqual(repr(detail), before)
+
+    def test_saved_integer_probability_overflow_keeps_raw_value_without_inventing_percent(self):
+        detail = self.detail()
+        value, attack = 10 ** 400, '<script>SYNTHETIC_PROBABILITY</script>'
+        detail['forecast']['records'][0]['win_probabilities'] = {
+            '1': value, '2': 0.25, '3': None, '4': attack, '5': True}
+        before = repr(detail)
+        page = render_race(detail)
+        content = page.split('<summary>参考勝率（未校正）</summary>', 1)[1].split('</details>', 1)[0]
+        self.assertIn('参考勝率の表示範囲外・未確認（保存値：' + str(value) + '）', content)
+        self.assertNotIn(str(value) + '%', content)
+        self.assertIn('2番 25.00%', content)
+        self.assertIn('3番  ／', content)
+        self.assertIn('5番 True', content)
+        self.assertIn('&lt;script&gt;SYNTHETIC_PROBABILITY&lt;/script&gt;', content)
+        self.assertNotIn(attack, page)
+        self.assertIn('診断19/3', page)
+        self.assertIn('末尾の原文', page)
+        self.assertIn('PDFを開く', page)
+        self.assertEqual(repr(detail), before)
+
     def status(self, **changes):
         return dict(date='2026-12-17', beta_version='0.1.0b9', preflight='READY',
                     free_bytes=15_000_000, required_free_bytes=40_000_000,

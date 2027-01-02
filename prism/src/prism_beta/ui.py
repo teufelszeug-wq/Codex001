@@ -17,9 +17,20 @@ def _dict(value):
 
 
 def _money(value):
-    if type(value) in (int, float):
+    if type(value) is int:
+        return f'{value:,}円'
+    if type(value) is float:
         return f'{value:,.0f}円'
     return _e(value) + ('円' if value is not None else '—')
+
+
+def _probability(value):
+    if type(value) in (int, float):
+        try:
+            return f'{value * 100:.2f}%'
+        except OverflowError:
+            return '参考勝率の表示範囲外・未確認（保存値：' + _e(value) + '）'
+    return _e(value)
 
 
 _LABELS = {
@@ -232,7 +243,7 @@ def _forecasts(forecast):
         probabilities = _dict(record.get('win_probabilities'))
         if probabilities:
             out.append('<details class="provenance"><summary>参考勝率（未校正）</summary><p>')
-            out.append(' ／ '.join(_e(k) + '番 ' + (f'{v * 100:.2f}%' if type(v) in (int, float) else _e(v)) for k, v in probabilities.items()))
+            out.append(' ／ '.join(_e(k) + '番 ' + _probability(v) for k, v in probabilities.items()))
             out.append('</p></details>')
         out.append('</div></details>')
     return ''.join(out)

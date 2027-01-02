@@ -262,6 +262,34 @@ class Routes(unittest.TestCase):
                             self.assertIn(escape(stamp), body)
         self.app.submit.assert_not_called()
 
+    def test_saved_large_integer_detail_keeps_http_response_and_other_saved_content(self):
+        race, value = '20301115-NAR-TEST-01', 10 ** 400
+        for stake in (value, -value):
+            with self.subTest(stake=stake):
+                self.app.detail = Mock(return_value={'race_id': race, 'race_name': '保存詳細の本文',
+                    'selected_version': 2, 'versions': [{'version': 2}],
+                    'forecast': {'version': 2, 'records': [{'forecaster_id': 'SYNTHETIC-1',
+                        'display_name': '保存担当', 'tickets': [{'type': 'WIN', 'horse_nos': [1], 'stake_yen': stake}],
+                        'diagnoses': [{'horse_no': 1, 'reason': '保存全頭診断の本文'}],
+                        'win_probabilities': {'1': value, '2': 0.25}}]},
+                    'roundtable': {'topics': [{'title': '保存議題', 'turns': [{'name': '保存発言者',
+                        'text': '末尾の保存発言'}]}]}})
+                status, headers, body = self.request('GET', '/race?' + urlencode({'id': race, 'version': 2}))
+                page = body.decode('utf-8')
+                self.assertEqual(status, 200)
+                self.assertEqual(headers['Content-Type'], 'text/html; charset=utf-8')
+                self.assertEqual(headers['Content-Length'], str(len(body)))
+                self.assertEqual(headers['Cache-Control'], 'no-store')
+                self.assertEqual(headers['Referrer-Policy'], 'same-origin')
+                self.assertEqual(headers['X-Content-Type-Options'], 'nosniff')
+                self.assertIn(f'{stake:,}円', page)
+                self.assertIn('参考勝率の表示範囲外・未確認（保存値：' + str(value) + '）', page)
+                self.assertIn('2番 25.00%', page)
+                self.assertIn('保存全頭診断の本文', page)
+                self.assertIn('末尾の保存発言', page)
+                self.app.detail.assert_called_once_with(race, version=2)
+        self.app.submit.assert_not_called()
+
     def test_health_has_no_private_paths_or_action_token(self):
         status, headers, body = self.request('GET', '/health')
         self.assertEqual(status, 200); value=json.loads(body)

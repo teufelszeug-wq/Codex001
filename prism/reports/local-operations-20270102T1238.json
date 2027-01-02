@@ -1,0 +1,67 @@
+{
+  "schema": "prism.local_operations_saved_integer_format/v1",
+  "window": "20270102T1238",
+  "created_UTC": "2027-01-02T03:46:32.695645+00:00",
+  "created_JST": "2027-01-02T12:46:32.695645+09:00",
+  "scope": "Beta b12 saved-reader large integer display patch; synthetic RAM archive/projected fields/fakeHTTP, no observed realprivatearchive or daily incident",
+  "source_start_HEAD": "ca71b65be37a06784f041d7c7ee2bc7199ff2af2",
+  "source_start_tree": "46b01687b0376e400d53e291eaf8534be4967f99",
+  "source_frozen_count": 391,
+  "source_frozen_SHA256": "97b5a8f35e22a63142d78dab2a3c71d6d627815e9cbc7ef849c1a06a1a71b427",
+  "source_frozen_UTC": "2027-01-02T03:43:54.841184+00:00",
+  "source_frozen_scope": "Same391 source membership as Dec31; all canonicalbase391 match prior frozen map, unchanged388 retained and3 patched files read fromRAM. New dateddocs excluded; no private originals census/hash.",
+  "changed_program_test_files": [
+    {
+      "path": "prism/src/prism_beta/ui.py",
+      "bytes": 47725,
+      "sha256": "5144667c1815a1f5cd7d27e6a7c00543ebb77eeac5f34d47ec49fa5b3932a1dd"
+    },
+    {
+      "path": "prism/tests/beta/test_app.py",
+      "bytes": 25846,
+      "sha256": "c583267feb95b2863fceeb2d33930a3e4ab59a0dc8ff7222a52d22cbe3dd630f"
+    },
+    {
+      "path": "prism/tests/beta/test_ui.py",
+      "bytes": 40652,
+      "sha256": "d1fb48fcbbfd9ad302c2c11b85c59717108c423c63520a6032aa748f7f2e1122"
+    }
+  ],
+  "source_change": "Integer money uses integer grouping to avoid float overflow/rounding. Probability OverflowError falls back to escaped original saved value with explicit display-out-of-range/unverified label. Ordinary float/percent/null/bool/text escape behavior retained.",
+  "tests": {
+    "started_JST": "2027-01-02T12:43:03.869621+09:00",
+    "finished_JST": "2027-01-02T12:43:13.443887+09:00",
+    "beta_total": 72,
+    "new_inside_total": 3,
+    "UI_inside_total": 28,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "old69_not_added_again": true,
+    "input_scope": "RAM synthetic fixtures and loopbackfakeHTTP, no currentactualbrowser/realarchive acceptance"
+  },
+  "red_diagnostic": {
+    "new_tests": 3,
+    "failures": 1,
+    "error_subcases": 5,
+    "scope": "OriginalUI against newregressions, not dailyincidents; harnessdiagnostics separately retained"
+  },
+  "independent_static_review": {
+    "checks": 12,
+    "findings": [],
+    "observed_JST": "2027-01-02T12:45:28.604672+09:00"
+  },
+  "unchanged": "VERSIONb12/app/archive/security/assetresolver/runtime/existinglock/40M20M22M/settle27M",
+  "originals": "RAM3fixture bytesSHA beforeafter unchanged. Archive unitcheck is limited, fullsavevalidator acceptance and realarchive incident notcertified.",
+  "operations": {
+    "audit_runtime_execute_officialfetch_fullcard_models_forecastID_DB_settle_review_dialogue_train_paper_render_receipt_signature_genAPI_purchase": 0,
+    "fresh_fullcard_R": 0,
+    "protected_delete_replace_move_rebuild": 0,
+    "new_DB_SHA_SQL_all9250SHA": 0
+  },
+  "CI": {
+    "status": "PENDING_PUBLICATION_AT_SOURCE_SNAPSHOT",
+    "latest_actual_response": "See PR12/private finalsync receipt; snapshot not rewritten retrospectively"
+  },
+  "MLOCAL_Phase_R_formalPRODUCTION7or30day_performance_calibration_adoption": "OPEN_NO_UPGRADE"
+}
