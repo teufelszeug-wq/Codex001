@@ -1,0 +1,102 @@
+{
+  "schema": "prism.beta-all-stage-delegation.v1",
+  "beta_version": "0.1.0b3",
+  "recorded_at_UTC": "2026-12-20T00:44:46.711930+00:00",
+  "recorded_at_JST": "2026-12-20T09:44:46.711930+09:00",
+  "base_commit": "055916442cda4cd987f39df735a26c2c8d4ddc0b",
+  "base_tree": "4ecd8867ff6303be6659b1b850647f23d94cc73d",
+  "problem": "beta 40M early gate rejected combined all operation and skipped result stage, although common run_race_day continues result processing after forecast capacity deferral",
+  "change": "early40M beta gate is forecast-only; all and settle delegate explicit date/mode to common runtime and existing whole-cycle lock; per-stage storage guards unchanged",
+  "source": {
+    "frozen_at_UTC": "2026-12-20T00:44:22.558671+00:00",
+    "count": 388,
+    "sha256": "7c7834422f10e15c602e573b361f0ae3747cb2c011af7a5e1b489afbe3cf5c59",
+    "changed": [
+      "src/prism_beta/app.py",
+      "src/prism_beta/ui.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_ui.py"
+    ]
+  },
+  "focused_tests": {
+    "passed": 41,
+    "new_cases": 1,
+    "new_cases_are_subset": true,
+    "started_at_UTC": "2026-12-20T00:44:03.429039+00:00",
+    "finished_at_UTC": "2026-12-20T00:44:08.387486+00:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-all-20261220/pytest-cache"
+    ],
+    "log_SHA256": "34ed622547206ef7a6e1b102b663dccc9206babc90077e6064a9a9999fe4df38",
+    "scope": "41 synthetic beta cases, new all-mode fakeworker case included; no real allPOST/fetch/settlement/forecast/training"
+  },
+  "synthetic_regression": "lowfree all delegates exactdate/mode to controlled fakecommonworker; INCOMPLETE/returncode1/deferred2 remain, settlement success not inferred",
+  "actual_all_POST": 0,
+  "actual_daily_runtime": 0,
+  "browser_recheck": false,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "model": 0,
+    "ID": 0,
+    "DBwrite": 0,
+    "settlement": 0,
+    "review": 0,
+    "paper": 0,
+    "view_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "fresh_fullcards_checked_R": 0,
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_DB_SHA": false,
+    "new_SQL": 0,
+    "all9250SHA": false
+  },
+  "capacity": {
+    "observed_at_JST": "2026-12-20T09:43:08.305903+09:00",
+    "free_bytes": 12292096,
+    "forecast_min_free_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "thresholds_lowered": false
+  },
+  "verification_limits": [
+    "fakeworker test is software evidence only, no current-day result processing",
+    "all may perform discovery/update capture before per-stage guards; zero-fetch promise is forecast-only",
+    "each result stage still requires storage and may be deferred",
+    "oldb2 UI review38rows are not retested/recounted as newreviews",
+    "current exact official schedule/fullcards/deadlines not assessed by this beta fix"
+  ],
+  "production_certified": false,
+  "performance_validated": false,
+  "continuous7_30_days_certified": false,
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_b2_HEAD": "055916442cda4cd987f39df735a26c2c8d4ddc0b",
+    "prior_all6_success_at_JST": "2026-12-20T09:33:38+09:00",
+    "prior_regular_Python": 1603,
+    "prior_native_subtests": 337,
+    "prior_Node": 363,
+    "legacy_audit20_separate": true,
+    "legacy_skipped_count": null
+  },
+  "notion": {
+    "last_observed_at_JST": "2026-12-20T09:31:53+09:00",
+    "last_status": "UNAUTHORIZED",
+    "new_probe": false,
+    "draft_sent": false,
+    "cached_origin_time": "2026-11-22T16:23:33.395Z"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "prism.ci_verification/v1",
+  "created_UTC": "2026-12-26T12:13:13.069678+00:00",
+  "scope": "PREPUBLICATION snapshot, newHEAD not created; prior8702052 CI is its own15:20scope",
+  "start_HEAD": "870205265bc309e690c92e09c7cb4cb17df1d0a0",
+  "start_tree": "5d64accb8c1762464d0c8aa9b9dab280a1c4a136",
+  "prior_six_success_run_ids": [
+    51908024854,
+    51908024867,
+    51908024851,
+    51908030441,
+    51908030443,
+    51908030351
+  ],
+  "prior_counts_scope": "regularPython1655/native395separate/Node363/legacy20separate; do not transfer counts to newHEAD",
+  "new_HEAD_and_CI": "PENDING_PUBLICATION",
+  "final_evidence": "PR12/private PRISM-20261226-2106-result-destination-final-sync.json.gz"
+}

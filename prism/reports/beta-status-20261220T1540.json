@@ -1,0 +1,106 @@
+{
+  "schema": "prism.beta-status-snapshot.v1",
+  "beta_version": "0.1.0b5",
+  "recorded_at_UTC": "2026-12-20T06:47:06.366277+00:00",
+  "recorded_at_JST": "2026-12-20T15:47:06.366277+09:00",
+  "window_name": "1540 only; actual timestamps retained",
+  "base_commit": "28d9d7c4b62a6714f87b2af114ea9641e52af5a5",
+  "base_tree": "bb0bdca1c153d7298c80f9fb4b8fdcdf809a21b5",
+  "problem": "status iterated last_job without the session lock while worker changed dictionary size; concurrent status call could raise RuntimeError and drop HTTP response",
+  "before_synthetic_reproduction": {
+    "bug_confirmed": true,
+    "reader_exception": {
+      "type": "RuntimeError",
+      "message": "dictionary changed size during iteration"
+    },
+    "real_test_threads": 2,
+    "source_SHA": "939d603f606b912391aa15d45238daea0c9e5e955d689efcdacfc74e1b561779",
+    "runtime_executed": false,
+    "canonical_writes": false
+  },
+  "change": [
+    "copy public last_job fields under existing session RLock",
+    "protect finished_at assignment with same RLock",
+    "retain private-field filtering, RLock reentrancy, commonruntime/filelock and capacity guards"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-20T06:46:17.897455+00:00",
+    "count": 388,
+    "sha256": "3bb18e7de7de01513b2a77cb3bd601732c47f6fc4b6ef61cc7b43ddd64147e23",
+    "changed": [
+      "src/prism_beta/app.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_ui.py"
+    ]
+  },
+  "focused_tests": {
+    "passed": 46,
+    "new_cases": 1,
+    "new_cases_are_subset": true,
+    "started_at_UTC": "2026-12-20T06:45:23.140479+00:00",
+    "finished_at_UTC": "2026-12-20T06:45:28.129986+00:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-status-20261220/pytest-cache"
+    ],
+    "log_SHA256": "e0addc398ac18fad48051ac864d04a7ef488cd570d41deddfe3f4dee15778981",
+    "scope": "46 synthetic beta cases incl1new controlledthread snapshot case; no realdailyworker/forecast/training"
+  },
+  "regression": "controlled dictiterator and two real testthreads/events verify writerwaitsreader; RUNNING/oldsummary then INCOMPLETE/newsummary snapshots and no private report leak; bounded joins, no probabilistic stress",
+  "UI_source_SHA256_unchanged": "bc74d2f08c5bc963b7d11fb35c853ce61faa2b2788616547faf601880089ef57",
+  "browser_recheck": false,
+  "old_b4_UI_observation": "15:27 old88speech exact/metadata/8sourceSHA remains prior scope, not newly recounted",
+  "actual_daily_runtime": 0,
+  "fresh_fullcards_checked_R": 0,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "model": 0,
+    "ID": 0,
+    "DBwrite": 0,
+    "settlement": 0,
+    "review": 0,
+    "article_file": 0,
+    "paper": 0,
+    "view_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_DB_SHA": false,
+    "new_SQL": 0,
+    "all9250SHA": false
+  },
+  "capacity": {
+    "observed_at_JST": "2026-12-20T15:41:35.442073+09:00",
+    "free_bytes": 11378688,
+    "forecast_min_free_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "production_certified": false,
+  "performance_validated": false,
+  "continuous7_30_days_certified": false,
+  "primary_daily_scope": "Dec20 15:09b3 ordinary70capacityheld/12banei andobserved70pre-day misses remain prior scope; no repeatwriter orcriticaladdition",
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_b4_HEAD": "28d9d7c4b62a6714f87b2af114ea9641e52af5a5",
+    "prior_all6_success_at_JST": "2026-12-20T15:32:15+09:00",
+    "prior_regular_Python": 1608,
+    "prior_native_subtests": 337,
+    "prior_Node": 363,
+    "legacy20_separate": true,
+    "legacy_skipped_count": null
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "prism.beta_settlement_admission/v1",
+  "window": "20261221T1510",
+  "created_UTC": "2026-12-21T06:22:34.726674+00:00",
+  "created_JST": "2026-12-21T15:22:34.726674+09:00",
+  "beta_version": "0.1.0b10",
+  "start_HEAD": "a988298fca1dfef61864263f5dcd7a322a429549",
+  "source_frozen_count": 390,
+  "source_frozen_SHA256": "35e82a20d8c3d80f6e4daf8ceaff9c6b01bc2e23a238a2f060ee067f50bd808f",
+  "source_frozen_at_UTC": "2026-12-21T06:21:44.171535+00:00",
+  "problem": "common all/settle could save result raw/portable/normalized originals before the existing DB-only reserve check",
+  "change": "settle_one now checks a result-specific estimate immediately after the existing checkpoint and before result processing; first refresh capacity deferral leaves later versions unstarted",
+  "admission": {
+    "reserve_source": "shared operations storage_policy loaded once and reused by DB admission",
+    "common_reserve_bytes": 20000000,
+    "current_collector_max_source_bytes": 3000000,
+    "raw_and_portable_estimate_bytes": 6000000,
+    "JSON_temporary_allowance_bytes": 1000000,
+    "default_estimated_required_bytes": 27000000,
+    "forecast40M_not_reused": true,
+    "global_all_discovery_not_blocked": true,
+    "DB_actual_payload_guard_retained": true,
+    "estimate_only": true,
+    "space_reserved": false,
+    "success_guaranteed": false
+  },
+  "focused_tests": {
+    "total": 119,
+    "new_subset": 19,
+    "beta55_subset": true,
+    "UI_no_new_tests_or_browser_checks": true,
+    "finished_UTC": "2026-12-21T06:21:06.757910+00:00",
+    "fail_error_skip": 0,
+    "pre_fix_reproduction": "4 synthetic entry cases failed before fix; retained diagnostic, not a real daily failure"
+  },
+  "independent_static_review": {
+    "status": "PASS",
+    "actual_JST": "2026-12-21T15:21:39+09:00"
+  },
+  "start_state": {
+    "actual_JST": "2026-12-21T15:14:56.196408+09:00",
+    "b9_beta": "READY",
+    "free_bytes": 8544256,
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_manual_DB_SHA": false,
+    "SQL_queries": 0,
+    "all9250_SHA": false
+  },
+  "old_daily_scope": {
+    "actual_JST": "Dec21 09:10/ledger09:19, b8",
+    "ordinary48": "prepare capacity deferred",
+    "separate_banei12": "dedicated model not executed",
+    "pre_day_misses48": "retained old observation; additive delta UNVERIFIED; no new addition/resolution by this software fix",
+    "same_ID_set_SHA256": "d79debfa96467e4ca98897f2f5a477f858f9248074f397fb944274dfd019dc0d"
+  },
+  "operational_execution_at_publication": "NOT_YET_EXECUTED; later real dated common-runtime evidence is separate PR12/private final sync",
+  "new_HEAD_CI": "pre-publication snapshot; later actual API/log evidence saved separately in PR12/private final sync",
+  "new_operational_outputs_at_publication": 0,
+  "boundaries": [
+    "common settle_one/all/settle/saved-version entry only; standalone fetch_official_result/private _load_result direct calls are outside this new guard",
+    "default lookback7 on Dec21 excludes Dec12 residual76 reviews; zero eligible settlements does not validate the new guard on real targets",
+    "saved beta UI unchanged apart from version; previous b9 browser checks remain old scope",
+    "formal PRODUCTION/7&30days/performance/adoption/fresh fullcards are not certified"
+  ],
+  "UI_SHA256_unchanged_from_b9": "04ac60b31759e75f91790e260ca3355a6b460b8dfda8bc0e0ceddfaf84664cff",
+  "reserve_model_paper_guards_lowered": false,
+  "protected_deletions": 0,
+  "Notion": "connection must be checked separately; original cache dates retained, unsent draft on unauthorized",
+  "private_core": "PRISM-20261221-1510-settlement-admission-evidence.json.gz",
+  "private_final_sync": "PRISM-20261221-1510-settlement-admission-final-sync.json.gz",
+  "DB_body_complete_catalog_standalone_backup": false,
+  "external_private_attachments": 0
+}

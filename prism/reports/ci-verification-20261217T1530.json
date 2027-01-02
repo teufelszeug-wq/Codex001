@@ -1,0 +1,155 @@
+{
+  "schema": "prism.ci_verification/v1",
+  "scope": "START_HEAD734c only; newHEAD finalresponse separatePR12/privatefinalreceipt",
+  "observed_API_summary": {
+    "scope": "2026-12-17 15:30 JST newspaper-production window; actual GitHub start06:29 UTC/15:29 JST",
+    "started_at_UTC": "2026-12-17 06:29:38 UTC",
+    "pr_commit_event_lists_observed_at_UTC": "2026-12-17 06:29:39 UTC",
+    "individual_runs_observed_at_UTC": "2026-12-17 06:30:03 UTC",
+    "pr": {
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "prism/independent-forecasts",
+      "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+      "updated_at": "2026-12-17T06:22:57Z"
+    },
+    "commit": {
+      "sha": "734c32a212c38849e48dd3057f6b839095f73295",
+      "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5"
+    },
+    "expected_HEAD": "734c32a212c38849e48dd3057f6b839095f73295",
+    "expected_tree": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+    "exact_expected_HEAD_tree": true,
+    "runs": [
+      {
+        "id": 49943743752,
+        "name": "PRISM prediction-to-preday regression",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+        "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+        "head_branch": "prism/independent-forecasts",
+        "created_at": "2026-12-17T00:41:50Z",
+        "updated_at": "2026-12-17T00:43:39Z"
+      },
+      {
+        "id": 49943743746,
+        "name": "PRISM forecast history regression",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+        "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+        "head_branch": "prism/independent-forecasts",
+        "created_at": "2026-12-17T00:41:50Z",
+        "updated_at": "2026-12-17T00:44:05Z"
+      },
+      {
+        "id": 49943743733,
+        "name": "PRISM publication regression",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+        "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+        "head_branch": "prism/independent-forecasts",
+        "created_at": "2026-12-17T00:41:50Z",
+        "updated_at": "2026-12-17T00:42:13Z"
+      },
+      {
+        "id": 49943752962,
+        "name": "PRISM publication regression",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+        "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+        "head_branch": "prism/independent-forecasts",
+        "created_at": "2026-12-17T00:41:54Z",
+        "updated_at": "2026-12-17T00:42:24Z"
+      },
+      {
+        "id": 49943752918,
+        "name": "PRISM operational integration",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+        "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+        "head_branch": "prism/independent-forecasts",
+        "created_at": "2026-12-17T00:41:54Z",
+        "updated_at": "2026-12-17T00:43:56Z"
+      },
+      {
+        "id": 49943752906,
+        "name": "PRISM forecast history regression",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "run_attempt": 1,
+        "head_sha": "734c32a212c38849e48dd3057f6b839095f73295",
+        "tree_sha": "e0d15062e413a4215f67f1a996d88fbad5084fa5",
+        "head_branch": "prism/independent-forecasts",
+        "created_at": "2026-12-17T00:41:54Z",
+        "updated_at": "2026-12-17T00:43:32Z"
+      }
+    ],
+    "all_six_completed_success": true,
+    "all_six_same_expected_HEAD_tree": true,
+    "concurrent_source_change": false,
+    "pr_metadata_change_since_previous_scope": "updated_at moved from2026-12-17T00:47:02Z in15:14 observation to2026-12-17T06:22:57Z now; HEAD/tree unchanged.",
+    "test_counts_not_reverified_this_scope": {
+      "from_previous_final_run": 49943752918,
+      "job": 153938124796,
+      "regular_Python": 1518,
+      "native_subtests_separate": 297,
+      "Node": 341,
+      "legacy_audit_separate": 20,
+      "legacy_skipped_count": null
+    },
+    "historical_failure_scopes_preserved_without_reverification": {
+      "ae3_integration_run": 49876076661,
+      "old_1521_publication_runs": [
+        49111742681,
+        49111747627
+      ]
+    },
+    "actions": {
+      "daily_runtime_reruns": 0,
+      "official_refetches": 0,
+      "ci_reruns": 0,
+      "ci_triggers": 0,
+      "local_tests": 0,
+      "source_mutations": 0,
+      "canonical_writes": 0,
+      "external_messages": 0
+    }
+  },
+  "prior_actual_integration": {
+    "run": 49943752918,
+    "job": 153938124796,
+    "regularPython": 1518,
+    "native_separate": 297,
+    "Node": 341,
+    "legacy_audit20_separate": "PASS skipnull/skipped[]"
+  },
+  "new_local_focused_Python": 25,
+  "normal_no_site_same25_not50": true,
+  "existing_compat25_realbrowser1_deselected": true,
+  "local_full_regression_repeated": false,
+  "source_frozen_count": 376,
+  "source_frozen_sha256": "7f9fc842e67c2e7df444059a2a6a9b73bd2a4acc8b278b183a514a0d8ec7c040",
+  "new_HEAD_CI": "PENDING_SEPARATE_READBACK",
+  "historical_failures": [
+    49876076661,
+    49111742681,
+    49111747627
+  ]
+}

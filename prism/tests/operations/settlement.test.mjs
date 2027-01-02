@@ -84,3 +84,34 @@ test('unknown horse numbers and zero dividends do not become official outcomes',
   assert.throws(()=>settle(f,{payouts:[{type:'WIN',horse_nos:[99],payout_per_100_yen:300}]}),/non-runner/);
   assert.throws(()=>settle(f,{payouts:[{type:'WIN',horse_nos:[1],payout_per_100_yen:0}]}),/invalid official payout/);
 });
+
+
+test('collected official schema preserves per-pool coverage and scratch refunds', () => {
+  const forecast = fixture([{type:'QUINELLA',horse_nos:[3,1],stake_yen:100},
+    {type:'QUINELLA',horse_nos:[1,2],stake_yen:100}]);
+  const official = result({schema:'prism.official_result/v1',complete_payouts:false,complete_payout_types:['QUINELLA'],
+    payouts:[{type:'QUINELLA',horse_nos:[1,3],payout_per_100_yen:420}]});
+  const settled=settleForecast({forecast,result:official,settled_at:when});
+  assert.deepEqual(settled.summary[0].tickets.map(t=>t.payout_yen),[420,0]);
+  assert.throws(()=>settleForecast({forecast,result:{...official,complete_payout_types:[]},settled_at:when}),/incomplete/);
+  const scratched=fixture([{type:'TRIO',horse_nos:[2,1,3],stake_yen:100}]);
+  const refund=settleForecast({forecast:scratched,result:result({schema:'prism.official_result/v1',complete_payouts:false,payouts:[],refunded_horse_nos:[1]}),settled_at:when});
+  assert.equal(refund.summary[0].payout_yen,100);
+});
+
+test('modern collector keeps frame numbers distinct and refunds only unavailable frame combinations', () => {
+  const collected = overrides => result({schema:'prism.official_result/v1',normalization_version:2,...overrides});
+  const cross = fixture([{type:'FRAME',frame_nos:[2,1],stake_yen:100}]);
+  const valid = settleForecast({forecast:cross,result:collected({payouts:[{type:'FRAME',frame_nos:[1,2],payout_per_100_yen:600}],refunded_horse_nos:[1],complete_payout_types:['FRAME']}),settled_at:when});
+  assert.equal(valid.summary[0].payout_yen,600); // another horse remains in frame 1
+  assert.equal(valid.summary[0].refund_yen,0);
+  assert.equal(valid.result_normalization_version,2);
+  const same = fixture([{type:'FRAME',frame_nos:[1,1],stake_yen:100}]);
+  const scratched = settleForecast({forecast:same,result:collected({payouts:[],complete_payouts:false,refunded_horse_nos:[1]}),settled_at:when});
+  assert.equal(scratched.summary[0].refund_yen,100); // only one horse remains in frame 1
+  const explicit = settleForecast({forecast:cross,result:collected({payouts:[],complete_payouts:false,refunds:[{type:'FRAME',frame_nos:[1,2]}]}),settled_at:when});
+  assert.equal(explicit.summary[0].refund_yen,100);
+  assert.throws(()=>settleForecast({forecast:cross,result:collected({payouts:[{type:'FRAME',frame_nos:[1,2],payout_per_100_yen:600},{type:'FRAME',frame_nos:[2,1],payout_per_100_yen:600}]}),settled_at:when}),/duplicate payout/);
+  assert.throws(()=>settleForecast({forecast:cross,result:collected({payouts:[{type:'FRAME',horse_nos:[1,2],payout_per_100_yen:600}]}),settled_at:when}),/invalid/);
+  assert.throws(()=>settleForecast({forecast:same,result:collected({payouts:[{type:'FRAME',frame_nos:[1,1],payout_per_100_yen:600}],refunded_horse_nos:[1]}),settled_at:when}),/conflicting/);
+});

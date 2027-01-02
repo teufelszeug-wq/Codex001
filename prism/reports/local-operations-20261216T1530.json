@@ -1,0 +1,151 @@
+{
+  "schema": "prism.local_operations/v21",
+  "recorded_at_UTC": "2026-12-16T06:36:36.211613+00:00",
+  "recorded_at_JST": "2026-12-16T15:36:36.211613+09:00",
+  "starting_HEAD": "560c02f06eb72c9bc430bb4eb6f8dc3cfc23daa0",
+  "change": "reusable stdout-only validated explicit-source exact-turn corpus measurement",
+  "preflight": "READY, actualdate --date2026-12-16; forecast NOT_REQUESTED in this training cycle",
+  "corpus_scope": {
+    "baseline": "Dec12 KOCHI11/SAGA11 initial+meeting originals",
+    "targets": "Dec12 KOCHI12/SAGA12 initial+meeting originals",
+    "baseline_pairs": 2,
+    "target_pairs": 2,
+    "baseline_turns": 173,
+    "target_turns": 197,
+    "baseline_direct_ID_turns": 127,
+    "baseline_editorial_null_turns": 46,
+    "target_direct_ID_turns": 145,
+    "target_editorial_null_turns": 52,
+    "recorded_v2_panel_IDsets": 0,
+    "target_recorded_IDset_fields_present": 0,
+    "validated_original_files": 8,
+    "file_SHA_bytes_before_after_equal": true,
+    "new_source_copies": 0,
+    "not_complete_history_or_old_manual_reference_set": true
+  },
+  "raw_target": {
+    "turns": 197,
+    "codepoints": 8979,
+    "utf8_bytes": 25905
+  },
+  "exact_partitions": {
+    "baseline_reuse": {
+      "turns": 85,
+      "codepoints": 3033,
+      "utf8_bytes": 8995
+    },
+    "within_target_duplicate": {
+      "turns": 6,
+      "codepoints": 137,
+      "utf8_bytes": 345
+    },
+    "exact_unmatched": {
+      "turns": 106,
+      "codepoints": 5809,
+      "utf8_bytes": 16565
+    }
+  },
+  "target_provenance": {
+    "DIRECT_INITIAL_EXECUTION_ID": 145,
+    "RECORDED_INITIAL_PANEL_CONTEXT": 0,
+    "LEGACY_EDITORIAL_NULL": 52,
+    "LEGACY_UNBOUND": 0
+  },
+  "independent_Python_codepoint_check_match": true,
+  "measurement_report_bytes": 370755,
+  "measurement_report_SHA256": "615412ab1bf5a8b5f0c6de98ccbd0cfc7155002d26c133ce7a1952d70f80e946",
+  "originals_not_modified": true,
+  "sourcecopy_identity": "verified original initial contentSHA + canonical meetingJSON; ledgerseals not bypassed",
+  "matching_policy": "exact complete decoded turnstrings; no trim/NFKC/partial orsemantic matching",
+  "baseline_temporal_priority_verified": false,
+  "historical_copying_proven": false,
+  "semantic_novelty_verified": false,
+  "partial_reuse_reviewed": false,
+  "verified_training_characters": 0,
+  "model_training_updates": 0,
+  "model_parameters_changed": false,
+  "model_ingestion_requested": false,
+  "rule_adoption": 0,
+  "daily100k_gate_evaluated": false,
+  "legacy_DailyGate_and_oldqa_adapter_unchanged": true,
+  "historical_measurement_retained": {
+    "raw_chars": 8979,
+    "reuse_chars": 3396,
+    "batch_duplicate_chars": 92,
+    "unmatched_chars": 5491,
+    "scope": "older manual/reference corpus, not revalidated or replaced by selected2vs2 measurement"
+  },
+  "software": {
+    "local_Python_regular": 1466,
+    "local_native_subtests_separate": 0,
+    "local_Node": 308,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "new_Python": 0,
+    "new_Node_subset": 29,
+    "earlier27_28_tests_superseded_not_added": true,
+    "source_file_count": 367,
+    "source_tree_SHA256": "b0fa5bf0b24eb54077ffcde77b70bb7d372ff069f91a7c692850051b578116ce",
+    "report_SHA256": "534c44d3b462c6ab6cb798284debaceb0bb69935e69ba50b0da26a18899e3862"
+  },
+  "new_operational_counts": {
+    "forecasts": 0,
+    "IDs": 0,
+    "updates": 0,
+    "DB": 0,
+    "settlements": 0,
+    "review_originals": 0,
+    "papers": 0,
+    "views": 0,
+    "signatures": 0,
+    "dialogues": 0,
+    "training": 0,
+    "generationAPI": 0,
+    "purchases": 0,
+    "official_fetches": 0,
+    "critical_items": 0
+  },
+  "preservation": {
+    "observed_at_UTC": "2026-12-16T06:35:04.609227+00:00",
+    "files": 9250,
+    "logical_bytes": 4875946587,
+    "path_bytes_equal": true,
+    "DB_bytes": 227852288,
+    "DB_SHA256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "DB_SHA_equal": true,
+    "lock_inode_retained": true,
+    "all9250_SHA_reverified": false,
+    "free_bytes": 18968576
+  },
+  "capacity_policy": [
+    20000000,
+    40000000,
+    22000000
+  ],
+  "policy_lowered": false,
+  "latest_forecast_actual_scope": "15:06:39–42JST source560clean47NARpreparecapacityfree19095552<40M/errors0/fullcards0/model0/newrace0; JRA16–17nav0/error0; no rerun this training cycle",
+  "Critical47": "09:10confirmed retained, no newaddition; configcritical0 not resolution",
+  "retained": {
+    "DB_SHA256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "forecast_IDs": 171,
+    "papers": 5,
+    "pages": 35,
+    "stored_open_receipts": 35,
+    "context_last_read": "09:18 JST",
+    "context_races": 78,
+    "context_reviews": 1482,
+    "per_agent": 78,
+    "remaining_feedback_versions": 4,
+    "remaining_version_reviews": 76,
+    "remaining_latest_candidates": 57,
+    "95originals_regenerated": 0,
+    "old17raw": "UNVERIFIED; no latercapture substitution",
+    "old17results": "Dec13 21:09 retained; no new fetch"
+  },
+  "Notion": "connection response UNAUTHORIZED thiscycle, cache2026-11-22T16:23:33.395Z/unknownattributes retained; draft unsent",
+  "source_boundaries": "143d JSONguard and560 articlehandoff unchanged; directMarkdownwx/NodeHTML/alladapters/fullDBcatalog/forward restore remain unfinished",
+  "formal_PRODUCTION_actual7_30days_closed": false,
+  "performance": "UNVALIDATED",
+  "CI": "Starting560actual6success from prior15:12receipt; new source actualCI checked separately after publication"
+}

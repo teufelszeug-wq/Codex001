@@ -1,0 +1,143 @@
+{
+  "schema": "prism.beta-turn-provenance-display.v1",
+  "beta_version": "0.1.0b4",
+  "recorded_at_UTC": "2026-12-20T06:28:50.186120+00:00",
+  "recorded_at_JST": "2026-12-20T15:28:50.186120+09:00",
+  "window_name": "1520 only; actual timestamps retained",
+  "base_commit": "d8bc77adac789e7b8448164b6266142f028808f1",
+  "base_tree": "a1b3667cc9a019c5bbfd35b10767b5b220f662eb",
+  "problem": "saved turn character/evidence provenance was present in topics but not visible in beta discussion UI",
+  "change": [
+    "collapsed per-turn saved-source disclosure without changing speech",
+    "whitelisted scalar metadata only, URLs escaped plain text without external links",
+    "distinct null/missing/malformed values; no registry or later sidecar fallback",
+    "separate saved turn executionID, directinitialID, source scope and recordedIDset",
+    "cacheprofile/role dates and saved source-access status remain original values, not current live checks"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-20T06:27:11.241462+00:00",
+    "count": 388,
+    "sha256": "38f1e7b4c04169185aab145e346ea7bff4d549391790eeeaa1efef7e22e4ac1e",
+    "changed": [
+      "src/prism_beta/app.py",
+      "src/prism_beta/ui.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_ui.py"
+    ]
+  },
+  "focused_tests": {
+    "passed": 45,
+    "new_cases": 4,
+    "new_cases_are_subset": true,
+    "started_at_UTC": "2026-12-20T06:26:42.979462+00:00",
+    "finished_at_UTC": "2026-12-20T06:26:47.834835+00:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-provenance-20261220/pytest-cache"
+    ],
+    "log_SHA256": "52f68fb5c67bb549f93342325751a85532200db5220f702ce1289b2014ebd975",
+    "scope": "45 synthetic beta cases incl4new provenance cases; no newdialogue/article/training"
+  },
+  "bounded_saved_metadata_inventory": {
+    "races": 4,
+    "topics": 20,
+    "turns": 370,
+    "LEGACY_EDITORIAL_NULL": 98,
+    "basis_initial_execution_matches_turn_or_null": 370,
+    "execution_id_field_present": 272,
+    "basis_initial_execution_id_field_present": 370,
+    "basis_initial_execution_id_null": 98,
+    "recorded_source_scope_present": 0,
+    "recorded_source_initial_ID_set_present": 0,
+    "character_id_equals_speaker_id": 370,
+    "initial_sha256_matches_v1": 370,
+    "initial_saved_at_matches_v1": 370,
+    "per_turn_timestamp_field_present": 0,
+    "DIRECT_INITIAL_EXECUTION_ID": 272,
+    "direct_execution_matches_initial_speaker": 272
+  },
+  "inventory_scope": "Four explicitly selected saved Dec12 initial/meeting pairs only; field paths/types, saved metadata hashes and counts; no speech/persona text export",
+  "modern_v2_scope": "synthetic display cases and readonly existing producer contract; not new recorded modern dialogues",
+  "browser": {
+    "started_at_UTC": "2026-12-20T06:27:47.668213+00:00",
+    "scope": "beta saved turn metadata display; no new dialogue/training/paper receipt",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "/dev/shm/prism-beta-provenance-20261220/browser-check.py"
+    ],
+    "URL": "http://127.0.0.1:8787/race?id=20261212-NAR-KOCHI-11&version=2#roundtable",
+    "browser_executable": "/usr/bin/chromium",
+    "old_turns_displayed": 88,
+    "speech_exact": true,
+    "metadata_collapsed_by_default": true,
+    "desktop_overflow": false,
+    "mobile_heading_y": 24.125,
+    "mobile_overflow": false,
+    "external_requests": [],
+    "health": {
+      "beta_version": "0.1.0b4",
+      "preflight": "READY",
+      "free_bytes": 11952128,
+      "required_free_bytes": 40000000,
+      "storage_admitted": false,
+      "production_certified": false
+    },
+    "finished_at_UTC": "2026-12-20T06:27:51.386169+00:00",
+    "new_operational_outputs": 0,
+    "harness_diagnostic": "initial mobile capture after resize had unsettled layout/paint; final disables overflow anchoring, waits two animation frames and asserts heading position; no product source changed"
+  },
+  "eight_saved_initial_meeting_sources_bytes_SHA_unchanged": true,
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_DB_SHA": false,
+    "new_SQL": 0,
+    "all9250SHA": false
+  },
+  "actual_daily_runtime": 0,
+  "actual_all_POST": 0,
+  "fresh_fullcards_checked_R": 0,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "model": 0,
+    "ID": 0,
+    "DBwrite": 0,
+    "settlement": 0,
+    "review": 0,
+    "article_file": 0,
+    "paper": 0,
+    "view_receipt": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "policy": {
+    "forecast_min_free_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "primary_daily_scope": "Dec20 15:09b3 commonforecast70capacityheld/12banei separate andobserved70pre-daypaper misses remain prior scope; not reexecuted or readded",
+  "production_certified": false,
+  "performance_validated": false,
+  "continuous7_30_days_certified": false,
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_b3_HEAD": "d8bc77adac789e7b8448164b6266142f028808f1",
+    "prior_all6_success_at_JST": "2026-12-20T09:48:27+09:00",
+    "prior_regular_Python": 1604,
+    "prior_native_subtests": 337,
+    "prior_Node": 363,
+    "legacy20_separate": true,
+    "legacy_skipped_count": null
+  }
+}

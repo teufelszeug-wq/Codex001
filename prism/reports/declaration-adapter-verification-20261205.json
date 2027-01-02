@@ -1,0 +1,64 @@
+{
+  "schema": "prism.declaration_adapter_verification/v1",
+  "verified_at": "2026-12-04T19:27:03.112801+00:00",
+  "status": "PASS",
+  "numbered_program_version": "1.0.1",
+  "declaration_program_version": "1.0.2",
+  "declaration_phase": "DECLARATIONS",
+  "legacy_v1_0_0_sha256": "6b4e60eb18871d9609283cc5e7e5fa8e5647de9cade2531997251533f7692b70",
+  "numbered_v1_0_1_sha256": "87b3c535067236a7084f0a9737928e23a8a7ddb165a16c5cbaaa192c023e1102",
+  "declaration_source_sha256": "4f003be33da62a1728cf6abc726e8e3de5a4adceb5b5fcc39a6da135de563fbb",
+  "scoring_functions_byte_identical": true,
+  "scoring_functions_sha256": "2fab0577efa91aca6b21fa7b455f14fa800efb8d8d1bba644c8ce8ee3b943a2f",
+  "tests": {
+    "new_declaration_tests": 7,
+    "targeted_and_panel": 51,
+    "all_node": 151,
+    "failed": 0,
+    "skipped": 0
+  },
+  "generation_api_calls": 0,
+  "saved_originals": {
+    "schema": "prism.local_program_archive_compatibility/v1",
+    "audited_at": "2026-12-04T19:25:44.707Z",
+    "scope": "READ_ONLY_STORED_NUMBERED_FORECASTS",
+    "errors": [],
+    "status": "PASS",
+    "groups": [
+      {
+        "races": 36,
+        "editions": 96,
+        "records": 1824,
+        "versions": {
+          "1.0.1": 1824
+        },
+        "algorithm_replay_verified": 1824,
+        "recorded_probabilities_verified": 1824,
+        "originals_unchanged": true
+      },
+      {
+        "races": 37,
+        "editions": 74,
+        "records": 1406,
+        "versions": {
+          "1.0.1": 1406
+        },
+        "algorithm_replay_verified": 1406,
+        "recorded_probabilities_verified": 1406,
+        "originals_unchanged": true
+      }
+    ],
+    "unchanged_scope": "SHA before/after each read-only replay after adapter application; no pre-application all-JRA file manifest was captured"
+  },
+  "python_regression": {
+    "passed": 1084,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 60.84,
+    "junit_sha256": "128349803577715b499fbca588de3d86afcd93206ed35056375e9fa462302115"
+  },
+  "logs": {
+    "node_log_sha256": "5ec480410cd53645d91d958d1a2b057a4cd47ea6a323b4a165929aab6d91fa38",
+    "private_receipt_sha256": "5def3679b5aee88c7b82a47d53cbb006747ee91dbc28d32b9c1152f1dc783786"
+  }
+}

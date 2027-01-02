@@ -1,0 +1,607 @@
+{
+  "schema": "prism.local_operations/v1",
+  "window": "20261216T2120",
+  "created_at_UTC": "2026-12-16T12:31:59.116435+00:00",
+  "created_at_JST": "2026-12-16T21:31:59.116435+09:00",
+  "source_start_head": "7d2dad2df6be326e03f735768dc0b67c303e164c",
+  "source_frozen_count": 369,
+  "source_frozen_sha256": "0349faf6a2f4ced12a501d4c83a06e3a0034203c68dfe55302e482be4e8b9124",
+  "scope": "SAVED_INITIAL_AND_ROUNDTABLE_QA_ADAPTER",
+  "startup": {
+    "started_at_UTC": "2026-12-16T12:22:38.361714+00:00",
+    "started_at_JST": "2026-12-16T21:22:38.361714+09:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "prism/scripts/operations_runtime.py",
+      "--date",
+      "2026-12-16",
+      "--mode",
+      "forecast",
+      "--receipt",
+      "/dev/shm/prism-20261216-2120/preflight.json"
+    ],
+    "returncode": 0,
+    "stdout": "{\"schema\": \"prism.operations_runtime/v1\", \"preflight\": \"READY\", \"audit_access\": \"VERIFIED\", \"forecast_execution\": \"NOT_REQUESTED\", \"verified_original_count\": 4, \"issue_count\": 0, \"critical_item_count\": 0, \"receipt_saved\": true, \"production_certified\": false}\n",
+    "stderr": "",
+    "cwd": "/workspace/Codex001",
+    "config_symlink": "/workspace/prism-operations-20261205.json",
+    "config_realpath": "/workspace/prism-operations-20261205.json",
+    "lock": "/workspace/prism-runs/20261205-06-jra/history/.race-day.lock",
+    "free_bytes": 18526208,
+    "lock_inode": 266147
+  },
+  "forecast_execution_this_scope": "NOT_REQUESTED",
+  "official_raw_card_rechecked_races": 0,
+  "latest_primary_scope": "2026-12-16T21:10:17-21 JST, 47 capacity deferred, return1 INCOMPLETE; evidence PRISM-20261216-2110-operations-evidence.json.gz",
+  "saved_contract_verification": {
+    "observed_at_UTC": "2026-12-16T12:28:03.883874+00:00",
+    "races": [
+      {
+        "race_id": "20261212-NAR-KOCHI-11",
+        "status": "VERIFIED_SAVED_CONTRACT",
+        "release_status": "UNVERIFIED",
+        "forecaster_count": 19,
+        "topics": [
+          {
+            "id": "DIAGNOSIS",
+            "turn_count": 28
+          },
+          {
+            "id": "COURSE",
+            "turn_count": 11
+          },
+          {
+            "id": "INFORMATION",
+            "turn_count": 12
+          },
+          {
+            "id": "CASE",
+            "turn_count": 16
+          },
+          {
+            "id": "BETS",
+            "turn_count": 21
+          }
+        ],
+        "turns": 88,
+        "provenance": {
+          "DIRECT_INITIAL_EXECUTION_ID": 64,
+          "RECORDED_INITIAL_PANEL_CONTEXT": 0,
+          "LEGACY_EDITORIAL_NULL": 24,
+          "LEGACY_UNBOUND": 0
+        },
+        "recorded_character_provenance_turns": 88,
+        "recorded_source_id_set_turns": 0,
+        "character_provenance_status": "VERIFIED_CACHED_CONTRACT"
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-11",
+        "status": "VERIFIED_SAVED_CONTRACT",
+        "release_status": "UNVERIFIED",
+        "forecaster_count": 19,
+        "topics": [
+          {
+            "id": "DIAGNOSIS",
+            "turn_count": 23
+          },
+          {
+            "id": "COURSE",
+            "turn_count": 11
+          },
+          {
+            "id": "INFORMATION",
+            "turn_count": 12
+          },
+          {
+            "id": "CASE",
+            "turn_count": 18
+          },
+          {
+            "id": "BETS",
+            "turn_count": 21
+          }
+        ],
+        "turns": 85,
+        "provenance": {
+          "DIRECT_INITIAL_EXECUTION_ID": 63,
+          "RECORDED_INITIAL_PANEL_CONTEXT": 0,
+          "LEGACY_EDITORIAL_NULL": 22,
+          "LEGACY_UNBOUND": 0
+        },
+        "recorded_character_provenance_turns": 85,
+        "recorded_source_id_set_turns": 0,
+        "character_provenance_status": "VERIFIED_CACHED_CONTRACT"
+      },
+      {
+        "race_id": "20261212-NAR-KOCHI-12",
+        "status": "VERIFIED_SAVED_CONTRACT",
+        "release_status": "UNVERIFIED",
+        "forecaster_count": 19,
+        "topics": [
+          {
+            "id": "DIAGNOSIS",
+            "turn_count": 32
+          },
+          {
+            "id": "COURSE",
+            "turn_count": 11
+          },
+          {
+            "id": "INFORMATION",
+            "turn_count": 12
+          },
+          {
+            "id": "CASE",
+            "turn_count": 17
+          },
+          {
+            "id": "BETS",
+            "turn_count": 21
+          }
+        ],
+        "turns": 93,
+        "provenance": {
+          "DIRECT_INITIAL_EXECUTION_ID": 68,
+          "RECORDED_INITIAL_PANEL_CONTEXT": 0,
+          "LEGACY_EDITORIAL_NULL": 25,
+          "LEGACY_UNBOUND": 0
+        },
+        "recorded_character_provenance_turns": 93,
+        "recorded_source_id_set_turns": 0,
+        "character_provenance_status": "VERIFIED_CACHED_CONTRACT"
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-12",
+        "status": "VERIFIED_SAVED_CONTRACT",
+        "release_status": "UNVERIFIED",
+        "forecaster_count": 19,
+        "topics": [
+          {
+            "id": "DIAGNOSIS",
+            "turn_count": 37
+          },
+          {
+            "id": "COURSE",
+            "turn_count": 11
+          },
+          {
+            "id": "INFORMATION",
+            "turn_count": 12
+          },
+          {
+            "id": "CASE",
+            "turn_count": 23
+          },
+          {
+            "id": "BETS",
+            "turn_count": 21
+          }
+        ],
+        "turns": 104,
+        "provenance": {
+          "DIRECT_INITIAL_EXECUTION_ID": 77,
+          "RECORDED_INITIAL_PANEL_CONTEXT": 0,
+          "LEGACY_EDITORIAL_NULL": 27,
+          "LEGACY_UNBOUND": 0
+        },
+        "recorded_character_provenance_turns": 104,
+        "recorded_source_id_set_turns": 0,
+        "character_provenance_status": "VERIFIED_CACHED_CONTRACT"
+      }
+    ],
+    "source_files": 8,
+    "source_bytes_SHA_unchanged": true,
+    "node_python_equal_except_inspection_clock": true,
+    "distinct_initial_executions_referenced": 76,
+    "old_turns": 370,
+    "old_direct_initial_ID_turns": 272,
+    "old_editorial_null_turns": 98,
+    "old_recorded_source_ID_set_turns": 0,
+    "new_dialogue_turns": 0,
+    "training_verified": false,
+    "training_codepoints_verified": 0,
+    "release_status": "UNVERIFIED"
+  },
+  "software_verification": {
+    "focused_node": 19,
+    "focused_python": 0,
+    "focused_is_subset": true,
+    "full": {
+      "schema": "prism.ops.software_verification/v1",
+      "observed_at": "2026-12-16T12:30:26.473065+00:00",
+      "groups": [
+        {
+          "group": ".",
+          "exit_code": 0,
+          "tests_run": 6,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "root.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "root.xml"
+        },
+        {
+          "group": "audit",
+          "exit_code": 0,
+          "tests_run": 33,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "audit.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "audit.xml"
+        },
+        {
+          "group": "scripts",
+          "exit_code": 0,
+          "tests_run": 10,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "scripts.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "scripts.xml"
+        },
+        {
+          "group": "tests",
+          "exit_code": 0,
+          "tests_run": 357,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests.xml"
+        },
+        {
+          "group": "tests/dialogue",
+          "exit_code": 0,
+          "tests_run": 30,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-dialogue.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-dialogue.xml"
+        },
+        {
+          "group": "tests/engine",
+          "exit_code": 0,
+          "tests_run": 112,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-engine.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-engine.xml"
+        },
+        {
+          "group": "tests/exchange",
+          "exit_code": 0,
+          "tests_run": 30,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-exchange.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-exchange.xml"
+        },
+        {
+          "group": "tests/integration",
+          "exit_code": 0,
+          "tests_run": 13,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-integration.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-integration.xml"
+        },
+        {
+          "group": "tests/learning",
+          "exit_code": 0,
+          "tests_run": 69,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-learning.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-learning.xml"
+        },
+        {
+          "group": "tests/model_readiness",
+          "exit_code": 0,
+          "tests_run": 13,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-model_readiness.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-model_readiness.xml"
+        },
+        {
+          "group": "tests/operations",
+          "exit_code": 0,
+          "tests_run": 372,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-operations.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-operations.xml"
+        },
+        {
+          "group": "tests/ops",
+          "exit_code": 0,
+          "tests_run": 120,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-ops.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-ops.xml"
+        },
+        {
+          "group": "tests/paper",
+          "exit_code": 0,
+          "tests_run": 126,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-paper.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-paper.xml"
+        },
+        {
+          "group": "tests/records",
+          "exit_code": 0,
+          "tests_run": 115,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-records.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-records.xml"
+        },
+        {
+          "group": "tests/recovery",
+          "exit_code": 0,
+          "tests_run": 12,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-recovery.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-recovery.xml"
+        },
+        {
+          "group": "tests/research_models",
+          "exit_code": 0,
+          "tests_run": 13,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-research_models.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-research_models.xml"
+        },
+        {
+          "group": "tests/validation",
+          "exit_code": 0,
+          "tests_run": 23,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-validation.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-validation.xml"
+        },
+        {
+          "group": "tests/video",
+          "exit_code": 0,
+          "tests_run": 12,
+          "subtests_run": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "passed": true,
+          "log": "tests-video.log",
+          "skipped": [
+            0
+          ],
+          "evidence": "tests-video.xml"
+        },
+        {
+          "group": "legacy-audit",
+          "exit_code": 0,
+          "tests_run": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": null,
+          "status": "PASS",
+          "direct_tests": [
+            "test_100k_gate_fails_when_short",
+            "test_archive_hash",
+            "test_incomplete_snapshot_blocks_discussion",
+            "test_learning_requires_evidence",
+            "test_quality_chain"
+          ],
+          "passed": true,
+          "log": "legacy-audit.log",
+          "skipped": [],
+          "evidence": "legacy-audit.json"
+        },
+        {
+          "group": "node",
+          "exit_code": 0,
+          "tests_run": 327,
+          "tests_passed": 327,
+          "failures": 0,
+          "errors": 0,
+          "skipped_count": 0,
+          "cancelled": 0,
+          "todo": 0,
+          "passed": true,
+          "log": "node.log",
+          "skipped": [
+            0
+          ],
+          "evidence": null
+        }
+      ],
+      "passed": true,
+      "source_file_count": 369,
+      "source_tree_sha256": "0349faf6a2f4ced12a501d4c83a06e3a0034203c68dfe55302e482be4e8b9124",
+      "count_scope": "disjoint pytest test cases, including skipped cases; native subtests counted separately; legacy-audit repeats its unittest and direct checks with skip count unavailable; Node TAP test cases",
+      "independent_model_executions": 0,
+      "live_pre_day_publications": 0,
+      "official_forward_settlements": 0,
+      "production_deployed": false
+    },
+    "independent_static_review": "PASS, no source mutation or duplicate test execution"
+  },
+  "preservation": {
+    "observed_at_UTC": "2026-12-16T12:30:12.552472+00:00",
+    "files": 9250,
+    "logical_bytes": 4875946587,
+    "path_bytes_equal": true,
+    "DB_bytes": 227852288,
+    "DB_SHA256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "DB_SHA_equal": true,
+    "lock_inode_retained": true,
+    "all9250_SHA_reverified": false,
+    "free_bytes": 18485248
+  },
+  "existing_state": {
+    "dec12_races": 4,
+    "versions": 9,
+    "execution_IDs": 171,
+    "published_papers": 5,
+    "published_pages": 35,
+    "saved_actual_open_receipts": 35,
+    "pending_attempt_excluded": "KOCHI11 attempt01 PENDING/pubnull",
+    "context_last_actual_readonly_JST": "2026-12-16T09:18:39+09:00",
+    "context_races": 78,
+    "context_reviews": 1482,
+    "each_agent_reviews": 78,
+    "remaining_saved_version_reviews": 76,
+    "remaining_latest_candidates": 57,
+    "adoption": 0,
+    "model_ingestion": 0
+  },
+  "new_activity": {
+    "forecast": 0,
+    "execution_ID": 0,
+    "UPDATE": 0,
+    "DB_append": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "paper": 0,
+    "PNG_view": 0,
+    "signature": 0,
+    "dialogue": 0,
+    "training": 0,
+    "generation_API": 0,
+    "real_purchase": 0,
+    "new_Critical": 0
+  },
+  "policy": {
+    "reserve_bytes": 20000000,
+    "model_required_bytes": 40000000,
+    "paper_startup_required_bytes": 22000000,
+    "protected_deletions": 0,
+    "policy_reduced": false,
+    "maintenance_metadata_is_not_operational_admission": true
+  },
+  "notion": {
+    "connection": "UNAUTHORIZED",
+    "cache_original_timestamp": "2026-11-22T16:23:33.395Z",
+    "draft_sent": false
+  },
+  "open_limits": [
+    "official card/raw and live Notion verification",
+    "semantic/video/final verification",
+    "legacy DailyGate and 100k/sampler integration",
+    "legacy QA --out/direct Markdown/NodeHTML/all storage adapters",
+    "full DB/catalog/forward recovery",
+    "old v4 five raw and JCv3 gates",
+    "performance improvement and production/actual7day/30day certification"
+  ],
+  "stages": {
+    "saved_QA_design": "DESIGN",
+    "saved_QA_source": "IMPLEMENTED",
+    "saved_QA_real4R_read": "EXECUTED",
+    "saved_QA_software_contract": "VERIFIED",
+    "whole_M_LOCAL0_9_PhaseA_F_R1_8": "UNVERIFIED",
+    "PRODUCTION": false
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "prism.actual_ci_verification/v4",
+  "observed_at": "2026-12-11T12:29:27+00:00",
+  "verified_source_commit": "38ae8bcc0e5b79fb5508a0de957e33a80eccddfc",
+  "runs": [
+    {
+      "event": "push",
+      "id": 48782391184,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48782391184"
+    },
+    {
+      "event": "push",
+      "id": 48782391029,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48782391029"
+    },
+    {
+      "event": "push",
+      "id": 48782391454,
+      "name": "PRISM prediction-to-preday regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48782391454"
+    },
+    {
+      "event": "pull_request",
+      "id": 48782397855,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48782397855"
+    },
+    {
+      "event": "pull_request",
+      "id": 48782397788,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48782397788"
+    },
+    {
+      "event": "pull_request",
+      "id": 48782398025,
+      "name": "PRISM operational integration",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48782398025"
+    }
+  ],
+  "integration_job_id": 149973927271,
+  "python_regular_tests": 1211,
+  "python_native_subtests_separately": 252,
+  "node_tests": 175,
+  "failures": 0,
+  "skips": 0,
+  "auxiliary_duplicate_checks_not_added": 20,
+  "api_keys_empty": true,
+  "forward_fix": "Future dialogue turns cite saved initial IDs; editorial context is a source input set, not an invented speaker execution.",
+  "existing_dialogues_rewritten": 0,
+  "legacy_four_races_370_turns_checked_unchanged": true,
+  "old_original_editorial_single_ID_nulls_retained": 52,
+  "post_final_annotation_not_existing_final_adoption": true,
+  "prior_failure_evidence_retained": "ci-verification-20261211.json",
+  "production_certified": false
+}

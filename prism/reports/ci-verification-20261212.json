@@ -1,0 +1,88 @@
+{
+  "schema": "prism.actual_ci_verification/v5",
+  "observed_at": "2026-12-11T18:52:46.649841+00:00",
+  "verified_source_commit": "0e61e51bac18a7a17e35601d5d0bdc381988e6b6",
+  "runs": [
+    {
+      "event": "push",
+      "id": 48850161560,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48850161560"
+    },
+    {
+      "event": "push",
+      "id": 48850161536,
+      "name": "PRISM prediction-to-preday regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48850161536"
+    },
+    {
+      "event": "push",
+      "id": 48850161544,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48850161544"
+    },
+    {
+      "event": "pull_request",
+      "id": 48850177982,
+      "name": "PRISM publication regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48850177982"
+    },
+    {
+      "event": "pull_request",
+      "id": 48850177964,
+      "name": "PRISM forecast history regression",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48850177964"
+    },
+    {
+      "event": "pull_request",
+      "id": 48850177921,
+      "name": "PRISM operational integration",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/teufelszeug-wq/Codex001/actions/runs/48850177921"
+    }
+  ],
+  "integration_job_id": 150213183117,
+  "integration_log_sha256": "9c5ae03dbbbf2ff98c70c285845d1b5cd85ea992c31911de2ad76010023df304",
+  "python_regular_tests": 1229,
+  "python_native_subtests_separately": 252,
+  "node_tests": 175,
+  "failures": 0,
+  "skips": 0,
+  "auxiliary_duplicate_checks_not_added": 20,
+  "api_keys_empty": true,
+  "forward_fix": "New source/model writes receive storage admission; cached existing editions remain distinguishable from new completions; deferred work stays INCOMPLETE with exit1; source and partial originals are retained.",
+  "real_queue_new_races_deferred": 20,
+  "real_queue_network_requests": 0,
+  "real_queue_model_calls": 0,
+  "real_queue_new_directories": 0,
+  "retained_current_races": 4,
+  "retained_current_execution_ids": 152,
+  "new_forecast_execution_ids": 0,
+  "confirmed_scoped_pre_day_deadline_misses": 20,
+  "existing_dialogues_rewritten": 0,
+  "prior_failure_evidence_retained": [
+    "ci-verification-20261211.json",
+    "ci-verification-20261211T2110.json"
+  ],
+  "followup_local_only_at_publication": {
+    "reason": "Optional API cache identity and one focused regression are additional to this exact verified commit.",
+    "python_regular_tests": 1230,
+    "node_tests": 175,
+    "source_tree_sha256": "089e9e457832c5fae7ec00ab95fabf3f2bb5371c51adcfc663d5f7e0ddad23cc",
+    "failures": 0,
+    "skips": 0,
+    "latest_HEAD_CI": "Read actual post-publication PR/final receipt; do not copy counts from this older commit."
+  },
+  "production_certified": false
+}

@@ -1,0 +1,134 @@
+{
+  "schema": "prism.beta-recovery-snapshot.v1",
+  "beta_version": "0.1.0b8",
+  "recorded_at_UTC": "2026-12-20T18:43:15.667573+00:00",
+  "recorded_at_JST": "2026-12-21T03:43:15.667573+09:00",
+  "window_label": "20261221-0336 only; actualtimesretained",
+  "base_commit": "25a92789ee54ed46e6ec2bf47d248f70fd1993b7",
+  "base_tree": "bbfaa9953ad4ed84e237446b73bcdab88f247ab0",
+  "problem": "Deliberately nonexistent savedversion/unverifiedasset GET returnedbare404 text without appnavigation despiteaskingusertoreselect",
+  "before_actual_browser": {
+    "started_at_UTC": "2026-12-20T18:38:52.832952+00:00",
+    "finished_at_UTC": "2026-12-20T18:38:55.402911+00:00",
+    "HTTP": 404,
+    "anchors": 0,
+    "viewport_meta": 0,
+    "not_canonical_original_missing_evidence": true
+  },
+  "change": [
+    "reuseexistingrender_error in2GET404branches",
+    "keepHTTP404 andclosedassetresolver behavior",
+    "provide responsivehome-recoverylink withoutreflectingexception/privatepath",
+    "preserveHost/Origin/CSRF/CSP/Referrer-Policy/POST/loopback guards"
+  ],
+  "source": {
+    "frozen_at_UTC": "2026-12-20T18:42:26.815848+00:00",
+    "count": 388,
+    "SHA256": "666ca2a70048e747453c23753dd493ed7950d193fed846509daa098e839169b6",
+    "changed": [
+      "src/prism_beta/app.py",
+      "tests/beta/test_app.py",
+      "tests/beta/test_ui.py"
+    ]
+  },
+  "focused_tests": {
+    "passed": 52,
+    "new_cases_subset": 2,
+    "UI_subset": 16,
+    "app_UI_subset": 37,
+    "started_at_UTC": "2026-12-20T18:41:53.689063+00:00",
+    "finished_at_UTC": "2026-12-20T18:42:01.273196+00:00",
+    "command": [
+      "/workspace/.venv-prism/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "-q",
+      "prism/tests/beta",
+      "-o",
+      "cache_dir=/dev/shm/prism-beta-recovery-20261221T0336/pytest-cache"
+    ],
+    "log_SHA256": "ea019bfe4e9fa29a665c12be3dd08731c54f69ff3ff4684bc21d253f9959ee7c",
+    "regressions": "unavailable savedversion and rejectedasset404+actualhomeanchor+noexception/privatepath+nosubmit; unknownroute and existingUIerror contractextended"
+  },
+  "actual_browser": {
+    "started_at_UTC": "2026-12-20T18:41:53.949621+00:00",
+    "finished_at_UTC": "2026-12-20T18:42:09.746491+00:00",
+    "JST_date": "2026-12-21",
+    "scenarios": [
+      "fresh-tab nonexistentversion999",
+      "invalidassettoken"
+    ],
+    "widths": [
+      1440,
+      390
+    ],
+    "HTTP": 404,
+    "home_link": "/",
+    "home_HTTP": 200,
+    "old_listing99_redisplayed": true,
+    "saved_v2_after_recovery": {
+      "forecasters": 19,
+      "same_saved_topics": 5,
+      "not_new_execution_or_meeting": true
+    },
+    "horizontal_overflow": false,
+    "external_requests": 0,
+    "POST_requests": 0,
+    "jobs": 0,
+    "not_canonical_original_missing_evidence": true
+  },
+  "selected_originals": {
+    "files": 4,
+    "bytes_SHA_before_after_equal": true,
+    "all9250_SHA_checked": false
+  },
+  "canonical": {
+    "DB_stat_bytes": 227852288,
+    "lock_inode": 266147,
+    "new_DB_SHA": false,
+    "SQL_queries": 0,
+    "all9250_SHA": false
+  },
+  "capacity": {
+    "observed_at_JST": "2026-12-21T03:38:05.427157+09:00",
+    "free_bytes": 10059776,
+    "forecast_required_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "paper_startup_bytes": 22000000,
+    "lowered": false
+  },
+  "actual_daily_runtime": 0,
+  "fresh_fullcards_checked_R": 0,
+  "new_operational_outputs": {
+    "forecast": 0,
+    "model": 0,
+    "ID": 0,
+    "UPDATE": 0,
+    "DBwrite": 0,
+    "settlement": 0,
+    "review_original": 0,
+    "article": 0,
+    "dialogue": 0,
+    "training": 0,
+    "paper": 0,
+    "original_open_receipt": 0,
+    "signature": 0,
+    "generation_API": 0,
+    "purchase": 0
+  },
+  "current_Dec21_official_targets_ledger_Critical": "UNVERIFIED_NOT_OBSERVED; do notinferfromsavedsearchorintentional404",
+  "latest_primary_daily": "Dec20 15:09b3 ordinary70capacityheld/banei12/pre-daymiss70/newdeltaUNVERIFIEDremainhistorical; noreadd/resolution",
+  "production_certified": false,
+  "performance_validated": false,
+  "continuous7_30_days_certified": false,
+  "ci": {
+    "new_HEAD_status": "PENDING_PUBLICATION",
+    "prior_b7_all6_success_at_JST": "2026-12-21T03:28:20+09:00",
+    "prior_b7_regular_Python": 1613,
+    "prior_b7_native_separate": 337,
+    "prior_b7_Node": 363,
+    "legacy20_separate": true,
+    "legacy_skipped_count": null
+  }
+}

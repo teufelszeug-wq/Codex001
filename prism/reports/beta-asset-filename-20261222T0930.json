@@ -1,0 +1,63 @@
+{
+  "schema": "prism.beta_asset_filename_fix/v1",
+  "scope": "PRE_PUBLICATION_SOFTWARE_SNAPSHOT; finalHEAD/CI/private receipts andPR12 follow separately",
+  "snapshot_created_UTC": "2026-12-22T00:39:15.686845+00:00",
+  "snapshot_created_JST": "2026-12-22T09:39:15.686845+09:00",
+  "window": "20261222-0930; actualprobe09:35 andtest/browser09:38, no backdating",
+  "version": "0.1.0b12",
+  "parent_HEAD": "6de69f247e0f2e9228ddb63a897683215d6a30cc",
+  "source_frozen_count": 390,
+  "source_frozen_SHA256": "72055c85aa930dca85cdead29dce7dec0cea246841f0a0a1179c3b27fc4c9663",
+  "problem": "Native Chrome PDF Download suggested asset.pdf instead of original PRISM_M_PAPER.pdf; downloaded bytes were already exact",
+  "fix": "verified /asset success sets inline RFC5987 UTF8 filename* from path.name only; value encoded before response; no raw path/token or raw CRLF/quotes in header",
+  "synthetic_tests": {
+    "beta_total": 66,
+    "new": 3,
+    "new_is_subset": true,
+    "UI_total": 24,
+    "UI_is_subset": true,
+    "actual_finish_UTC": "2026-12-22T00:38:26.624778+00:00",
+    "failure_error_skip": 0,
+    "HTTP_scope": "RAM fixture/resolver fake, PDF+PNG success bytes/MIME/length/security/name, Unicode/CRLF/quotes injection and refusal boundaries; not archive admission/rendering",
+    "old_63_119_not_added": true
+  },
+  "real_browser": {
+    "before_JST": "2026-12-22T09:35:28.041323+09:00",
+    "after_JST": "2026-12-22T09:38:05.627500+09:00",
+    "race": "20261212-NAR-SAGA-12",
+    "version": 2,
+    "edition": "20261211T121517881919Z",
+    "before_name": "asset.pdf",
+    "after_names": [
+      "PRISM_M_PAPER.pdf",
+      "PRISM_M_PAPER.pdf"
+    ],
+    "widths": [
+      1440,
+      390
+    ],
+    "PDF_bytes": 522752,
+    "PDF_SHA256": "55abfd1b439a0801aab98f2513cb36e7bf5fbfe29cd2cc6d9d0cb0f92d820833",
+    "private_RAM_download_bytes_exact": true,
+    "original3_SHA_stat_before_after_equal": true,
+    "DBstat_unchanged": true,
+    "outside_HTTP_POST_job_worker": 0,
+    "scope": "one oldPDF native Download only; firstpage screenshots; no allpage/fulltextQA/signoff/physicalmobile claim"
+  },
+  "independent_diff_review": "PASS read-only source/test/resolver review, no independent execution",
+  "paper_startup_admission": {
+    "stage": "publication_startup",
+    "status": "DEFERRED_INSUFFICIENT_STORAGE",
+    "free_bytes": 7270400,
+    "required_free_bytes": 22000000,
+    "reserve_bytes": 20000000,
+    "admitted": false
+  },
+  "diagnostics": "harness new_page viewport API mismatch and expected pre-fix synthetic failures retained privately, not daily incidents",
+  "CI": "PENDING_PUBLICATION; oldb11 sixsuccess and1645/native384/Node363 remain old software scope",
+  "daily_execute_ledger_reobservation": "0; actual09:10 daily48holds/missedpre-day48/added0resolved0 remain prior scope, no current reconstruction",
+  "new_forecast_ID_UPDATE_DB_settlement_review_article_dialogue_training_paper_openreceipt_signature_generationAPI_purchase": 0,
+  "runtime_guard_lock_CSP_Host_Origin_CSRF_assetresolver_original_changes": 0,
+  "private_external_attachments_guard_lowering_protected_deletions": 0,
+  "DB_body_complete_catalog_standalonebackup_capacityrecovery_PRODUCTION_7_30days_performance_certified": false
+}

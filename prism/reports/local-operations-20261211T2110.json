@@ -1,0 +1,288 @@
+{
+  "schema": "prism.local_operations/evening-v1",
+  "operation_day_jst": "2026-12-11",
+  "observed_at": "2026-12-11T12:25:11.812325+00:00",
+  "observed_at_jst": "2026-12-11T21:25:11.812325+09:00",
+  "source_head_before": "c2ba5f36f214ce4ca78c89b2c62f9d07ee57c134",
+  "prior_snapshot": "local-operations-20261211.json",
+  "formal_completion": false,
+  "production_acceptance": false,
+  "predictive_performance": "UNVALIDATED",
+  "generation_api_requests": 0,
+  "real_purchases": 0,
+  "new_execution": {
+    "races": 2,
+    "editions": 4,
+    "unique_execution_ids": 76,
+    "per_agent_new_ids": 4,
+    "program_version": "1.0.1",
+    "independent_model_replays_verified": 76,
+    "new_execution_ids_from_replays": 0,
+    "races_detail": [
+      {
+        "race_id": "20261212-NAR-KOCHI-12",
+        "race_name": "ファイナルレースＣ３－６記者選抜",
+        "source_sha256": "50407dda9b30674caf54a791393f122a9454e8982db8df11f5f5e9e7941bb891",
+        "captured_at": "2026-12-11T12:11:58.184615+00:00",
+        "off_at": "2026-12-12T20:50:00+09:00",
+        "initial_saved_at": "2026-12-11T12:13:22.579Z",
+        "final_saved_at": "2026-12-11T12:13:30.920Z",
+        "publication_window": "PRE_DAY",
+        "new_execution_count": 38,
+        "review_topics": 5,
+        "roundtable": {
+          "mode": "local_evidence_dialogue",
+          "recorded_at": "2026-12-11T12:13:22.666Z",
+          "turns": 93
+        },
+        "initial_sha256": "d8a3150185953de97c672da37f3190cd15f39a3d3621fbeab49ab839535d2bf1",
+        "final_sha256": "514fdd5349b1805f51d4ddae7b10cfd521e2215bcd5f80122a58f0789ce1dbe9"
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-12",
+        "race_name": "ＳＡＧＡリベＦＥＶＥＲ１４Ｃ２－６組",
+        "source_sha256": "e77c1854ae4295fb215b5cd4cb3f203f40f5c35f326c2daf123eb3b4fbdcca8e",
+        "captured_at": "2026-12-11T12:11:58.757124+00:00",
+        "off_at": "2026-12-12T20:40:00+09:00",
+        "initial_saved_at": "2026-12-11T12:13:52.454Z",
+        "final_saved_at": "2026-12-11T12:13:59.991Z",
+        "publication_window": "PRE_DAY",
+        "new_execution_count": 38,
+        "review_topics": 5,
+        "roundtable": {
+          "mode": "local_evidence_dialogue",
+          "recorded_at": "2026-12-11T12:13:52.553Z",
+          "turns": 104
+        },
+        "initial_sha256": "89346ae3e3e8f7ed4ea6298a3876953e4e51c004cfdf5a23ff4a94fd7aaa6012",
+        "final_sha256": "da539ea3dc78a31801a155e998a59bf85712e1e8f9f7cab4c487e9ca1d263164"
+      }
+    ]
+  },
+  "new_dialogue": {
+    "mode": "PROGRAM_ASSEMBLED",
+    "independent_LLM_dialogues": 0,
+    "topics": 10,
+    "turns": 197,
+    "raw_text_characters": 8979,
+    "deduplicated_training_claim": 0,
+    "new_reviews": 0,
+    "new_adopted_rules": 0,
+    "whole_turn_reuse_measurement": {
+      "prior_distinct_roundtable_files_read": 97,
+      "prior_unique_whole_turn_texts": 4321,
+      "raw_turns": 197,
+      "raw_characters": 8979,
+      "exact_prior_reused_turns": 93,
+      "exact_prior_reused_characters": 3396,
+      "within_batch_duplicate_turns": 5,
+      "within_batch_duplicate_characters": 92,
+      "exact_whole_turn_novel_turns": 99,
+      "exact_whole_turn_novel_characters": 5491,
+      "measurement_scope": "Exact complete turn text in this shared history; partial reuse/paraphrase not measured; novelty is not verified training volume."
+    },
+    "new_editorial_partial_reuse_measurement": "UNMEASURED; exact whole-turn novelty is not semantic novelty or training."
+  },
+  "provenance": {
+    "original_character_records_verified": 197,
+    "original_single_execution_refs": 145,
+    "original_editorial_null_single_refs": 52,
+    "originals_not_rewritten": true,
+    "post_final_input_set_annotations": 52,
+    "post_final_annotations_not_adopted_by_existing_final": true,
+    "speaker_model_executions_invented": false,
+    "forward_schema": "prism.roundtable_evidence_provenance/v2",
+    "forward_fix_scope": "All future generated turns cite actual frozen initial execution IDs; editorial context is not a speaker-owned model execution.",
+    "legacy_four_races_370_turns_verified_without_rewrite": true
+  },
+  "newspaper": {
+    "new_papers": 2,
+    "pages": 14,
+    "pdf": 2,
+    "png_actually_opened": 14,
+    "artifact_bytes": 8474020,
+    "window": "PRE_DAY",
+    "published_at": [
+      "2026-12-11T12:15:49.830991+00:00",
+      "2026-12-11T12:20:43.563663+00:00"
+    ],
+    "final_tickets_100yen": 18,
+    "final_reasoned_skips": 20,
+    "honshi_all_horses": 26,
+    "all19_diagnoses_retained": 494,
+    "all19_diagnoses_all_printed": false,
+    "full_roundtable_printed": true,
+    "original_published_paper_rewrites": 0,
+    "redraws_for_provenance_annotation": 0,
+    "annotations_have_separate_receipts": true
+  },
+  "dec12_flat_coverage": {
+    "official_flat_links": 24,
+    "canonical_initial_final_races": 4,
+    "canonical_execution_ids": 152,
+    "published_latest_papers": 4,
+    "published_latest_pages": 28,
+    "remaining_flat_unexecuted": 20,
+    "banei_official_links": 12,
+    "banei_regular_model_executions": 0
+  },
+  "fresh_main_observation": {
+    "verified_fetches": 2,
+    "source_SHA_same": 2,
+    "material_differences": 0,
+    "updates": 0,
+    "new_papers": 0
+  },
+  "jra": {
+    "dates": [
+      "2026-12-12",
+      "2026-12-13"
+    ],
+    "candidate_count": 0,
+    "urls": {},
+    "errors": [
+      "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dli00%2FF3: HTTP Error 403: Forbidden"
+    ],
+    "status": "INCOMPLETE"
+  },
+  "notion": {
+    "plan": "UNAUTHORIZED",
+    "people": "UNAUTHORIZED",
+    "progress_sync": "UNSENT_DRAFT",
+    "cached_character_provenance_retained": true
+  },
+  "pending_settlement": {
+    "date_scope": "2026-12-06-NAR",
+    "fresh_requests": 17,
+    "pending": 17,
+    "errors": 0,
+    "new_settlements": 0,
+    "new_reviews": 0,
+    "previous_completed_races": 6,
+    "previous_completed_editions": 7,
+    "previous_completed_reviews": 133,
+    "database_unchanged": true
+  },
+  "learning_input": {
+    "prior_races": 77,
+    "prior_reviews": 1463,
+    "prior_reviews_per_agent": 77,
+    "new_dec6_review_ids_confirmed_in_input": 114,
+    "adopted_rules": 0,
+    "available_probability_vectors_verified": 28,
+    "unavailable_probability_records_kept_with_saved_reason": 48,
+    "posthoc_probability_fills": 0
+  },
+  "preservation": {
+    "old_files_checked": 8890,
+    "old_files_changed": 0,
+    "learning_DB_sha256": "d11712bab33535827e5f9bace02e7655216ea3a93809382f5fee000322338c6e",
+    "old_main_paper_files_unchanged": 50,
+    "new_published_Kochi_original_files_unchanged": 24
+  },
+  "forward_evidence": {
+    "archive_bytes": 14018363,
+    "archive_sha256": "aa4415462ec90b62ed0927a83888b77b42750e145dc1d19e8067a15c43360744",
+    "included_original_files": 167,
+    "restored_hashes_equal": 167,
+    "source_originals_unchanged": 167,
+    "restored_shared_feedback_contexts": [
+      {
+        "race_id": "20261212-NAR-KOCHI-12",
+        "expanded_sha256": "3d65dffc59989d780feaf0a9797196ca7fbb697dbac32893b5eb8ee719fd7484",
+        "expanded_bytes": 43909351
+      },
+      {
+        "race_id": "20261212-NAR-SAGA-12",
+        "expanded_sha256": "6932a2284c9379f2ea32ecfc0a650da028cdc70650064597fbffbad094f31896",
+        "expanded_bytes": 43909350
+      }
+    ],
+    "database_included": false,
+    "global_program_catalog_included": false,
+    "no_global_database_restore_claim": true,
+    "free_bytes_after": 37728256
+  },
+  "software_tests": {
+    "python_regular": 1211,
+    "node": 175,
+    "native_subtests_reported_locally": 0,
+    "failed": 0,
+    "skipped": 0,
+    "legacy_duplicate_checks_not_added": 20,
+    "source_file_count": 341,
+    "source_tree_sha256": "5ed3121acc25969119454c547e37d02b9e82260a746cf270757bcc89ce3423c9",
+    "report_sha256": "1171acd6e3966770a95e373203b376b5b6c2e97e4e4a0f34b0ace8bd79a774b5",
+    "github_CI_new_commit": "SUCCESS_ALL_6_AT_38ae8bcc0e5b79fb5508a0de957e33a80eccddfc",
+    "github_native_subtests_separately": 252,
+    "github_observed_at": "2026-12-11T12:29:27+00:00",
+    "github_evidence": "ci-verification-20261211T2110.json"
+  },
+  "milestones": {
+    "M-LOCAL.0": {
+      "stage": "VERIFIED",
+      "scope": "API optional software and actual zero-API specialist runs"
+    },
+    "M-LOCAL.1": {
+      "stage": "EXECUTED",
+      "remaining": "JRA403, full official coverage"
+    },
+    "M-LOCAL.2": {
+      "stage": "EXECUTED",
+      "remaining": "Unrecovered assets and Notion character attributes"
+    },
+    "M-LOCAL.3": {
+      "stage": "VERIFIED",
+      "scope": "19 distinct programs computation/provenance only",
+      "remaining": "Predictive performance and full specialist evidence"
+    },
+    "M-LOCAL.4": {
+      "stage": "EXECUTED",
+      "remaining": "Validated rule adoption and measurable learning gain"
+    },
+    "M-LOCAL.5": {
+      "stage": "EXECUTED",
+      "remaining": "Naturalness and deduplicated training proof; dialogue is assembled"
+    },
+    "M-LOCAL.6": {
+      "stage": "IMPLEMENTED",
+      "scope": "Existing local video code and regression tests; routine video coverage unverified",
+      "remaining": "Routine evidence collection and separate BANEI execution"
+    },
+    "M-LOCAL.7": {
+      "stage": "VERIFIED",
+      "scope": "Published two PRE_DAY editions and14actual page views only",
+      "remaining": "All-race day-before deadlines"
+    },
+    "M-LOCAL.8": {
+      "stage": "EXECUTED",
+      "remaining": "17 unavailable official results and Sunday JRA result scope"
+    },
+    "M-LOCAL.9": {
+      "stage": "EXECUTED",
+      "remaining": "Tomorrow result closure, archive integration, Notion sync, real7/30day continuity; PRODUCTION open"
+    }
+  },
+  "acceptance_counts": {
+    "formal_production_milestones_closed": 0,
+    "formal_production_milestones_total": 10,
+    "new_forward_race_results_not_yet_due": 2,
+    "old_pending_results": 17
+  },
+  "remaining": [
+    "20 Dec12 ordinary NAR races not executed in this canonical scope; permanent storage limited.",
+    "Original52 editorial single references remain null; later source-input annotation is not retroactive final adoption.",
+    "17 official results remain Pending.",
+    "JRA official index403; no verified new candidates.",
+    "Notion reauthentication and text sync.",
+    "Validated learning gain, complete 2026 history/video/banei separation, JC latestv3 original gate, actual7/30day continuity, formalPRODUCTION remain open."
+  ],
+  "recovery": {
+    "actual_date_override": "--date 2026-12-11",
+    "config_priority": "--config > PRISM_OPERATIONS_CONFIG > XDG/home default",
+    "initial_preflight": "READY",
+    "original_reference_SHAs_verified": 4,
+    "empty_database_substitution": false,
+    "old_nonce_is_not_execution_gate": true
+  }
+}

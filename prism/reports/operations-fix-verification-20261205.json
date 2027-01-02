@@ -1,0 +1,46 @@
+{
+  "schema": "prism.operations_fix_verification/v1",
+  "base_commit": "aa2a808b9d26f75a28af8321de93142ffa41d77b",
+  "scope": "JRA official discovery/refund/track fixes; declaration paper identities; cached character provenance; lossless feedback storage. Excludes later operations_runtime entry implementation.",
+  "python": {
+    "regular_passed": 1104,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 56.79,
+    "junit_sha256": "e0b67e6b64f0d1cceec6915585823b33e0761317d72620dcee3727e9b89b7b08"
+  },
+  "node": {
+    "passed": 159,
+    "failed": 0,
+    "skipped": 0,
+    "test_files": 25,
+    "log_sha256": "56fadcf7002c414668769226d2e7292a1ffa4490df17b2c26da31ea30d30b20f",
+    "file_coverage_sha256": "e4fec42585942ee5dbae676313ce1a543eeab00cf559e784051cdc403e4cd7a3",
+    "initial_152_case_subset_not_added": true
+  },
+  "api_keys_empty": true,
+  "feedback_context_storage": {
+    "expanded_bytes": 21224180,
+    "gzip_bytes": 1513625,
+    "roundtrip_sha256": "62c55fce57b9ad724ad2ca8f3e3ee2b9f40137c7770ddff2ed6dd836a891ca44",
+    "old_raw_context_files_unchanged": 108,
+    "canonical_saved_input_sha256_replayed": true,
+    "old_numbered_and_declaration_scoring_source_changed": false
+  },
+  "raw_gzip_targeted_tests": {
+    "python": 25,
+    "node": 18,
+    "also_in_full_regression": true
+  },
+  "character_editorial_candidate": {
+    "status": "DRAFT_NOT_ADOPTED",
+    "topics": 8,
+    "turns": 130,
+    "reused_turns": 112,
+    "new_editorial_turns": 18,
+    "independent_model_utterances": 0,
+    "original_forecasts_changed": false
+  },
+  "prediction_performance": "UNVALIDATED",
+  "formal_completion": false
+}

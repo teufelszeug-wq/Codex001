@@ -1,0 +1,135 @@
+{
+  "schema": "prism.local_operations/v20",
+  "recorded_at_UTC": "2026-12-16T00:44:01.879824+00:00",
+  "recorded_at_JST": "2026-12-16T09:44:01.879824+09:00",
+  "starting_HEAD": "143d6f492c22e280907ec6ebcc50b0707397d64f",
+  "operation_date": "2026-12-16",
+  "preflight": "READY; --date2026-12-16, forecast NOT_REQUESTED",
+  "change": "Verify saved v1/meeting/v2 final comparison and full roster/ledger before Markdown handoff; add stdout-only article mode",
+  "output_scope": "auxiliary Markdown, not newspaper HTML/PDF/PNG; --out wx capacity boundary remains unfinished",
+  "contracts": [
+    "normal initial/final ledger shape and exact rosterID/displayname/complete unique executionIDs",
+    "v1 previousSHA and saved meetingSHA match; initial<final; meeting<=final",
+    "post_roundtable exact persisted JSON semantics of compareFinalForecasts(initial,actualfinalrecords)",
+    "no missing comparison repair or later candidate adoption",
+    "declarations separate existing preview branch; no numbered v2 required",
+    "stdout sameUTF8 as legacy article, no Nodefile/Python/config/diskprobe; modes mutually exclusive",
+    "ordinarystderr/exit1 and silent successful immutablewx output retained"
+  ],
+  "software": {
+    "local_Python_regular": 1466,
+    "local_native_subtests_separate": 0,
+    "local_Node": 279,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "new_Python": 0,
+    "new_Node_subset": 33,
+    "old18Python23Node_not_new_again": true,
+    "source_file_count": 364,
+    "source_tree_SHA256": "f8bf9bfda94a1569336de00f6e3571cc58a63e9beb23a889383130c81d942c01",
+    "report_SHA256": "caf2e8aa65fdbb13d09a89a88a1bc0616252ab3ab6cab89901d9634c40cbdaad"
+  },
+  "actual_saved_handoff_verification": {
+    "saved_races": 4,
+    "v1_v2_executionIDs_referenced_not_new": 152,
+    "saved_comparison_rows": 76,
+    "old_topics": 20,
+    "old_turns": 370,
+    "article_UTF8_bytes": 69725,
+    "per_race_UTF8_bytes": [
+      15875,
+      16727,
+      17327,
+      19796
+    ],
+    "byte_identical_to_existing_format": true,
+    "Node_output_files": 0,
+    "scope": "Dec12 four retained v1/meeting/v2 FINAL; KOCHI11 v3 UPDATE is separate",
+    "originals_SHA_reverified": 12,
+    "source_script_SHA256": "321938c8fb0d2d0e92f484ab804c015f762f947f34f4b09465b24900a309f639",
+    "fresh_official_cards": 0
+  },
+  "current_storage": {
+    "free_bytes": 19410944,
+    "publication_startup_required": 22000000,
+    "reserve": 20000000,
+    "model_required": 40000000,
+    "policy_lowered": false
+  },
+  "new_operational_counts": {
+    "forecasts": 0,
+    "execution_IDs": 0,
+    "updates": 0,
+    "DB": 0,
+    "settlements": 0,
+    "review_originals": 0,
+    "papers": 0,
+    "PNG_views": 0,
+    "signatures": 0,
+    "dialogues": 0,
+    "training": 0,
+    "generation_API": 0,
+    "purchases": 0,
+    "official_fetches": 0,
+    "critical_items": 0
+  },
+  "retained_canonical": {
+    "DB_SHA256": "ed708e6d0f0b0bf267ec36fcafca0e2aeb61cd1399f816dc4b5df59c5c4c4250",
+    "DB_SHA_equal": true,
+    "DB_bytes": 227852288,
+    "all9250_SHA_newly_reverified": false,
+    "file_count": 9250,
+    "free_bytes": 19410944,
+    "lock_inode_equal": true,
+    "logical_bytes": 4875946587,
+    "observed_at": "2026-12-16T00:40:51.449057+00:00",
+    "path_and_bytes_equal_to_prior_0910_manifest": true
+  },
+  "retained_context_last_read": {
+    "observed_at": "2026-12-16T00:18:39.048121+00:00",
+    "races": 78,
+    "reviews": 1482,
+    "per_agent": 78,
+    "adopted": 0,
+    "model_consumed": 0,
+    "no_new_context_read_claimed_this_cycle": true
+  },
+  "retained_papers": {
+    "papers": 5,
+    "pages": 35,
+    "PRE_DAY_pages": 28,
+    "RACE_DAY_PRE_supplement_pages": 7,
+    "stored_open_records": 35,
+    "unsigned_KOCHI11_attempt01": "PENDING/pubnull excluded; no redraw/signature"
+  },
+  "daily_forecast_prior_scope": {
+    "actual_run_JST": "2026-12-16 09:10:54–58",
+    "source": "40e clean before143d software update",
+    "NAR_ordinary_links": 47,
+    "prepare_storage_deferred": 47,
+    "errors": 0,
+    "JRA_Dec16_17_links": 0,
+    "JRA_errors": 0,
+    "fullcards_verified": 0,
+    "confirmed_current_day_pre_day_paper_misses": 47,
+    "rerun_or_recount_in_0930": false,
+    "JRA_zero_not_proof_no_meeting_or_fetch_failure": true
+  },
+  "remaining": {
+    "feedback_versions": 4,
+    "version_review_originals": 76,
+    "latest_race_agent_candidates": 57,
+    "old95originals_regenerated": 0,
+    "unsaved_probability_backfill": 0
+  },
+  "old_scopes_critical_success_17rawPending_ZIPs_preserved": true,
+  "Notion": "connection observed UNAUTHORIZED this cycle; unsent draft; originalcache2026-11-22T16:23:33.395Z/unknown attributes retained",
+  "limitations": [
+    "direct Markdownwx storage admission, NodeHTML/alladapters/fullDBcatalog/forward restoration remain unfinished",
+    "M-LOCAL0–9/PhaseA–F/R1–8 not globally closed; no formalPRODUCTION or actual7/30day certification",
+    "performance UNVALIDATED/rules adopted0/purchases0",
+    "saved rendering/verification and software tests are not new meetings/training/models/pages/views"
+  ],
+  "CI": "Starting143d actual6success preserved from09:28finalreceipt; newHEAD actualCI verified separately after publication"
+}

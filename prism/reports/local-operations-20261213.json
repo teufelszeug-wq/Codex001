@@ -1,0 +1,374 @@
+{
+  "schema": "prism.local_operations/v13-0310",
+  "operation_day_jst": "2026-12-13",
+  "scheduled_window_jst": "03:10 primary forecasting/learning",
+  "actual_first_clock_utc": "2026-12-12T18:07:35+00:00",
+  "observed_at_utc": "2026-12-12T18:26:46.582159+00:00",
+  "observed_at_jst": "2026-12-13T03:26:46.582159+09:00",
+  "source_head_before": "5db3d47f9602f33d5c34f51a55f0cc413413d319",
+  "previous_snapshot": "local-operations-20261212T2140.json",
+  "common_runtime": {
+    "selected_environment_running_connected_verified": true,
+    "standard_config_real_symlink_cwd_gitroot_configuredPython_HEAD_verified": true,
+    "preflight": "READY",
+    "configured_originals_verified": 4,
+    "explicit_actual_JST_date": "2026-12-13",
+    "old_config_dates_not_reused": true,
+    "existing_shared_lock_used": true
+  },
+  "new_models_or_execution_IDs": 0,
+  "new_forecasts": 0,
+  "new_UPDATE_editions": 0,
+  "new_settlements": 0,
+  "new_review_originals": 0,
+  "new_papers": 0,
+  "new_actual_page_views": 0,
+  "new_dialogues": 0,
+  "new_training_count": 0,
+  "new_DB_feedback_events": 1,
+  "new_DB_agent_reviews": 19,
+  "new_available_next_input_reviews": 19,
+  "new_forecasts_consuming_new_context": 0,
+  "generation_API_requests": 0,
+  "real_purchases": 0,
+  "adopted_rules": 0,
+  "performance": "UNVALIDATED",
+  "production_certified": false,
+  "official_discovery": {
+    "started_at": "2026-12-12T18:12:16.353449+00:00",
+    "finished_at": "2026-12-12T18:12:26.458571+00:00",
+    "JRA_navigation_links": 36,
+    "ordinary_NAR_navigation_links": 32,
+    "BANEI_navigation_links_separate": 12,
+    "JRA_venues": [
+      "CHUKYO",
+      "HANSHIN",
+      "NAKAYAMA"
+    ],
+    "ordinary_NAR_venues": {
+      "KANAZAWA": 9,
+      "KOCHI": 12,
+      "SAGA": 11
+    },
+    "discovery_errors": 0,
+    "parsed_full_cards": 0,
+    "navigation_raw_archived": false,
+    "navigation_links_not_fullcard_analysis_or_new_predictions": true
+  },
+  "daily_forecast_admission": {
+    "status": "INCOMPLETE",
+    "returncode": 1,
+    "ordinary_inputs": 68,
+    "ordinary_storage_deferred": 68,
+    "BANEI_separate_model_targets": 12,
+    "ordinary_errors": 0,
+    "raw_fetch_attempts": 0,
+    "model_subprocess_attempts": 0,
+    "canonical_new_race_directories": 0,
+    "new_model_execution_IDs": 0,
+    "model_required_free_bytes": 40000000,
+    "reserve_bytes": 20000000,
+    "model_policy_lowered": false,
+    "source_access_and_execution_separate": true,
+    "actual_safety_interceptors_not_reached": true,
+    "all_field_differences_UNVERIFIED_without_fullcards": true
+  },
+  "current_date_deadline_audit": {
+    "official_targets_and_common_canonical_scope": true,
+    "ordinary_target_count": 68,
+    "INITIAL_saved": 0,
+    "FINAL_UPDATE_saved": 0,
+    "PUBLISHED_saved": 0,
+    "JRA_previous_day_paper_misses_CRITICAL_CONFIRMED_ITEM": 36,
+    "ordinary_NAR_previous_day_paper_misses_CRITICAL_CONFIRMED_ITEM": 32,
+    "deadline_exclusive_JST": "2026-12-13T00:00:00+09:00",
+    "BANEI12_not_ordinary_failures": true,
+    "all_past_successes_not_erased": true,
+    "receipt_observed_at": "2026-12-12T18:20:21.341677+00:00",
+    "later_run_must_use_actual_RACE_DAY_PRE_or_POST_not_PRE_DAY": true
+  },
+  "capacity_recovery": {
+    "all_Git_objects_preserved": 4306,
+    "Git_object_IDs_refs_reflogs_index_dirty_file_SHA_preserved": true,
+    "Git_repack_command": [
+      "git",
+      "repack",
+      "-a",
+      "-d",
+      "--keep-unreachable",
+      "--threads=1",
+      "--window-memory=64m"
+    ],
+    "Git_free_bytes_gain": 3121152,
+    "fontconfig_regenerable_cache_files_removed": 29,
+    "font_source_files_and_CACHEDIR_TAG_kept": true,
+    "total_free_bytes_gain_before_proof_persistence": 4280320,
+    "proof_compressed_bytes": 213255,
+    "unverified_old_fixtures_logs_baselines_nodecache_not_deleted": true,
+    "protected_original_DB_ZIP_baseline_or_failure_log_deletions": 0
+  },
+  "actual_feedback_append": {
+    "race_id": "20261212-NAR-SAGA-11",
+    "forecast_version": 2,
+    "started_at": "2026-12-12T18:16:05.427207+00:00",
+    "finished_at": "2026-12-12T18:16:13.705277+00:00",
+    "guard_passed_with_common_reserve_and_sidecar_budget": true,
+    "reserve_bytes": 20000000,
+    "model_policy_bytes_unchanged": 40000000,
+    "no_input_or_probability_validation_bypass": true,
+    "new_feedback_events": 1,
+    "new_agent_reviews": 19,
+    "new_entity_reviews": 342,
+    "new_input_originals": 1,
+    "old_all_DB_rows_content_SHA_preserved": true,
+    "SQLite_quick_check": "ok",
+    "DB_before_bytes": 226435072,
+    "DB_after_bytes": 227852288,
+    "DB_size_increase_bytes": 1417216,
+    "DB_intentionally_appended_not_claimed_byte_unchanged": true,
+    "journal_mode_and_synchronous_unchanged": true,
+    "DB_copied_or_journaling_disabled": false,
+    "existing_settlement_and_review_originals_regenerated": 0,
+    "new_canonical_files": 3,
+    "portable_result_raw_metadata_copies": 2,
+    "actual_learning_receipt": 1,
+    "copied_raw_SHA_not_new_source_fetch_or_forecast_input": true,
+    "idempotent_exact_replay_created": false,
+    "available_context_races": 78,
+    "available_context_reviews": 1482,
+    "each_of19_agents": 78,
+    "remaining_pending_FINAL_UPDATE_editions": 4,
+    "remaining_version_review_originals_pending_DB": 76,
+    "remaining_latest_race_agent_candidates_pending_DB": 57,
+    "remaining_capacity_assessments_all_deferred": true,
+    "remaining_required_free_bytes_estimates": [
+      24063808,
+      24063808,
+      24321856,
+      24813376
+    ],
+    "new_model_execution_IDs_or_training_rule_adoption": 0
+  },
+  "banei_generation_boundary": {
+    "Python_scheduler_new_and_refresh_partitioned": true,
+    "direct_Python_prepare_batch_panel_refresh_guarded_before_acquisition_or_model": true,
+    "Node_runForecastPanel_guard_before_model_API_cache_output": true,
+    "exact_NAR_OBIHIRO_identity_or_NAR_BANEI_surface_separate_model_required": true,
+    "malformed_JRA_BANEI_remains_validation_error": true,
+    "separate_model_implemented_or_executed": false,
+    "separate_status": "BANEI_SEPARATE_MODEL_REQUIRED",
+    "ordinary_capacity_error_success_counts_exclude_BANEI": true,
+    "duplicate_separate_targets_not_inflated": true,
+    "historical_ledger_parser_and_independent_generic_settlement_preserved": true,
+    "CLI_missing_openai_key_can_fail_existing_readiness_before_generation_but_request_or_output0": true
+  },
+  "old_Dec6_result_observation": {
+    "started_at": "2026-12-12T18:22:05.760556+00:00",
+    "finished_at": "2026-12-12T18:22:17.452035+00:00",
+    "actual_fresh_fetches": 17,
+    "verified_Pending": 17,
+    "fetch_parse_errors": 0,
+    "not_fetched_capacity": 0,
+    "enforced_result_raw_cap_bytes": 1000000,
+    "request_budget_bytes": 21600000,
+    "old_forecast_raw_current_path_UNVERIFIED": 17,
+    "later_raw_not_attached_to_old_forecasts": true,
+    "additional_settlements_reviews_or_DB_feedback_from_this_scope": 0
+  },
+  "retained_previous_scope": {
+    "Dec12_forecast_races": 4,
+    "forecast_versions": 9,
+    "model_IDs": 171,
+    "programs": 19,
+    "each_program": 9,
+    "PUBLISHED_papers": 5,
+    "PUBLISHED_pages": 35,
+    "PRE_DAY_papers": 4,
+    "PRE_DAY_pages": 28,
+    "RACE_DAY_PRE_pages": 7,
+    "Dec12_saved_result_races": 4,
+    "saved_FINAL_UPDATE_settlements": 5,
+    "saved_review_originals": 95,
+    "new_model_IDs_or_settlements_from_recheck_or_DB_ingestion": 0,
+    "old292_and_existing14_original_file_SHA_bytes_preserved": true,
+    "old370turns272direct98null_postfinal_sidecars_and_nonadoption_retained": true,
+    "Dec5_6_JRA72_4256IDs_72final501pages_2provisional15pages": true,
+    "Dec2NAR_and_Dec5JRA_and_Dec6NAR_feedback_and_virtual_portfolios_separate": true,
+    "old_v4five_raw_JCv3_original_and_UNVERIFIED_archive_gates_retained": true
+  },
+  "retained_Dec12_virtual_portfolios": {
+    "v2_one_per_race": {
+      "editions": 4,
+      "stake_yen": 3400,
+      "payout_yen": 11450
+    },
+    "latest_one_per_race": {
+      "editions": 4,
+      "stake_yen": 3400,
+      "payout_yen": 11450
+    },
+    "all_five_version_comparison": {
+      "editions": 5,
+      "stake_yen": 4200,
+      "payout_yen": 11670
+    },
+    "scope": "Only the four prospectively saved Dec12 races; fixed100yen virtual tickets, real purchases0. All-five comparison repeats one race and is not a single-purchase portfolio or evidence of predictive improvement."
+  },
+  "software_tests": {
+    "Python_regular": 1358,
+    "Node": 216,
+    "failures": 0,
+    "skips": 0,
+    "new_Python_dispatch_tests": 17,
+    "new_Node_gate_tests": 8,
+    "focused_Python_with_prior": 65,
+    "focused_Node_with_prior": 56,
+    "source_file_count": 354,
+    "source_tree_sha256": "0c5946723337545699c37596c64ff3b53fbaf84da0c3600f7b67a0a26db0fe10",
+    "report_sha256": "a50ad30a223e682c1148503d7fa86d22ebb6f4dd7623ad283f92d1222dd114b4",
+    "auxiliary_duplicate_checks_not_added": 20,
+    "starting_HEAD5db3d47_actual_six_CI_success_confirmed": true,
+    "new_HEAD_CI": "Read actual postpublication final receipt/PR; startingHEAD CI is separately scoped."
+  },
+  "Notion": {
+    "people_live_check": "UNAUTHORIZED_REAUTH_REQUIRED",
+    "plan_previous_state_and_cache_original_times_unconfirmed_attrs_preserved": true,
+    "progress_sync": "UNSENT_DRAFT"
+  },
+  "critical_items": {
+    "Dec13_JRA36_past_deadline_newly_confirmed": 36,
+    "Dec13_ordinary_NAR32_past_deadline_newly_confirmed": 32,
+    "Dec12_JRA36_NAR20_previous_confirmed_retained": true,
+    "old_Nakayama12_deadline_critical_retained": true,
+    "Dec12_four_PRE_DAY_success_and_Dec6_other35_pre_day_papers_retained": true,
+    "global_all_forecasts_failed": false
+  },
+  "milestones": {
+    "M-LOCAL.0": {
+      "stage": "VERIFIED",
+      "scope": "API optional software and actual zero-API specialist runs"
+    },
+    "M-LOCAL.1": {
+      "stage": "EXECUTED",
+      "remaining": "Full cards/models/papers beyond capacity; evidence gaps stay scoped.",
+      "scope": "FreshDec13navigation36JRA32ordinaryNAR12BANEI;0fullcards,68ordinarycapacitydeferred and12separate-model targets."
+    },
+    "M-LOCAL.2": {
+      "stage": "EXECUTED",
+      "remaining": "Unrecovered assets and Notion character attributes"
+    },
+    "M-LOCAL.3": {
+      "stage": "VERIFIED",
+      "scope": "19 distinct programs computation/provenance only",
+      "remaining": "Predictive performance and full specialist evidence"
+    },
+    "M-LOCAL.4": {
+      "stage": "EXECUTED",
+      "remaining": "DB capacity, idempotent ingestion/dedup, validated rule adoption and predictive gain.",
+      "scope": "ActualSaga11v2feedback1/19agent342entityrows appended; context78R1482each78 verified; remaining4editions76reviews/57latest candidates pending."
+    },
+    "M-LOCAL.5": {
+      "stage": "EXECUTED",
+      "remaining": "Naturalness and deduplicated training proof; dialogue is assembled"
+    },
+    "M-LOCAL.6": {
+      "stage": "IMPLEMENTED",
+      "scope": "Existing local video code and regression tests; routine video coverage unverified",
+      "remaining": "Routinevideo evidence and actual separateBANEI program execution; ordinaryPython/Node BANEI gates nowverified."
+    },
+    "M-LOCAL.7": {
+      "stage": "VERIFIED",
+      "scope": "Four PRE_DAY papers28pages retained plus one RACE_DAY_PRE supplement7actual viewed pages.",
+      "remaining": "All-race deadlines; old4success and newlyverified36JRA/20NAR misses preserved."
+    },
+    "M-LOCAL.8": {
+      "stage": "EXECUTED",
+      "remaining": "17 unavailable official results and Sunday JRA result scope",
+      "scope": "Prior5settlements95review originals retained; oneactualDBfeedback appended, old17freshPending andremaining4DBdeferred."
+    },
+    "M-LOCAL.9": {
+      "stage": "EXECUTED",
+      "remaining": "Scoped NAR20/JRA36deadline misses, durable capacity, automatic runtime/Node relocated source resolution, fullDB/catalog restore, Notion, real7/30days; PRODUCTION open.",
+      "scope": "RealDec13date rollover, scoped68paper misses, capacity recovery without protecteddata deletion, oneguardedDBappend andBANEIseparation; fullproduction staysopen."
+    }
+  },
+  "PhaseA_F_scoped_snapshot": {
+    "A": {
+      "stage": "VERIFIED",
+      "scope": "Preserve prior foundation gate; current config/original references and saved input provenance only.",
+      "historical_asset_gate_not_closed": true
+    },
+    "B": {
+      "stage": "EXECUTED",
+      "scope": "Retained09JST19UPDATE executions; current4R9editions171IDs; this audit new execution0, performanceUNVALIDATED."
+    },
+    "C": {
+      "stage": "EXECUTED",
+      "scope": "Availablefeedbackcontext78R1482each78 afteroneactualappend, adoption0 andnewforecastcontextconsumption0."
+    },
+    "D": {
+      "stage": "EXECUTED",
+      "scope": "Frozenlocal1358Python216Node regression, no new model/training credit; realDBoldrows preserved/idempotence checked."
+    },
+    "E": {
+      "stage": "EXECUTED",
+      "scope": "RetainedDec12fivepapers35pages; Dec13ordinary68paperdeadline misses confirmed inactualcommonledger, no newpublication/views."
+    },
+    "F": {
+      "stage": "EXECUTED",
+      "scope": "Commonreserve propagated to3ingestentrypaths, storageonly INCOMPLETE separate fromordinaryerrors; DBcapacity/automatic/fullrestore/production stillopen."
+    }
+  },
+  "M_LOCAL_9_R1_R8": {
+    "R1": {
+      "stage": "VERIFIED",
+      "scope": "Shared config/actual date/source/Python checks; explicit selected config propagated."
+    },
+    "R2": {
+      "stage": "VERIFIED",
+      "scope": "Old292files and existing14result/settlement/review originals unchanged; priorDBrows preserved plus oneverifiedfeedback append, not DBbyteunchanged or whole globalarchive."
+    },
+    "R3": {
+      "stage": "EXECUTED",
+      "scope": "Primary sole-writer/lock; no new forecasts; task schedules not continuity proof."
+    },
+    "R4": {
+      "stage": "EXECUTED",
+      "scope": "ActualJSTdateDec13 used over oldconfig dates; currentday ledger checked, no past-date forecast orPRE_DAY backdating."
+    },
+    "R5": {
+      "stage": "EXECUTED",
+      "scope": "ExplicitpinnedPython/NodeAPIsverifiedonZIP-only2R4editions; automaticCLI/runtime, NodeHTML reparse andfullDB/catalog restore remainopen."
+    },
+    "R6": {
+      "stage": "VERIFIED",
+      "scope": "Newfeedbackcapacity/readonlyreuse/typedFULL and error-vs-deferral handling verified; prior deadlineCritical and successes retained."
+    },
+    "R7": {
+      "stage": "DESIGN",
+      "remaining": "Actual7consecutive full operational days."
+    },
+    "R8": {
+      "stage": "DESIGN",
+      "remaining": "Actual30consecutive full operational days."
+    }
+  },
+  "formal_PRODUCTION_closed": 0,
+  "formal_PRODUCTION_total": 10,
+  "storage": {
+    "reserve_bytes": 20000000,
+    "new_forecast_bytes": 20000000,
+    "model_required_free_bytes": 40000000,
+    "policy_lowered": false,
+    "free_bytes": 21716992,
+    "old_ZIPs_recreated": 0,
+    "external_private_attachments": 0,
+    "new_checkpoint_complete_DB_catalog_backup": false
+  },
+  "remaining": [
+    "Current68ordinary targets stillneed40Mmodel admission;0fullcards/predictions/papers today. Lateexecution mustuseactual RACE_DAY_PRE/POST and retainmissed pre-day deadlines.",
+    "Remaining4savedversion76reviews/57latest candidates awaitspace; preserve95review originals and actual78R1482context untilrealfurtheringestion verified.",
+    "BANEI12needs dedicatedmodel; Python/Node ordinaryrouteguards are not execution or validatedperformance.",
+    "Old17Pending/currentpathrawUNVERIFIED, v4/JCv3gates, Notion/video/fullhistory/automaticruntimeNodeHTML/fullDBcatalogrestore/actual7and30dayPRODUCTION remainopen."
+  ]
+}

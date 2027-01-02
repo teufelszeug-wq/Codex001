@@ -1,0 +1,67 @@
+{
+  "schema": "prism.local_operations_timestamp_fallback/v1",
+  "window": "20261231T1238",
+  "created_UTC": "2026-12-31T03:52:21.286459+00:00",
+  "created_JST": "2026-12-31T12:52:21.286459+09:00",
+  "scope": "Beta b12 saved-reader timezone-overflow patch, synthetic edge inputs only; no observed realarchive/daily incident",
+  "source_start_HEAD": "5600b2fb1d083d36f799bd846269d2e72bb75109",
+  "source_start_tree": "c6d77c7bd7515ebe31e7a7d1055b0b7668569707",
+  "source_frozen_count": 391,
+  "source_frozen_SHA256": "8038b83407953e0f1d618754948c1ea37a02e82ac1237ee2f4d81600448622a4",
+  "source_frozen_UTC": "2026-12-31T03:48:23.201440+00:00",
+  "source_frozen_scope": "Same391source membership asDec26; RAM patched3 files plus currentcanonical388 bytes, allunchanged388 matchedpriorSHA. Newpublicdocs outside source membership.",
+  "changed_program_test_files": [
+    {
+      "path": "prism/src/prism_beta/ui.py",
+      "bytes": 47449,
+      "sha256": "9a93834bf3c5d0eb9e9098c58e3a44b7d679720e2b7cb58a0d4b0ff3949e2446"
+    },
+    {
+      "path": "prism/tests/beta/test_app.py",
+      "bytes": 23821,
+      "sha256": "102549fac753e1117bc793795b9783ccc96267e4581242bf489a4da229636068"
+    },
+    {
+      "path": "prism/tests/beta/test_ui.py",
+      "bytes": 38269,
+      "sha256": "3196e3bc9f75d0bde4046fcd9157190eb31a9f210f6aab58e4d41ed39093e8a4"
+    }
+  ],
+  "source_change": "Only _time ValueError fallback also catches OverflowError; escaped savedraw and normalJST conversion preserved",
+  "tests": {
+    "started_JST": "2026-12-31T12:47:16.565511+09:00",
+    "finished_JST": "2026-12-31T12:47:25.451056+09:00",
+    "beta_total": 69,
+    "new_inside_total": 3,
+    "UI_inside_total": 26,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "old66_not_added_again": true,
+    "input_scope": "RAM synthetic fixtures/loopback fakeapp, no currentprivatearchive or browser"
+  },
+  "red_diagnostic": {
+    "corrected_new_tests": 3,
+    "corrected_error_subcases": 8,
+    "initial_HTTP_fixture_TypeError_subcases": 8,
+    "initial_UI_product_error_subcases": 4,
+    "not_daily_failure": true
+  },
+  "independent_static_review": {
+    "checks": 35,
+    "findings": [],
+    "observed_JST": "2026-12-31T12:51:26.225243+09:00"
+  },
+  "unchanged": "VERSIONb12/app/archive/resolver/security/runtime/lock/40M20M22M",
+  "operations": {
+    "runtime_execute_officialfetch_fresh_fullcard_models_forecastID_DB_settle_review_dialogue_train_paper_render_receipt_signature_genAPI_purchase": 0,
+    "fresh_fullcard_R": 0,
+    "protected_delete_replace_move_rebuild": 0,
+    "new_DB_SHA_SQL_all9250SHA": 0
+  },
+  "CI": {
+    "status": "PENDING_PUBLICATION_AT_SOURCE_SNAPSHOT",
+    "latest_actual_response": "See PR12 and private final-sync receipt; this snapshot is not rewritten retrospectively"
+  },
+  "MLOCAL_Phase_R_formalPRODUCTION7or30day_performance_calibration_adoption": "OPEN_NO_UPGRADE"
+}

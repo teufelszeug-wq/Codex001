@@ -1,0 +1,116 @@
+{
+  "schema": "prism.local_operations/v1",
+  "window": "20261226T1505",
+  "created_UTC": "2026-12-26T06:14:17.419344+00:00",
+  "created_JST": "2026-12-26T15:14:17.419368+09:00",
+  "scope": "Supported standalone result CLI prefetch admission only; beta b12 UI/runtime writer unchanged",
+  "source_start_head": "5745681374cec52b9d8593906a752eff05c387fa",
+  "source_start_tree": "7f67b23d4f0179774c3bb0946fbcf57a0043b599",
+  "source_frozen_count": 391,
+  "source_frozen_sha256": "9c163cac7876b63a06ac327a00d340b3de129448d4a88ce5cded8be2d67eac7a",
+  "source_frozen_UTC": "2026-12-26T06:13:04.105230+00:00",
+  "software": {
+    "new_methods": 7,
+    "focused_total": 50,
+    "existing_result": 14,
+    "bounded_source": 10,
+    "settlement_capacity": 19,
+    "new7_within50": true,
+    "old_beta66_not_added": true,
+    "failure_error_skip": 0,
+    "tests_scope": "RAM/fake; pre-fix failures and initial wrong-runner zero collection retained as diagnostics",
+    "independent_source_test_review": "PASS_NO_FINDINGS"
+  },
+  "real_CLI_guard": {
+    "started_UTC": "2026-12-26T06:12:06.805849+00:00",
+    "finished_UTC": "2026-12-26T06:12:06.808487+00:00",
+    "input_scope": "Existing supplied official-format Nov8 fixture URL only; identity/content not reverified and no fresh official acquisition or current-day race inference",
+    "returncode": 1,
+    "status": "DEFERRED_INSUFFICIENT_STORAGE",
+    "pipeline_status": "OFFICIAL_RESULT_NOT_STARTED_DEFERRED_STORAGE",
+    "free_bytes": 6864896,
+    "required_free_bytes": 27000000,
+    "reserve_bytes": 20000000,
+    "write_network_child_mkdir_events": 0,
+    "fetch_snapshot_parse_calls": 0,
+    "output_raw_directory_created": false,
+    "DB_stat_unchanged": true,
+    "hooks_observation_only": true
+  },
+  "daily_before_software_change": {
+    "started_JST": "2026-12-26T15:06:44.997120+09:00",
+    "finished_JST": "2026-12-26T15:06:53.762422+09:00",
+    "dates": [
+      "2026-12-26",
+      "2026-12-27"
+    ],
+    "mode": "all",
+    "execute": true,
+    "returncode": 1,
+    "preflight": "READY",
+    "audit_access": "VERIFIED",
+    "originals_verified": 4,
+    "status": "INCOMPLETE",
+    "normal_navigation": 117,
+    "daily60_future57": true,
+    "separate_model_targets": 0,
+    "prepare_deferred": 117,
+    "free_bytes": 6881280,
+    "required_free_bytes": 40000000,
+    "ordinary_discovery_forecast_errors": 0,
+    "model_backend_counts": {},
+    "fresh_full_racecards_R": 0,
+    "new_model_forecast_DB_settlement_review_training_paper_receipt_signature_API_purchase_race_directory": 0
+  },
+  "ledger": {
+    "observed_JST": "2026-12-26T15:08:31.017851+09:00",
+    "morning_baseline_JST": "2026-12-26T09:22:05.329905+09:00",
+    "days": [
+      {
+        "date": "2026-12-26",
+        "same_ID_set": true,
+        "ID_set_SHA256": "248cb7c979be62a894ecf4670efa35700ea34fadc49943938be2b3d5ae5aa549",
+        "same_versions_PUBLISHED": true,
+        "deadline_expired": true,
+        "confirmed_current_scope_pre_day_missing": 60,
+        "future_pre_day_missing_risk": 0,
+        "Critical_added_resolved_vs_morning": {
+          "added": 0,
+          "resolved": 0
+        },
+        "pre_morning_cumulative_delta": "UNVERIFIED_RETAINED"
+      },
+      {
+        "date": "2026-12-27",
+        "same_ID_set": true,
+        "ID_set_SHA256": "287129880592e9ecf6fd2483ac802c638f07e9ce94ed13ca173ab303c31e106a",
+        "same_versions_PUBLISHED": true,
+        "deadline_expired": false,
+        "confirmed_current_scope_pre_day_missing": 0,
+        "future_pre_day_missing_risk": 57,
+        "Critical_added_resolved_vs_morning": {
+          "added": 0,
+          "resolved": 0
+        },
+        "pre_morning_cumulative_delta": "UNVERIFIED_RETAINED"
+      }
+    ],
+    "active_saved_race_directories_standard7day_plus_explicit_days": 0,
+    "old_Dec12_remaining76": "OUT_OF_SCOPE_UNPROCESSED"
+  },
+  "protection": {
+    "DB_bytes": 227852288,
+    "DB_stat_unchanged": true,
+    "lock_inode": 266147,
+    "new_DB_SHA_SQL_all9250SHA": 0,
+    "forecast_reserve_paper_thresholds": [
+      40000000,
+      20000000,
+      22000000
+    ],
+    "protected_deletions_threshold_lowering": 0,
+    "fully_standalone_backup_capacity_recovery": false
+  },
+  "CI": "Prepublication snapshot; final newHEAD CI evidence in PR12/private final-sync",
+  "production_global_M_LOCAL_Phase_R_real7_30day_performance_adoption": "UNVERIFIED_NOT_CLOSED"
+}

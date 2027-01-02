@@ -1,0 +1,14 @@
+{
+  "schema": "prism.ci_verification_snapshot/v1",
+  "window": "20270102T1238",
+  "created_UTC": "2027-01-02T03:46:32.695645+00:00",
+  "source_start_HEAD": "ca71b65be37a06784f041d7c7ee2bc7199ff2af2",
+  "source_frozen_SHA256": "97b5a8f35e22a63142d78dab2a3c71d6d627815e9cbc7ef849c1a06a1a71b427",
+  "CI_status": "PENDING_PUBLICATION_AT_SOURCE_SNAPSHOT",
+  "new_CI_runs_at_snapshot": 0,
+  "local_beta_tests": 72,
+  "new_tests_inside72": 3,
+  "UI_inside72": 28,
+  "old_CI_counts_not_reassigned": true,
+  "final_evidence": "PR12/private finalsync receipt; preliminary snapshot is not currentCI pending/failure"
+}
